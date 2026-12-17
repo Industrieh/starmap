@@ -4,7 +4,7 @@
  *
  * Run by `bun run changeset:version`, right after the versions are bumped, and
  * it is not optional. `bun.lock` records the version of every **workspace**
- * package, and when `bun publish` rewrites an internal `workspace:` range, the
+ * package, and when `bun pm pack` rewrites an internal `workspace:` range, the
  * version it writes comes from there, not from `package.json`. A plain
  * `bun install` — even `--force`, even `--frozen-lockfile` — leaves that
  * recorded version alone, because the dependency graph itself has not changed.
