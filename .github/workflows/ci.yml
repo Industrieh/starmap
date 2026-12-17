@@ -96,7 +96,7 @@ jobs:
   # to the oldest one `engines.node` allows. A newer built-in that slipped into
   # the sources passes every test and breaks there.
   #
-  # So this job packs the two packages the way `bun publish` does, installs the
+  # So this job packs the two packages the way a release does, installs the
   # tarballs into an empty project with npm, and runs `scripts/smoke.mjs` there,
   # once per Node version.
   node:
@@ -132,8 +132,8 @@ jobs:
       - name: Build the packages
         run: bun run --filter './packages/*' build
 
-      # `bun pm pack` is what `bun publish` uploads: the `files` of each
-      # package, with its `workspace:` ranges rewritten.
+      # `bun pm pack` is what makes the tarballs `scripts/publish.ts` uploads: the
+      # `files` of each package, with its `workspace:` ranges rewritten.
       - name: Pack them
         run: |
           mkdir -p "$RUNNER_TEMP/packs"
