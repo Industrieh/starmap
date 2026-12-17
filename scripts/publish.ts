@@ -4,11 +4,15 @@
  * Run by `.github/workflows/release.yml` once the whole check suite is green.
  * It is deliberately a script rather than `changeset publish`, for one reason:
  * this repo declares internal dependencies with the `workspace:` protocol, and
- * `npm publish` ships that string **as is** — a published tarball asking for a
- * version range npm cannot resolve. `bun publish` rewrites it to the real
- * version at pack time, so Bun is what publishes here.
+ * `npm publish` run in a package folder ships that string **as is** — a
+ * published tarball asking for a version range npm cannot resolve.
  *
- * Four things it does on top of calling `bun publish`:
+ * So the work is split. **Bun packs**: `bun pm pack` rewrites the range to the
+ * real version. **npm uploads** that tarball, untouched, because only npm can
+ * authenticate with trusted publishing (OIDC): `bun publish` wants a token, as
+ * of Bun 1.3.11. See the top of `.github/workflows/release.yml`.
+ *
+ * Four things it does on top of that:
  *
  * 1. **It picks the dist-tag from the version.** A version carrying a
  *    prerelease identifier (`0.1.0-beta.0`) is published under that identifier
@@ -27,7 +31,7 @@
  *
  * ```bash
  * bun run release:dry-run    # says what it would do, publishes nothing
- * bun run release:publish    # the real thing — needs npm credentials
+ * bun run release:publish    # the real thing — from a laptop, `npm login` first
  * ```
  */
 
@@ -98,30 +102,32 @@ function isPublished(name: string, version: string): boolean {
   }
 }
 
-/**
- * The manifest npm would actually receive, obtained by packing for real.
- *
- * This is the only way to see what `workspace:*` was rewritten to: Bun resolves
- * those ranges from `bun.lock`, so `package.json` on disk cannot answer the
- * question.
- */
-function packedManifest(dir: string): Manifest {
-  const out = mkdtempSync(join(tmpdir(), 'starmap-pack-'))
-  try {
-    execFileSync('bun', ['pm', 'pack', '--destination', out, '--quiet'], {
-      cwd: dir,
-      stdio: ['ignore', 'ignore', 'inherit'],
-    })
-    const tarball = readdirSync(out)[0]
-    if (tarball === undefined) throw new Error(`packing produced no tarball in ${dir}`)
+/** Where the tarballs go. Removed on the way out, whichever way that is. */
+const PACKS = mkdtempSync(join(tmpdir(), 'starmap-pack-'))
+process.on('exit', () => rmSync(PACKS, { recursive: true, force: true }))
 
-    const json = execFileSync('tar', ['-xzOf', join(out, tarball), 'package/package.json'], {
-      encoding: 'utf8',
-    })
-    return JSON.parse(json) as Manifest
-  } finally {
-    rmSync(out, { recursive: true, force: true })
-  }
+/**
+ * Packs a package, and reads back the manifest npm will receive.
+ *
+ * Packing for real is the only way to see what `workspace:*` was rewritten to:
+ * Bun resolves those ranges from `bun.lock`, so `package.json` on disk cannot
+ * answer the question. The tarball is kept: the one that was checked is the one
+ * that gets uploaded.
+ */
+function pack(dir: string): { tarball: string; packed: Manifest } {
+  const out = mkdtempSync(join(PACKS, 'package-'))
+  execFileSync('bun', ['pm', 'pack', '--destination', out, '--quiet'], {
+    cwd: dir,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
+  const file = readdirSync(out)[0]
+  if (file === undefined) throw new Error(`packing produced no tarball in ${dir}`)
+
+  const tarball = join(out, file)
+  const json = execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], {
+    encoding: 'utf8',
+  })
+  return { tarball, packed: JSON.parse(json) as Manifest }
 }
 
 /**
@@ -230,7 +236,7 @@ const releasing = new Map(packages.map(({ manifest }) => [manifest.name, manifes
 // would leave a release that cannot be completed, only worked around with a new
 // version number. So the loop below decides, and the loop after it acts.
 
-const plan: { dir: string; manifest: Manifest; tag: string }[] = []
+const plan: { tarball: string; manifest: Manifest; tag: string }[] = []
 const problems: string[] = []
 
 for (const { dir, manifest } of packages) {
@@ -251,11 +257,12 @@ for (const { dir, manifest } of packages) {
     continue
   }
 
-  for (const problem of verifyInternalDeps(packedManifest(dir), releasing)) {
+  const { tarball, packed } = pack(dir)
+  for (const problem of verifyInternalDeps(packed, releasing)) {
     problems.push(`${name}@${version} ${problem}`)
   }
 
-  plan.push({ dir, manifest, tag: distTag(version) })
+  plan.push({ tarball, manifest, tag: distTag(version) })
 }
 
 if (problems.length > 0) {
@@ -271,16 +278,31 @@ if (plan.length === 0) {
 
 // --- act.
 
-for (const { dir, manifest, tag } of plan) {
+for (const [done, { tarball, manifest, tag }] of plan.entries()) {
   console.log(
     `→ ${manifest.name}@${manifest.version} under the "${tag}" tag${DRY_RUN ? ' (dry run)' : ''}`,
   )
   if (DRY_RUN) continue
 
-  execFileSync('bun', ['publish', '--access', 'public', '--tag', tag], {
-    cwd: dir,
-    stdio: 'inherit',
-  })
+  try {
+    execFileSync('npm', ['publish', tarball, '--access', 'public', '--tag', tag], {
+      cwd: ROOT,
+      stdio: 'inherit',
+    })
+  } catch {
+    // npm has already printed its own error. What it cannot say is where that
+    // leaves the release. Stopping here is deliberate: the packages that come
+    // next may depend on this one.
+    console.error(`\n✗ ${manifest.name}@${manifest.version} was not published.`)
+    console.error(`  ${done} of ${plan.length} package(s) went out before it.`)
+    console.error('  Fix the cause and run this again: what is already on npm is skipped.')
+    console.error(
+      '  An authentication error (ENEEDAUTH, E401, E403, E404) in CI usually means the' +
+        '\n  trusted publisher of this package is missing, expired or does not match:' +
+        '\n  see the top of .github/workflows/release.yml.',
+    )
+    process.exit(1)
+  }
 }
 
 console.log(

@@ -465,7 +465,11 @@ and doing it manually desynchronises the changelogs.
    [`version.yml`](.github/workflows/version.yml).
 3. Publishing a GitHub release from the resulting commit runs the full check
    suite and, if green, publishes to npm — each package after the ones it
-   depends on.
+   depends on. A maintainer approves the `npm` deployment in the Actions tab
+   first. No npm token is involved: each package trusts this repository's
+   `release.yml` ([trusted publishing](https://docs.npmjs.com/trusted-publishers)).
+   The one-time setup is at the top of
+   [`release.yml`](.github/workflows/release.yml).
 
 The repo is in pre-release mode ([`.changeset/pre.json`](.changeset/pre.json),
 tag `beta`), so bumps come out as `0.1.0-beta.N`. `bun run changeset:status`

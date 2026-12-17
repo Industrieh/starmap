@@ -8,6 +8,33 @@
 # packages" pull request first, then create the release from the resulting
 # commit. Publishing a tag from before the bump would re-publish the version
 # that is already online, which the publish script detects and skips.
+#
+# ## Authentication: trusted publishing, no token
+#
+# There is no npm token anywhere. GitHub signs a short-lived identity for this
+# run (`id-token: write` below), and npm exchanges it for the right to publish —
+# if the package lists this repository, this file and this environment as a
+# **trusted publisher**. Nothing to store, nothing that expires between two
+# releases. npm also attaches a provenance statement to each version, by itself.
+#
+# One-time setup, for **each** package of `packages/`, by a maintainer of the
+# package with 2FA on their npm account (needs npm 11.15 or newer):
+#
+#     npm trust github @industrieh/<package> --file release.yml \
+#       --repo Industrieh/starmap --env npm --allow-publish
+#
+# The same form is on npmjs.com, in the package's Settings → Trusted publishing.
+# There, tick `npm publish` under "Allowed actions": it is off by default.
+#
+#  - **Do it right before a release.** A new trusted publisher expires unless a
+#    first publish goes through within 2 days. Once it has, it stays.
+#  - Every field is case-sensitive, and npm does not check them when saving. A
+#    mistake only shows as an authentication error in the Publish step.
+#  - Renaming this file, the repository or the `npm` environment breaks the
+#    link: delete the trusted publisher and create it again.
+#  - A package must exist before it can have one, so the very first version of a
+#    new package is published by hand (`npm login`, then
+#    `bun run release:publish`).
 name: Release
 
 on:
@@ -30,13 +57,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # A GitHub Environment lets you require a manual approval before the token
-    # is ever handed out. Create it in Settings → Environments, or delete these
-    # two lines if you would rather publish without a gate.
+    # The gate: this GitHub Environment (Settings → Environments) asks for a
+    # manual approval before the job starts. Its name is also part of the trusted
+    # publisher, so npm refuses a run that did not go through it.
     environment: npm
 
-    # Actions are pinned to full commit SHAs — this job holds the npm token, so a
-    # moved tag must not be able to change the code that sees it. See `ci.yml`.
+    # `id-token: write` is what lets npm recognise this run. On this job only:
+    # the checks above have no business publishing.
+    permissions:
+      contents: read
+      id-token: write
+
+    # Actions are pinned to full commit SHAs — this job can publish to npm, so a
+    # moved tag must not be able to change the code it runs. See `ci.yml`.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -44,13 +77,14 @@ jobs:
         with:
           bun-version: 1.3.11
 
-      # npm does not publish anything here — `bun publish` does, because it is
-      # the one that rewrites the `workspace:` ranges. npm is only used by the
-      # publish script to ask the registry whether a version already exists,
-      # which needs no credentials.
+      # For npm, which uploads the tarballs Bun packed — see `scripts/publish.ts`.
+      # Node 24 is the first line to ship an npm that knows trusted publishing.
+      #
+      # No `registry-url:` on purpose: it writes an `.npmrc` that expects a
+      # token, and there is none.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install
         run: bun install --frozen-lockfile
@@ -60,41 +94,20 @@ jobs:
       - name: Build the packages
         run: bun run --filter './packages/*' build
 
-      # A missing secret is not an error to GitHub: `${{ secrets.NPM_TOKEN }}`
-      # expands to an empty string, the step goes green, and the failure only
-      # surfaces at `bun publish` as `missing authentication` — which reads like
-      # a Bun problem rather than a settings one. Failing here, by name, is the
-      # difference between a two-minute fix and an afternoon.
-      - name: Check the npm credentials
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # An older npm does not fail on trusted publishing, it ignores it, and the
+      # release dies later on "you must be logged in". Failing here says why.
+      - name: Check the npm version
         run: |
-          if [ -z "$NPM_TOKEN" ]; then
-            echo "::error::NPM_TOKEN is empty. Set it as a repository secret, or in Settings → Environments → npm."
+          version="$(npm --version)"
+          echo "npm $version"
+          if ! printf '%s\n' 11.5.1 "$version" | sort --version-sort --check=quiet; then
+            echo "::error::npm $version is too old for trusted publishing, which needs 11.5.1 or newer. Raise node-version above."
             exit 1
           fi
-          # `~/.npmrc` for npm — the publish script asks the registry which
-          # versions already exist, and other tooling expects to find it there.
-          printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > ~/.npmrc
-          # Confirms the token is real without needing the right to publish, and
-          # prints the account rather than the token. A warning, never a
-          # failure: a token allowed to publish but not to answer this endpoint
-          # must not stop a release.
-          npm whoami || echo "::warning::npm whoami could not confirm the token — publishing anyway."
 
-      # `NPM_CONFIG_TOKEN`, not the `~/.npmrc` written above: the release of
-      # 2026-07-31 wrote that file with a valid token and `bun publish` still
-      # said `missing authentication`. The same Bun version, 1.3.11, reads
-      # `$HOME/.npmrc` correctly on macOS, so what differs is the runner, and
-      # the cause is still unknown. This variable is read before any file is
-      # looked for, which takes the question out of the release path. It stays
-      # in the environment, never in the command line, so it cannot land in a
-      # log.
+      # `verbose` because npm reports a refused trusted publisher at that level
+      # only. Without it, all that is left is "you must be logged in".
       - name: Publish
         env:
-          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_LOGLEVEL: verbose
         run: bun run release:publish
-
-      - name: Forget the credentials
-        if: always()
-        run: rm -f ~/.npmrc
