@@ -1,145 +1,130 @@
 # apps/docs
 
 The **documentation site** of the monorepo: one site gathering the documentation
-of _every_ package.
+of _every_ package, at **<https://industrieh.github.io/starmap/>**.
 
 ```bash
-bun run docs          # from the root — dev server on http://localhost:3000
-bun run --filter '@industrieh/docs' build
+bun run docs                                 # from the root: http://localhost:3000/starmap/
+bun run --filter '@industrieh/docs' build    # writes the site in apps/docs/dist
+bun run --filter '@industrieh/docs' preview  # serves that build, at the same address
 ```
 
 ## What is here
 
-A [Next.js](https://nextjs.org) app — App Router, TypeScript, Tailwind CSS v4,
-shadcn/ui — scaffolded with `create-next-app` and then folded into the
-conventions of the repo. **Both packages are documented in full** — 21 pages,
-every code example checked against the real libraries.
+A [Vite](https://vite.dev) app — React, TypeScript, Tailwind CSS v4 — drawn with
+[Industrieh UI](https://github.com/Industrieh/ui). **Both packages are documented
+in full**: 21 pages, every code example checked against the real libraries.
+
+There is no server and no router. The build writes **one HTML file per page**,
+each at its own address, with its text and its drawings already in it. The
+browser then takes over the parts that react: the route planner, the copy
+buttons, the theme.
 
 ```
-src/app/                       the routes — App Router, so a folder is a URL
-  page.tsx                     the home page
-  docs/layout.tsx              sidebar + reading column
-  docs/[library]/              one library's overview
-  docs/[library]/[slug]/       one documentation page
-src/content/                   the prose, one module per page
-src/components/docs/           the toolkit those pages are written with
-src/components/ui/             the shadcn components, vendored by its CLI
+index.html                     the shell around every page
+vite.config.ts                 the base path, and the text files while developing
+scripts/prerender.tsx          writes the pages after `vite build`, and checks their links
+scripts/text-files.ts          llms.txt, llms-full.txt and sitemap.xml
+src/lib/site.ts                the address of the site, the only place that knows it
 src/lib/routes.ts              every path, and the shape of the navigation
-src/lib/versions.ts            the packages' versions, read on the server only
-src/lib/metadata.ts            titles, canonical URLs, Open Graph — one helper
+src/lib/pages.ts               every page: its address, its title, its description
+src/lib/versions.ts            the versions of the packages
 src/lib/svg-outline.ts         folds real renderer output into a short listing
-src/lib/utils.ts               `cn()`, the class merger shadcn components import
-src/app/globals.css            Tailwind, shadcn, the design tokens
-components.json                what the shadcn CLI reads before writing anything
+src/content/                   the prose, one module per page
+src/components/                the toolkit those pages are written with
+src/pages/                     the home page, the lists of pages, the frame of an article
+src/site/                      the theme, the colors of the code, what loads a page
 ```
 
-## Where the prose lives
+## Adding a page
 
 Two files decide what a documentation page is:
 
 - [`src/lib/routes.ts`](src/lib/routes.ts) — **which pages exist**, how they are
-  grouped, and their one-line descriptions. The sidebar, the header tabs and
-  `generateStaticParams` all read it.
+  grouped, and their one-line descriptions. The side menu, the lists of pages,
+  the sitemap, `llms.txt` and the build all read it.
 - [`src/content/registry.ts`](src/content/registry.ts) — **what is in them**. A
   page is a module exporting a `toc` and a default component, under
   `src/content/<library>/<slug>.tsx`.
 
-Adding a page is one entry in each. They can be written out of step: a page in
-`routes.ts` with no content renders a marker instead of a 404, so navigation can
-be planned before the prose exists. A URL that is in neither is a real 404:
-both dynamic routes set `dynamicParams = false`.
+One entry in each. With only one of the two, the build fails and names the page.
 
 The content is TSX rather than Markdown, and that is a real trade. Markdown is
 faster to write and anyone can edit it; TSX gives typechecked components
-(`PropsTable`, `ApiEntry`, `Steps`, `Callout`), a `toc` that cannot drift from
-the headings, and a build that fails when a component signature changes. For a
-reference site where most pages are structured tables rather than paragraphs,
-the second set of guarantees won.
+(`PropsTable`, `ApiEntry`, `Steps`, `Callout`), and a build that fails when a
+component signature changes. For a reference site where most pages are structured
+tables rather than paragraphs, the second set of guarantees won.
 
 ### The toolkit
 
-Everything a page is built from lives in [`src/components/docs/`](src/components/docs/):
+Everything a page is built from lives in [`src/components/`](src/components/):
 
 | component            | what it is for                                               |
 | -------------------- | ------------------------------------------------------------ |
 | `prose.tsx`          | `H2`, `P`, `C`, `A`… — headings take an explicit `id`        |
+| `CodeBlock`          | code with its colors, and a button to copy it                |
 | `Callout`            | note / tip / warning / danger, four tones and no more        |
 | `Steps` / `Step`     | numbered walkthrough, counter in CSS so inserting renumbers  |
 | `PropsTable`         | field, type, description — the shape of every reference page |
 | `ApiEntry`           | signature, params, returns, throws, example                  |
 | `PackageManagerTabs` | one command, four package managers                           |
-| `TableOfContents`    | the right rail, tracked with an `IntersectionObserver`       |
-| `CopyButton`         | the only client-side part of a code block                    |
+| `RenderPreview`      | a drawing of the renderer, with the call that made it        |
+| `TableOfContents`    | "On this page", on the right or folded above the text        |
 
 Headings take their `id` as a required prop rather than deriving it from the
 text. The table of contents links to those ids, and a derived id breaks silently
 the day someone rewords a heading.
 
-## The routes live in one file
+## Links cannot break
 
-[`src/lib/routes.ts`](src/lib/routes.ts) holds both the paths and the tree of
-documentation pages. Nothing else in the app writes a URL as a string literal,
-and the sidebar, the header tabs, the home page and `generateStaticParams` all
-read that one structure — so **the navigation cannot drift from the routes**.
-Adding a page is a single entry there; the route appears, prerendered, at the
-next build.
+The site lives under `/starmap/`, the name of the repository, because that is how
+GitHub Pages serves it. Three things keep the links right:
 
-Two notes on the choices:
+- **The address is written once**, in [`src/lib/site.ts`](src/lib/site.ts). Vite
+  takes its base path from there, and `routes.ts` puts it in front of every path.
+  Nothing else in the app writes a URL as a string literal.
+- **The dev server uses the same path**, so a link that forgets it breaks on your
+  machine first.
+- **The build reads every link it wrote.** One that leads to a page, or to a
+  section, that does not exist fails the build and says which.
 
-- **`routes.ts`, not `route.ts`.** Inside `src/app/` the App Router reserves
-  `route.ts` for HTTP route handlers. A file with that name reads as an endpoint
-  to anyone who knows Next.js, so it is `routes.ts` — and it sits in `src/lib/`
-  because it is plain data, importable from a Server Component, a Client
-  Component or a script.
-- **Dynamic segments rather than a folder per page.** `[library]/[slug]` with
-  `generateStaticParams` means the file tree stays two files deep while the site
-  grows. The build prerenders every page as static HTML either way, and
-  `sitemap.xml`, built from the same list, names each one.
+Moving the site to a domain of its own is one line in `site.ts`, plus the links of
+the READMEs.
 
-## The shape of the site
+## The design
 
-Two documentations under one roof, which is the whole layout problem. The answer
-is borrowed from [bun.com/docs](https://bun.com/docs) and
-[docs.deno.com](https://docs.deno.com): **one tab per library in the header**, so
-neither reads as a subsection of the other, and a sidebar that shows only the
-library you are currently in.
+It comes from [Industrieh UI](https://industrieh.github.io/ui/), the design system
+of every Industrieh app: `@industrieh/ui-react` for the components,
+`@industrieh/ui-styles` for the colors, sizes and Tailwind theme. Read its
+[guidelines](https://github.com/Industrieh/ui/blob/main/docs/guidelines.md) before
+you change how something looks.
 
-- **Header** — logo, the library tabs, GitHub, theme. Sticky; its height is
-  `--header-height` in `globals.css`, stated once because the sidebar sticks
-  underneath it.
-- **Sidebar** — desktop only, `collapsible="none"` so this app owns the geometry
-  instead of fighting the fixed-position variants. Below `md` the same links
-  live in a `Sheet` opened from the header. Both render the same `DocsNav`, so a
-  page cannot appear in one and not the other.
-- **Footer** — full width, under everything.
-- **Theme** — `next-themes` with `attribute="class"`, three choices (light, dark,
-  system). The class lands on `<html>`, which is what
-  `@custom-variant dark (&:is(.dark *))` looks for.
-- **Backdrop** — [`StarField`](src/components/star-field.tsx), an SVG built from
-  a _seeded_ generator. `Math.random()` would give the server and the client two
-  different skies and React would call it a hydration mismatch; with a seed the
-  drawing is a pure function of a number. The lanes between near neighbours are
-  the same idea the model encodes, which is why the backdrop is the subject
-  rather than a texture.
+- **Use its components first.** A color is a variable (`text-muted`,
+  `border-line`, `var(--ih-…)`), never a hex value: both themes then work.
+- **`src/components/` holds what it does not have yet** — a block of code, a
+  props table, a table of contents. When one of them arrives in Industrieh UI,
+  the copy here goes away.
+- **Look at both themes, and at 390px wide.** Dark is the default. The choice is
+  kept in the browser under `ih-site-theme`, the same key as the site of
+  Industrieh UI, which is on the same origin: it follows the reader from one to
+  the other.
 
 ## The drawings are real
 
 The pictures on the `starmap-render` pages are not screenshots. Each one is
-produced by calling the renderer while the page is being prerendered, from the
-fixture in
+produced by calling the renderer, from the fixture in
 [`src/content/starmap-render/fixture.ts`](src/content/starmap-render/fixture.ts):
 
 ```tsx
 const FIRST = renderSystem(SOL, { t: 3, idPrefix: 'qs-first' })
 // …
-<RenderPreview svg={FIRST} caption="…" />
+<RenderPreview svg={FIRST} alt="The Sol system at t = 3." caption="…" />
 ```
 
 A drawing that stops matching the code cannot happen, because there is only one
-of them. `RenderPreview` and `RenderCompare` do nothing but frame the string —
-no client JavaScript is involved, and the renderer never reaches the browser.
-The same goes for the listings of what a call returns: `svg-outline.ts` folds
-the real output instead of a copy being typed next to it.
+of them. The same goes for the listings of what a call returns: `svg-outline.ts`
+folds the real output instead of a copy being typed next to it. The home page goes
+one step further and draws again in the browser at every choice.
 
 Three things to respect when adding one:
 
@@ -152,99 +137,35 @@ Three things to respect when adding one:
 - **Show the fixture, not a retyped literal.** The Quickstart prints
   `FIXTURE_SOURCE`, which is the source of the universe the drawings are made
   from. It is written twice — as text, and as the code that builds `GALAXY` — so
-  `fixture.ts` checks when it loads that the text still builds that exact
-  galaxy, and the build fails if the two have drifted.
+  [`scripts/check-fixture.ts`](scripts/check-fixture.ts) checks at each build that
+  the text still builds that exact galaxy, and fails if the two have drifted.
 - **Give it an `alt`.** It is what a screen reader announces instead of the
   drawing — required by both components, the way it should be on an `<img>`.
 
 > **This app depends on the two packages, and imports resolve to their
-> sources**, through the `paths` in [`tsconfig.json`](tsconfig.json), which
-> Next.js follows. A change to a library shows up at the next reload of
+> sources**, through the `paths` in [`tsconfig.json`](tsconfig.json), which Vite
+> and Bun both follow. A change to a library shows up at the next reload of
 > `bun run docs`; there is no package to build first.
 
-## Code blocks
+## Going online
 
-[`CodeBlock`](src/components/code-block.tsx) is a Server Component around
-[Shiki](https://shiki.style). It runs while the page is prerendered, so what
-reaches the browser is coloured HTML and **no highlighter ships to the client**
-— verified: no `.js` chunk in `.next/static` mentions Shiki, only a two-rule
-stylesheet.
+[`pages.yml`](../../.github/workflows/pages.yml) builds the site and deploys it to
+GitHub Pages. It runs in two cases:
 
-The two themes are emitted at once. Shiki writes the light colour inline on each
-token and carries the dark one as a `--shiki-dark` custom property; the rule in
-`globals.css` swaps them under `.dark`. So the code follows the theme toggle
-with no JavaScript at all.
+- **with each release**, once the packages are on npm, so the site describes the
+  version people install;
+- **by hand**, to correct a page between two releases: Actions → Pages → "Run
+  workflow".
 
-One highlighter is created for the whole build rather than one per page —
-loading grammars is the expensive part — and it is restricted to the languages
-declared in `LANGUAGES`. Add a language there before using it.
-
-## shadcn/ui
-
-Initialised with `--preset nova --base base`, so components are built on
-[Base UI](https://base-ui.com) and icons come from `lucide`. To add one, name
-the registry explicitly and point the CLI at this workspace:
-
-```bash
-npx shadcn@latest add button -c apps/docs
-npx shadcn@latest search @shadcn -q "sidebar"
-```
-
-Four things are worth knowing before touching it.
-
-- **The components are vendored, not installed.** `src/components/ui/` is
-  ordinary source code you may edit. The CLI updates it with
-  `shadcn add <name> --diff`, which compares your copy against upstream — so that
-  directory is excluded from **both** `oxfmt` and `oxlint`. Formatting rewrites
-  72% of its lines; linting fails on rules upstream does not hold itself to
-  (`jsx-a11y/prefer-tag-over-role` in `breadcrumb`, `no-shadow` in `sidebar`).
-  Everything that _uses_ those components is formatted and linted normally.
-- **`noUnusedLocals` can trip a vendored component.** The repo's tsconfig is
-  stricter than shadcn's code: `scroll-area` shipped an unused `React` import and
-  failed the typecheck. It was unused here, so it was removed rather than
-  patched. If it happens again to a component you actually need, the choice is
-  to patch the file or to relax the flag — and patching costs you the clean
-  `--diff`.
-- **`shadcn` is a real dependency here**, not just a CLI. `globals.css` does
-  `@import "shadcn/tailwind.css"`, which resolves to `dist/tailwind.css` inside
-  the package. Removing it from `dependencies` breaks the build.
-- **The theme is one command away.** `npx shadcn@latest apply <code> --only theme`
-  swaps the palette without touching the components. Codes come from
-  [ui.shadcn.com](https://ui.shadcn.com).
-
-## What differs from a plain `create-next-app`
-
-Six deliberate departures, so that the app looks like the rest of the repo
-rather than like a fresh scaffold.
-
-- **No ESLint, no Prettier.** The repo lints with `oxlint` and formats with
-  `oxfmt`, both from the root, and this app is no exception. It has no linter
-  config of its own; the `apps/docs/**` override in
-  [`.oxlintrc.json`](../../.oxlintrc.json) adds the three plugins a React app
-  needs — `react`, `jsx-a11y`, `nextjs`.
-- **`tsconfig.json` extends [`tsconfig.base.json`](../../tsconfig.base.json)**
-  and puts back what a browser app needs: the DOM, JSX, and the packages of the
-  repo resolved to their sources. `isolatedDeclarations` is switched off — it
-  exists so that the libraries can emit their `.d.ts` file by file, and a site
-  emits nothing.
-- **Named `@industrieh/docs`**, `private` — an app is deployed, never installed,
-  so its version number carries no information.
-- **No `typescript` of its own.** It uses the root's, like every other package,
-  which takes one flag in [`next.config.ts`](next.config.ts) — the comment there
-  explains why.
-- **The shadcn components escape `oxfmt` and `oxlint`** — and only them. See the
-  section above for why.
-- **`AGENTS.md` and `CLAUDE.md`** come from
-  [the Next.js guide for coding agents](https://nextjs.org/docs/app/guides/ai-agents).
-  They point agents at `node_modules/next/dist/docs/`, the documentation bundled
-  with the installed version of Next.js, rather than at their training data.
-  Keep your own instructions outside the `nextjs-agent-rules` markers.
+The settings it needs, once, are written at the top of that file. A push to `main`
+does not deploy anything; the `check` job of CI still builds the site, so a broken
+page never gets that far.
 
 ## Two copies of the documentation
 
 Each package still carries its own Markdown — `README.md`, `CONTRIBUTING.md`
 and `docs/` — and that is what a reader gets on GitHub and npm, and what
-`/llms-full.txt` serves (relative links rewritten to GitHub URLs on the way
+`llms-full.txt` serves (relative links rewritten to GitHub URLs on the way
 through). The pages of this site are **not** generated from it: they are TSX
 under `src/content/`, written for the site, and they cover much of the same
 ground.

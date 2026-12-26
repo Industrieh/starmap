@@ -9,13 +9,7 @@
   "env": {
     "es2024": true
   },
-  // The shadcn components are vendored, not written here: the CLI wrote them and
-  // `shadcn add <name> --diff` updates them against upstream. They trip rules we
-  // hold ourselves to — `jsx-a11y/prefer-tag-over-role` in `breadcrumb`,
-  // `no-shadow` in `sidebar` — and the only ways to satisfy them are to edit
-  // files we do not own or to weaken the rules for everyone. So they are out,
-  // exactly as they are out of oxfmt. What *uses* them is still linted.
-  "ignorePatterns": ["**/dist", "**/.next", "apps/docs/src/components/ui/**"],
+  "ignorePatterns": ["**/dist"],
   "overrides": [
     {
       // Tests, tooling, release scripts and examples: a Node context.
@@ -36,24 +30,30 @@
       }
     },
     {
-      // The documentation site. A React app, so three more plugins — they are
-      // declared here rather than at the top so that they apply to this app
-      // alone: `nextjs` rules mean nothing to the Vite examples, and turning
-      // them on globally would only produce noise.
+      // The documentation site. A React app, so two more plugins, declared here
+      // rather than at the top so that they apply to this app alone.
       "files": ["apps/docs/**"],
-      "plugins": ["react", "jsx-a11y", "nextjs"],
+      "plugins": ["react", "jsx-a11y"],
       "env": {
         "browser": true
       },
       "rules": {
-        // `layout.tsx` imports the stylesheet — a legitimate side effect.
+        // `main.tsx` imports the stylesheet — a legitimate side effect.
         "import/no-unassigned-import": "off",
 
         // The rule dates from the runtime where JSX compiled to
         // `React.createElement`. With the automatic transform (`jsx:
-        // react-jsx`, which is what Next.js uses) the import is injected, and
-        // writing it by hand is the mistake.
+        // react-jsx`) the import is injected, and writing it by hand is the
+        // mistake.
         "react/react-in-jsx-scope": "off"
+      }
+    },
+    {
+      // What writes the site to disk runs in Bun, not in a browser.
+      "files": ["apps/docs/scripts/**"],
+      "env": {
+        "browser": false,
+        "node": true
       }
     }
   ]

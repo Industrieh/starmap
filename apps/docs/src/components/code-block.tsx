@@ -1,100 +1,123 @@
-import type { JSX } from 'react'
-import { createHighlighter, type BundledLanguage, type Highlighter } from 'shiki'
+import { Button } from '@industrieh/ui-react'
+import { Fragment, type JSX, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
-import { CopyButton } from '@/components/docs/copy-button'
-import { cn } from '@/lib/utils'
-
-/**
- * Syntax highlighting, done at build time.
- *
- * This is a Server Component: Shiki runs while the page is being prerendered and
- * what reaches the browser is plain coloured HTML — **no highlighter in the
- * client bundle**, and no flash of unstyled code. The copy button is the one
- * interactive part, and the only thing that ships as client JavaScript.
- *
- * The two themes are emitted at once. Shiki writes the light colour inline and
- * the dark one as a `--shiki-dark` custom property on every token; the rule in
- * `globals.css` swaps them under `.dark`. That is why the code follows the theme
- * toggle without a single line of JavaScript.
- */
-
-const LANGUAGES = [
-  'ts',
-  'tsx',
-  'bash',
-  'json',
-  'md',
-  'xml',
-] as const satisfies readonly BundledLanguage[]
-
-/**
- * One highlighter for the whole build rather than one per page. Creating it
- * loads grammars and themes, which is the expensive part; `codeToHtml` on an
- * existing instance is not.
- */
-let cached: Promise<Highlighter> | undefined
-
-function highlighter(): Promise<Highlighter> {
-  cached ??= createHighlighter({
-    themes: ['github-light', 'github-dark'],
-    langs: [...LANGUAGES],
-  })
-
-  return cached
-}
+import { highlight, type Language } from '@/site/highlight'
 
 export type CodeBlockProps = {
   code: string
-  lang?: (typeof LANGUAGES)[number]
-  /** Shown in the window chrome above the code. Omit for a bare block. */
-  filename?: string
+  lang?: Language
+  /** Above the code, on the left: a file name, or a choice. */
+  filename?: ReactNode
+  /** What the code is, for screen readers. By default, the file name. */
+  label?: string
   /** Hides the copy button — for snippets that are illustrative, not runnable. */
   noCopy?: boolean
+  /** No outline of its own: it is a part of something that has one. */
+  bare?: boolean
   className?: string
 }
 
-export async function CodeBlock({
+/** A block of code to read and copy. */
+export function CodeBlock({
   code,
   lang = 'ts',
   filename,
+  label,
   noCopy,
-  className,
-}: CodeBlockProps): Promise<JSX.Element> {
-  const trimmed = code.trim()
-  const shiki = await highlighter()
-  const html = shiki.codeToHtml(trimmed, {
-    lang,
-    themes: { light: 'github-light', dark: 'github-dark' },
-  })
+  bare,
+  className = 'mt-5',
+}: CodeBlockProps): JSX.Element {
+  const text = useMemo(() => code.replace(/^\n+|\s+$/g, ''), [code])
+  const lines = useMemo(() => highlight(text, lang), [text, lang])
+  const [scrolls, setScrolls] = useState(false)
+  const pre = useRef<HTMLPreElement>(null)
+  const name = label ?? (typeof filename === 'string' ? filename : 'the code')
+  const copy = !noCopy && <CopyButton text={text} name={name} iconOnly={!filename} />
+
+  // A long line scrolls in its block. The keyboard has to reach it then, and only then.
+  useEffect(() => {
+    const block = pre.current
+    if (!block) return
+    const watch = new ResizeObserver(() => setScrolls(block.scrollWidth > block.clientWidth))
+    watch.observe(block)
+    return () => watch.disconnect()
+  }, [])
 
   return (
-    <div className={cn('group relative overflow-hidden rounded-xl border bg-muted/30', className)}>
+    <div
+      className={`relative min-w-0 bg-block ${bare ? '' : 'overflow-hidden rounded-notice border border-line'} ${className}`}
+    >
       {filename ? (
-        <div className="flex items-center gap-2 border-b px-4 py-2.5">
-          <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-          <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-          <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-          <span className="ml-2 font-mono text-xs text-muted-foreground">{filename}</span>
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line bg-head py-1 pr-1.5 pl-4">
+          <span className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">{filename}</span>
+          {copy}
         </div>
-      ) : null}
-
-      {!noCopy ? (
-        // Always present so the layout never shifts. Revealed on hover, and
-        // visible whenever focus is inside the block, so it stays reachable by
-        // keyboard — and always visible on a device that cannot hover at all,
-        // where "on hover" would mean never.
-        <CopyButton
-          value={trimmed}
-          className="absolute top-2 right-2 z-10 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-        />
-      ) : null}
-
-      {/* Shiki returns a full `<pre class="shiki">…`, already escaped. The
-          typography is set on the wrapper so the theme only decides colours. */}
-      <div
-        className="overflow-x-auto p-5 font-mono text-[0.8125rem] leading-relaxed [&_pre]:bg-transparent"
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      ) : (
+        copy && <div className="absolute top-3 right-2 bg-block">{copy}</div>
+      )}
+      <pre
+        ref={pre}
+        {...(scrolls ? { tabIndex: 0, role: 'group', 'aria-label': name } : {})}
+        // A command is copied, not read line by line: it wraps instead of being cut.
+        className={`m-0 overflow-x-auto p-4 font-mono text-sm leading-6 focus-visible:-outline-offset-2 ${
+          lang === 'bash' ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : ''
+        } ${filename || noCopy ? '' : 'mr-10'}`}
+      >
+        <code>
+          {/* The code never changes: a line and a word are their place in it. */}
+          {/* oxlint-disable react/no-array-index-key */}
+          {lines.map((words, i) => (
+            <Fragment key={i}>
+              {i > 0 && '\n'}
+              {words.map((word, at) =>
+                word.color ? (
+                  <span key={at} className={word.color}>
+                    {word.text}
+                  </span>
+                ) : (
+                  word.text
+                ),
+              )}
+            </Fragment>
+          ))}
+          {/* oxlint-enable react/no-array-index-key */}
+        </code>
+      </pre>
     </div>
+  )
+}
+
+function CopyButton({ text, name, iconOnly }: { text: string; name: string; iconOnly: boolean }) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  // The clipboard can be refused, outside HTTPS or by the browser: the button then stays as is.
+  const copy = () => {
+    navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      () => {},
+    )
+  }
+
+  const word = copied ? 'Copied' : 'Copy'
+  return (
+    <>
+      <Button
+        size="small"
+        variant="ghost"
+        icon={copied ? 'check' : 'copy'}
+        // Several blocks on a page: "Copy" alone does not say which one.
+        label={`${word} ${name}`}
+        onClick={copy}
+      >
+        {iconOnly ? undefined : word}
+      </Button>
+      <output className="sr-only">{copied && 'Copied'}</output>
+    </>
   )
 }

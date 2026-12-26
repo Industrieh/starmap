@@ -1,21 +1,13 @@
+import { Box, Tag } from '@industrieh/ui-react'
 import type { JSX, ReactNode } from 'react'
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-
 /**
- * The field-by-field table that every reference page needs.
+ * The field-by-field table that every reference page needs. A field that is
+ * neither `required` nor `derived`, and has no default, is optional and stays
+ * `undefined` — which is stated once above the table instead of on every row.
  *
- * `required` and `default` are separate columns rather than prose, because they
- * are the two things a reader scans for. A field with neither is optional and
- * stays `undefined` — which is stated once above the table instead of repeated
- * on every row.
+ * On a phone each row stacks, name, type, then description, instead of scrolling
+ * sideways.
  */
 
 export type PropRow = {
@@ -30,50 +22,64 @@ export type PropRow = {
   description: ReactNode
 }
 
-export function PropsTable({ rows }: { rows: PropRow[] }): JSX.Element {
+const HEAD = 'px-4 py-2 font-medium'
+const ROW =
+  'border-t border-line first:border-t-0 max-md:flex max-md:flex-col max-md:gap-1.5 max-md:px-4 max-md:py-3'
+const CELL = 'align-baseline max-md:p-0 md:px-4 md:py-3'
+
+const mono = 'font-mono text-sm [overflow-wrap:anywhere]'
+
+export function PropsTable({
+  rows,
+  label = 'Fields',
+}: {
+  rows: readonly PropRow[]
+  /** What the rows are, for screen readers. */
+  label?: string
+}): JSX.Element {
   return (
-    // `whitespace-normal` on every cell, on purpose: shadcn's `TableCell` ships
-    // `whitespace-nowrap`, which is right for a grid of values and wrong here —
-    // a description is a sentence, and it must wrap rather than push the table
-    // sideways.
-    <div className="mt-6 overflow-x-auto rounded-lg border">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[26%] whitespace-normal">Field</TableHead>
-            <TableHead className="w-[28%] whitespace-normal">Type</TableHead>
-            <TableHead className="whitespace-normal">Description</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <Box flush className="mt-5">
+      <table
+        aria-label={label}
+        className="w-full table-fixed border-collapse text-left max-md:block"
+      >
+        {/* The three columns speak for themselves once stacked: only a screen reader needs them. */}
+        <thead className="max-md:sr-only">
+          <tr className="border-b border-line bg-head text-sm text-muted">
+            <th scope="col" className={`${HEAD} w-[23%]`}>
+              Name
+            </th>
+            <th scope="col" className={`${HEAD} w-[31%]`}>
+              Type
+            </th>
+            <th scope="col" className={HEAD}>
+              What it is
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-md:block">
           {rows.map((row) => (
-            <TableRow key={row.name} className="align-top">
-              <TableCell className="py-3 whitespace-normal">
-                <code className="font-mono text-[0.8rem] font-medium break-words">{row.name}</code>
-                {row.required ? (
-                  <span className="mt-1 block text-[0.7rem] text-destructive">required</span>
-                ) : null}
-                {row.derived ? (
-                  <span className="mt-1 block text-[0.7rem] text-muted-foreground">derived</span>
-                ) : null}
-              </TableCell>
-              <TableCell className="py-3 whitespace-normal">
-                <code className="font-mono text-[0.8rem] break-words text-muted-foreground">
-                  {row.type}
-                </code>
-                {row.defaultValue ? (
-                  <span className="mt-1 block text-[0.7rem] break-words text-muted-foreground">
-                    default <code className="font-mono">{row.defaultValue}</code>
+            <tr key={row.name} className={ROW}>
+              <th scope="row" className={`${CELL} font-normal`}>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <code className={`${mono} font-medium`}>{row.name}</code>
+                  {row.required && <Tag>required</Tag>}
+                  {row.derived && <Tag>derived</Tag>}
+                </span>
+              </th>
+              <td className={`${CELL} text-muted`}>
+                <code className={mono}>{row.type}</code>
+                {row.defaultValue && (
+                  <span className="block text-sm">
+                    Default: <code className={mono}>{row.defaultValue}</code>
                   </span>
-                ) : null}
-              </TableCell>
-              <TableCell className="py-3 text-sm leading-6 whitespace-normal text-muted-foreground">
-                {row.description}
-              </TableCell>
-            </TableRow>
+                )}
+              </td>
+              <td className={CELL}>{row.description}</td>
+            </tr>
           ))}
-        </TableBody>
-      </Table>
-    </div>
+        </tbody>
+      </table>
+    </Box>
   )
 }
