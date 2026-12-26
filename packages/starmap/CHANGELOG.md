@@ -1,5 +1,12 @@
 # @industrieh/starmap
 
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- ec1e91b: The documentation moved to <https://industrieh.github.io/starmap/>, and the
+  READMEs link to `llms.txt` and `llms-full.txt` there. Nothing changes in the code.
+
 ## 0.1.0-beta.1
 
 ### Minor Changes
