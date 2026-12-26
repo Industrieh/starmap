@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -28,4 +28,22 @@ test('the packages are tried on the oldest Node they promise', () => {
   const [oldest] = all('.github/workflows/ci.yml', /^ +node: \[(\d+)/gm)
   for (const name of ['starmap', 'starmap-render'])
     expect(all(`packages/${name}/package.json`, /"node": ">=(\d+)"/g)).toEqual([oldest])
+})
+
+test('the READMEs install the beta for as long as there is one', () => {
+  // `changeset pre exit` changes the mode, and the next bump deletes the file.
+  const pre = '.changeset/pre.json'
+  const { mode, tag } = existsSync(join(root, pre)) ? JSON.parse(read(pre)) : {}
+  const suffix = mode === 'pre' ? `@${tag}` : ''
+  for (const path of [
+    'README.md',
+    'packages/starmap/README.md',
+    'packages/starmap-render/README.md',
+  ]) {
+    const commands = all(path, /^((?:bun add|npm install|pnpm add|yarn add) @industrieh.+)$/gm)
+    const urls = all(path, /esm\.sh\/(@industrieh[^']+)/g)
+    const names = [...commands, ...urls].flatMap((text) => text!.match(/@industrieh\S+/g)!)
+    expect(names.length).toBeGreaterThan(0)
+    for (const name of names) expect(name).toMatch(new RegExp(`^@industrieh/[a-z-]+${suffix}$`))
+  }
 })

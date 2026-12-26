@@ -5,7 +5,7 @@ import { CodeBlock } from '../../site/code'
 import { PackageManagerTabs } from '../../site/install'
 import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
 import { routes } from '../../site/route'
-import { versionOf } from '../../site/versions'
+import { installName, versionOf } from '../../site/versions'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
@@ -96,7 +96,7 @@ export default function Content(): JSX.Element {
         lang="ts"
         filename="index.html"
         code={`<script type="module">
-  import { createGalaxy } from 'https://esm.sh/@industrieh/starmap'
+  import { createGalaxy } from 'https://esm.sh/${installName('@industrieh/starmap')}'
 
   const galaxy = createGalaxy({
     systems: [{ id: 'sol', name: 'Sol', x: 0, y: 0, star: { radius: 18 } }],
@@ -107,9 +107,9 @@ export default function Content(): JSX.Element {
       />
 
       <Callout tone="tip" title="Pin the version in production">
-        A bare CDN URL follows the latest release, which is exactly what you do not want in
-        something you ship. Add the version — <C>@industrieh/starmap@{versionOf('starmap')}</C> —
-        once the sketch becomes real.
+        This URL follows every new release, which is exactly what you do not want in something you
+        ship. Put the exact version in it — <C>@industrieh/starmap@{versionOf('starmap')}</C> — once
+        the sketch becomes real.
       </Callout>
 
       <H2 id="next">Next step</H2>

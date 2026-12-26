@@ -45,14 +45,15 @@ a game engine.
 ## Install
 
 ```bash
-bun add @industrieh/starmap
+bun add @industrieh/starmap@beta
 ```
 
 Nothing to install alongside it — no dependencies, no peer dependencies. It runs
 on Node 18 and later, Bun, Deno, browsers and workers.
 
-The package is in beta: until `1.0.0`, a minor version may change the API. Pin
-the exact version if that matters to you.
+The package is in beta, so keep the `@beta`: without it, you get the very first
+one. Until `1.0.0`, a minor version may change the API. Pin the exact version if
+that matters to you.
 
 ## What it does
 

@@ -73,7 +73,7 @@ Everything a page is built from lives in [`src/site/`](src/site/):
 | `Steps`, `Step`      | `steps.tsx`     | numbered walkthrough, counter in CSS so inserting renumbers  |
 | `PropsTable`         | `props.tsx`     | field, type, description — the shape of every reference page |
 | `ApiEntry`           | `api-entry.tsx` | signature, params, returns, throws, example                  |
-| `PackageManagerTabs` | `install.tsx`   | one command, four package managers                           |
+| `PackageManagerTabs` | `install.tsx`   | one command, four package managers, the npm tag added        |
 | `RenderPreview`      | `drawing.tsx`   | a drawing of the renderer, with the call that made it        |
 | `TableOfContents`    | `toc.tsx`       | "On this page", on the right or folded above the text        |
 
