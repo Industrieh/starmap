@@ -331,7 +331,7 @@ cd starmap
 bun install
 ```
 
-[Bun](https://bun.com) is the only thing to install. Then:
+[Bun](https://bun.com), 1.4 or newer, is the only thing to install. Then:
 
 | I want to…                  | run                   | what happens                                             |
 | --------------------------- | --------------------- | -------------------------------------------------------- |
