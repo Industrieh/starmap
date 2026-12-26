@@ -1,7 +1,9 @@
-# Publishes the packages to npm when a release is published from the GitHub UI.
+# Publishes the packages to npm, then the documentation site, when a release is
+# published from the GitHub UI.
 #
 # The flow is: you create a release on GitHub → the full check suite runs → if
-# and only if it is green, the packages go to npm.
+# and only if it is green, the packages go to npm → the site is built from the
+# same commit and goes to GitHub Pages (see `pages.yml`).
 #
 # What gets published is whatever version sits in each `package.json` **at the
 # commit the release tag points at**. So the order is always: merge the "Version
@@ -89,8 +91,8 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # Only the two published packages: the docs site and the examples have
-      # nothing to do with a release.
+      # Only the two published packages: the examples have nothing to do with a
+      # release, and the docs site has its own job below.
       - name: Build the packages
         run: bun run --filter './packages/*' build
 
@@ -111,3 +113,16 @@ jobs:
         env:
           NPM_CONFIG_LOGLEVEL: verbose
         run: bun run release:publish
+
+  # Last, so the site never describes a version that npm does not have. If it
+  # fails, the packages are already online: run this job again, nothing is
+  # published twice.
+  site:
+    name: Documentation site
+    needs: publish
+    # A called workflow cannot get more than its caller gives.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

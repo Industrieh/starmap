@@ -1,0 +1,75 @@
+# The documentation site — `apps/docs` — on GitHub Pages, at
+# https://industrieh.github.io/starmap/. `release.yml` calls it once the packages
+# are on npm, so the site describes the version people install, not what waits on
+# `main`.
+#
+# To correct the site between two releases, run it by hand: Actions → Pages →
+# "Run workflow". From `main`, it also shows what is not on npm yet.
+#
+# Once, in the settings of the repository: Pages → Source → "GitHub Actions",
+# then Environments → `github-pages` → allow the tags `v*` next to `main`. A
+# release runs on its tag, and GitHub only allows `main` there by default.
+#
+# The address is written in one place, `apps/docs/src/lib/site.ts`. Renaming the
+# repository, or giving the site a domain of its own, changes that file.
+#
+# Every action is pinned to a full commit SHA, with the version it stands for in
+# a comment. See `ci.yml`.
+name: Pages
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# One deployment at a time, and the newest wins. A deployment already running is
+# left to finish: cutting it off can leave the site half updated.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.11
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # The site reads the sources of the packages: nothing to build before it.
+      # A link that leads nowhere stops it here.
+      - name: Build the site
+        run: bun run --filter '@industrieh/docs' build
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/docs/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Only this job may publish the site.
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
