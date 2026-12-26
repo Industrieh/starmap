@@ -2,11 +2,13 @@ import { Segmented } from '@industrieh/ui-react'
 import { type JSX, useState } from 'react'
 
 import { CodeBlock } from './code'
+import { installName } from './versions'
 
 /**
  * The install command, for the package manager of the reader. Bun comes first
  * because it is what this repository uses, but a reader on npm should not have
- * to translate.
+ * to translate. The npm tag is added here — `@beta` during the beta — so the
+ * pages only name the package.
  */
 const MANAGERS = {
   bun: 'bun add',
@@ -40,7 +42,7 @@ export function PackageManagerTabs({
           options={Object.keys(MANAGERS).map((value) => ({ value, label: value }))}
         />
       }
-      code={`${MANAGERS[manager]} ${packageName}`}
+      code={`${MANAGERS[manager]} ${packageName.split(' ').map(installName).join(' ')}`}
     />
   )
 }

@@ -45,13 +45,16 @@ the core.
 ## Install
 
 ```bash
-bun add @industrieh/starmap @industrieh/starmap-render
+bun add @industrieh/starmap@beta @industrieh/starmap-render@beta
 ```
 
 The core is a real dependency, declared as a caret range and never bundled in —
 as long as your own `@industrieh/starmap` is compatible, your application ends
 up with one copy of it. Like the core, it runs on Node 18 and later, Bun, Deno,
 browsers and workers.
+
+Both packages are in beta, so keep the `@beta`: without it, you get the very
+first one.
 
 ## What it does
 

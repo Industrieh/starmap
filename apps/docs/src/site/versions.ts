@@ -19,3 +19,13 @@ export function versionOf(slug: string): string {
   if (version === undefined) throw new Error(`versionOf: no package.json for library "${slug}"`)
   return version
 }
+
+/**
+ * What to ask npm for: `@industrieh/starmap@beta` while the version is a beta,
+ * the bare name once it is stable. A prerelease goes under its own npm tag (see
+ * `scripts/publish.ts`), so the bare name would install an older version.
+ */
+export function installName(packageName: string): string {
+  const tag = versionOf(packageName.replace('@industrieh/', '')).match(/-([a-z]+)/)?.[1]
+  return tag === undefined ? packageName : `${packageName}@${tag}`
+}

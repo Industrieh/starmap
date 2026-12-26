@@ -13,7 +13,7 @@ hyperlanes, with the longest route the network holds highlighted — drawn by
 ([source](scripts/hero-image.ts)).</sub>
 
 ```bash
-bun add @industrieh/starmap @industrieh/starmap-render
+bun add @industrieh/starmap@beta @industrieh/starmap-render@beta
 ```
 
 ```ts
@@ -89,27 +89,28 @@ Pick your package manager. The second package is optional.
 
 ```bash
 # Bun
-bun add @industrieh/starmap @industrieh/starmap-render
+bun add @industrieh/starmap@beta @industrieh/starmap-render@beta
 
 # npm
-npm install @industrieh/starmap @industrieh/starmap-render
+npm install @industrieh/starmap@beta @industrieh/starmap-render@beta
 
 # pnpm
-pnpm add @industrieh/starmap @industrieh/starmap-render
+pnpm add @industrieh/starmap@beta @industrieh/starmap-render@beta
 
 # yarn
-yarn add @industrieh/starmap @industrieh/starmap-render
+yarn add @industrieh/starmap@beta @industrieh/starmap-render@beta
 ```
 
 Only the model:
 
 ```bash
-bun add @industrieh/starmap
+bun add @industrieh/starmap@beta
 ```
 
-> **These are beta releases.** The current version is `0.1.0-beta.0`. The API is
-> settled enough to build on, but a minor version may still move it before
-> `1.0.0`. Pin the exact version if that matters to you.
+> **These are beta releases**, so keep the `@beta`: without it, you get
+> `0.1.0-beta.0`, the very first one. The API is settled enough to build on, but
+> a minor version may still move it before `1.0.0`. Pin the exact version if that
+> matters to you.
 
 **What they need from you**
 
@@ -124,7 +125,7 @@ Without a bundler at all, they load straight from a CDN:
 
 ```html
 <script type="module">
-  import { createGalaxy } from 'https://esm.sh/@industrieh/starmap'
+  import { createGalaxy } from 'https://esm.sh/@industrieh/starmap@beta'
 </script>
 ```
 
@@ -466,11 +467,12 @@ and doing it manually desynchronises the changelogs.
    organization's and then the repository's Actions settings — see the top of
    [`version.yml`](.github/workflows/version.yml).
 3. Publishing a GitHub release from the resulting commit runs the full check
-   suite and, if green, publishes to npm — each package after the ones it
-   depends on. A maintainer approves the `npm` deployment in the Actions tab
-   first. No npm token is involved: each package trusts this repository's
-   `release.yml` ([trusted publishing](https://docs.npmjs.com/trusted-publishers)).
-   The one-time setup is at the top of
+   suite and, if green, publishes to npm — each package once the ones it
+   depends on can be installed, which takes npm a minute or two. A maintainer
+   approves the `npm` deployment in the Actions tab first. No npm token is
+   involved: each package trusts this repository's `release.yml`
+   ([trusted publishing](https://docs.npmjs.com/trusted-publishers)). The
+   one-time setup is at the top of
    [`release.yml`](.github/workflows/release.yml).
 4. The same run then builds the documentation site from that commit and deploys
    it to [GitHub Pages](https://industrieh.github.io/starmap/). To correct the site between
@@ -480,7 +482,9 @@ and doing it manually desynchronises the changelogs.
 The repo is in pre-release mode ([`.changeset/pre.json`](.changeset/pre.json),
 tag `beta`), so bumps come out as `0.1.0-beta.N`. `bun run changeset:status`
 lists what is waiting; `bun run release:dry-run` says what would be published
-without publishing anything.
+without publishing anything. Betas go under the `beta` tag of npm, so the install
+commands of the READMEs say `@beta`. Drop it in the pull request that runs
+`changeset pre exit`: `tests/versions.test.ts` fails until then.
 
 ### The four conventions worth knowing
 
