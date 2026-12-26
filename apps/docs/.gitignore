@@ -1,3 +1,0 @@
-# The repo-wide ignores (node_modules, dist, logs, .DS_Store) live in the root
-# `.gitignore`. Only what is specific to this app belongs here.
-*.tsbuildinfo

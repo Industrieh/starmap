@@ -1,11 +1,11 @@
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, LI, Lead, P, UL } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'map', title: 'The map', depth: 2 },

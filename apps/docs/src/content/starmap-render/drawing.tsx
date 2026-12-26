@@ -2,15 +2,15 @@ import { indexSystems } from '@industrieh/starmap'
 import { renderGalaxy, renderSystem } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import { RenderCompare, RenderPreview } from '@/components/docs/render-preview'
-import type { TocEntry } from '@/content/registry'
-import { GALAXY, SOL } from '@/content/starmap-render/fixture'
-import { routes } from '@/lib/routes'
-import { outlineElement } from '@/lib/svg-outline'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { RenderCompare, RenderPreview } from '../../site/drawing'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import { outlineElement } from '../../site/svg-outline'
+import type { TocEntry } from '../registry'
+import { GALAXY, SOL } from './fixture'
 
 const T = 4
 
@@ -117,7 +117,7 @@ export default function Content(): JSX.Element {
             description: (
               <>
                 Fills the view. Three times the <C>viewBox</C> and centred on it, on purpose —{' '}
-                <A href={`${routes.page('starmap-render', 'framing')}#letterbox`}>
+                <A href={routes.page('starmap-render', 'framing', 'letterbox')}>
                   the letterboxing story
                 </A>
                 .
@@ -374,7 +374,7 @@ arcPath(220, 0, 360)
         A highlighted system gets a <em>solid</em> ring in <C>theme.highlight</C>; every other one
         is dashed, in its faction&apos;s colour. Two channels rather than one, so the path is still
         obvious in greyscale — the same reasoning as the{' '}
-        <A href={`${routes.page('starmap-render', 'theming')}#routes`}>route dash patterns</A>.
+        <A href={routes.page('starmap-render', 'theming', 'routes')}>route dash patterns</A>.
       </Callout>
 
       <H2 id="empty">The empty cases</H2>

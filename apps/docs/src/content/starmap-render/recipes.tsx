@@ -2,13 +2,13 @@ import { findRoute } from '@industrieh/starmap'
 import { renderGalaxy, renderSystem } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { A, C, H2, LI, Lead, P, UL } from '@/components/docs/prose'
-import { RenderCompare, RenderPreview } from '@/components/docs/render-preview'
-import type { TocEntry } from '@/content/registry'
-import { GALAXY, SOL } from '@/content/starmap-render/fixture'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { RenderCompare, RenderPreview } from '../../site/drawing'
+import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
+import { GALAXY, SOL } from './fixture'
 
 // The snippet's own call, title included — so the drawing below it is that code.
 const ROUTE = findRoute(GALAXY, 'altair', 'lyra')
@@ -266,7 +266,7 @@ const map = renderGalaxy(galaxy, {
       <P>
         Everything else scales on its own, because sizes inside the drawing are fractions of the
         view rather than pixels. See{' '}
-        <A href={`${routes.page('starmap-render', 'drawing')}#scale`}>Two kinds of size</A>.
+        <A href={routes.page('starmap-render', 'drawing', 'scale')}>Two kinds of size</A>.
       </P>
 
       <H2 id="testing">Test a drawing</H2>

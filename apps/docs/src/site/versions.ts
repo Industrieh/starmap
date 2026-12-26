@@ -10,7 +10,7 @@
 import { version as render } from '../../../../packages/starmap-render/package.json'
 import { version as starmap } from '../../../../packages/starmap/package.json'
 
-/** Keyed by library slug, the same key as `LIBRARIES` in `routes.ts`. */
+/** Keyed by library slug, the same key as in `libraries.ts`. */
 const VERSIONS: Readonly<Record<string, string>> = { starmap, 'starmap-render': render }
 
 /** The version of a library, by its slug. Throws on a slug with no manifest. */

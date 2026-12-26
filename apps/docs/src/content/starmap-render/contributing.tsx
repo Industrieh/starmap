@@ -1,12 +1,12 @@
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import { Step, Steps } from '@/components/docs/steps'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import { Step, Steps } from '../../site/steps'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'setup', title: 'Get set up', depth: 2 },

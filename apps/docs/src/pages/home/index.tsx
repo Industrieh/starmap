@@ -3,14 +3,13 @@ import { DEFAULT_THEME, renderGalaxy } from '@industrieh/starmap-render'
 import { Box, Button, Stats, Tag } from '@industrieh/ui-react'
 import type { JSX, ReactNode } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { PackageManagerTabs } from '@/components/docs/package-manager-tabs'
-import { C } from '@/components/docs/prose'
-import { Drawing } from '@/components/docs/render-preview'
-import { PAGES } from '@/lib/pages'
-import { LIBRARIES, routes } from '@/lib/routes'
-import { versionOf } from '@/lib/versions'
-
+import { flattenPages, LIBRARIES } from '../../libraries'
+import { CodeBlock } from '../../site/code'
+import { Drawing } from '../../site/drawing'
+import { PackageManagerTabs } from '../../site/install'
+import { C } from '../../site/prose'
+import { routes } from '../../site/route'
+import { versionOf } from '../../site/versions'
 import { Orbits } from './orbits'
 import { RoutePlanner } from './route-planner'
 
@@ -27,10 +26,10 @@ export function Home(): JSX.Element {
         items={[
           // The soft hyphen says where to cut the word, on a phone.
           { label: 'Depen\u00ADdencies', value: 0, icon: 'check' },
-          { label: 'Libraries', value: LIBRARIES.length, icon: 'overview', href: '#libraries' },
+          { label: 'Libraries', value: LIBRARIES.length, icon: 'overview' },
           {
             label: 'Doc pages',
-            value: PAGES.filter((page) => page.doc).length,
+            value: LIBRARIES.flatMap(flattenPages).length,
             icon: 'file',
             href: routes.docs,
           },
@@ -144,7 +143,7 @@ const ROLES: Record<string, ReactNode> = {
 
 function Libraries() {
   return (
-    <section id="libraries" className="flex scroll-mt-6 flex-col gap-6">
+    <section className="flex flex-col gap-6">
       <Heading title="Two libraries, or only one">
         They ship apart on purpose: one holds the data, the other decides how it looks.
       </Heading>

@@ -1,14 +1,14 @@
 import { renderSystem, type ThemeInput } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import { RenderCompare } from '@/components/docs/render-preview'
-import type { TocEntry } from '@/content/registry'
-import { SOL } from '@/content/starmap-render/fixture'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { RenderCompare } from '../../site/drawing'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
+import { SOL } from './fixture'
 
 /** The light theme printed further down this page, and used to draw it. */
 const LIGHT: ThemeInput = {
@@ -293,9 +293,9 @@ factions: {       // by faction.id — drawn as the ring around a system
       <H3 id="default-entry">Every table needs a default</H3>
       <P>
         This is the part people trip on. The core&apos;s vocabularies are{' '}
-        <A href={`${routes.page('starmap', 'data-model')}#open-unions`}>open unions</A>: a project
-        can invent <C>type: &apos;shattered&apos;</C> and the model accepts it. A colour table
-        therefore <strong>cannot be exhaustive</strong>.
+        <A href={routes.page('starmap', 'data-model', 'open-unions')}>open unions</A>: a project can
+        invent <C>type: &apos;shattered&apos;</C> and the model accepts it. A colour table therefore{' '}
+        <strong>cannot be exhaustive</strong>.
       </P>
 
       <CodeBlock

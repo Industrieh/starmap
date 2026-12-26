@@ -1,10 +1,10 @@
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { A, C, H2, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { A, C, H2, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'strings', title: 'Strings, not components', depth: 2 },
@@ -58,7 +58,7 @@ export default function Content(): JSX.Element {
       <P>
         The cost is one line of glue at the boundary — <C>innerHTML</C>,{' '}
         <C>dangerouslySetInnerHTML</C>, <C>Bun.write</C>. See{' '}
-        <A href={`${routes.page('starmap-render', 'framing')}#embedding`}>Four ways to embed it</A>.
+        <A href={routes.page('starmap-render', 'framing', 'embedding')}>Four ways to embed it</A>.
       </P>
 
       <H2 id="no-interaction">No interaction</H2>

@@ -1,7 +1,8 @@
 import { Accordion, Box } from '@industrieh/ui-react'
 import { type JSX, useEffect, useState } from 'react'
 
-import type { TocEntry } from '@/content/registry'
+import type { TocEntry } from '../content/registry'
+import { SectionLink } from './prose'
 
 /**
  * "On this page". A column on the right of a wide screen, and a row to open
@@ -54,16 +55,16 @@ function Links({
     <ul className="mt-2 list-none border-l border-line pl-0">
       {entries.map((entry) => (
         <li key={entry.id}>
-          <a
-            href={`#${entry.id}`}
-            onClick={onFollow}
+          <SectionLink
+            id={entry.id}
+            onFollow={onFollow}
             aria-current={entry.id === current ? 'location' : undefined}
             className={`-ml-px block border-l border-transparent py-1 leading-snug text-muted [overflow-wrap:anywhere] hover:text-ink aria-[current]:border-accent aria-[current]:font-medium aria-[current]:text-ink ${
               entry.depth === 3 ? 'pl-7' : 'pl-3.5'
             }`}
           >
             {entry.title}
-          </a>
+          </SectionLink>
         </li>
       ))}
     </ul>

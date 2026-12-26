@@ -1,9 +1,8 @@
 import { Tag } from '@industrieh/ui-react'
 import type { JSX, ReactNode } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-
-import { PropsTable } from './props-table'
+import { CodeBlock } from './code'
+import { PropsTable } from './props'
 import { Anchor } from './prose'
 
 /**
@@ -15,7 +14,7 @@ import { Anchor } from './prose'
  * for them would be noise.
  */
 
-export type ApiParam = {
+export interface ApiParam {
   name: string
   type: string
   description: ReactNode

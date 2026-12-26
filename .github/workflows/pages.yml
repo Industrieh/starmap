@@ -9,12 +9,11 @@
 # Once, in the settings of the repository: Pages → Source → "GitHub Actions",
 # then Environments → `github-pages` → allow the tags `v*` next to `main`. A
 # release runs on its tag, and GitHub only allows `main` there by default.
-#
-# The address is written in one place, `apps/docs/src/lib/site.ts`. Renaming the
-# repository, or giving the site a domain of its own, changes that file.
+# While the repository is private, both jobs are skipped: a free organization
+# only gets Pages on a public repository.
 #
 # Every action is pinned to a full commit SHA, with the version it stands for in
-# a comment. See `ci.yml`.
+# a comment, as in `ci.yml`.
 name: Pages
 
 on:
@@ -33,6 +32,7 @@ permissions:
 jobs:
   build:
     name: Build the site
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -47,9 +47,11 @@ jobs:
         run: bun install --frozen-lockfile
 
       # The site reads the sources of the packages: nothing to build before it.
-      # A link that leads nowhere stops it here.
+      # Pages serves it under the name of the repository.
       - name: Build the site
-        run: bun run --filter '@industrieh/docs' build
+        run: bun run build:docs
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

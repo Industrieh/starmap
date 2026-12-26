@@ -5,17 +5,21 @@
  * what the project is, then H2 sections of annotated links. An agent fetches it
  * first and knows what to fetch next, instead of crawling the site.
  *
- * It is generated from `LIBRARIES`, like the navigation: adding a guide there
- * puts it here too. A hand-written copy would be stale within a release, and
- * stale is worse than absent — a model cannot tell.
+ * Its links lead to the Markdown of the packages, not to the pages of the site:
+ * these need a browser, and whoever fetches one gets an empty page.
  *
- * The companion file is `llms-full.txt`, which carries the documentation itself
- * rather than links to it.
+ * The companion file is `llms-full.txt`, which carries the same Markdown rather
+ * than links to it.
  */
 
-import { LIBRARIES, routes } from '../src/lib/routes'
-import { absolute } from '../src/lib/site'
-import { versionOf } from '../src/lib/versions'
+import { findPage, LIBRARIES } from '../../src/libraries'
+import { REPO, SITE } from '../../src/site/links'
+import { versionOf } from '../../src/site/versions'
+import { SOURCES } from './llms-full'
+
+/** A file of the repository, as plain text. */
+export const raw = (path: string): string =>
+  `https://raw.githubusercontent.com/Industrieh/starmap/main/${path}`
 
 export function llms(): string {
   const lines: string[] = [
@@ -31,19 +35,21 @@ export function llms(): string {
     'procedural generation is game design, rendering is UI design, and both stay',
     'yours. What they share is the data model.',
     '',
-    'The pages below are HTML, with runnable examples. For the documentation as',
-    `plain Markdown in a single file, fetch ${absolute(routes.llmsFull)}.`,
+    `Every link below is plain Markdown. For all of it in a single file, fetch`,
+    `${SITE}llms-full.txt. People read the same documentation on ${SITE}`,
     '',
   ]
 
   for (const library of LIBRARIES) {
     lines.push(`## ${library.packageName} v${versionOf(library.slug)} — ${library.tagline}`, '')
 
-    for (const group of library.groups) {
-      for (const page of group.pages) {
-        const url = absolute(routes.page(library.slug, page.slug))
-        lines.push(`- [${page.title}](${url}): ${page.description}`)
-      }
+    for (const file of SOURCES[library.slug] ?? []) {
+      // `docs/data-model.md` is the Markdown of the page `data-model`.
+      const page = findPage(library, file.replace(/^docs\/|\.md$/g, ''))
+      const title = page?.title ?? 'README'
+      const description =
+        page?.description ?? 'The tour of the package, its installation and its API.'
+      lines.push(`- [${title}](${raw(`packages/${library.slug}/${file}`)}): ${description}`)
     }
 
     lines.push('')
@@ -52,10 +58,10 @@ export function llms(): string {
   lines.push(
     '## Optional',
     '',
-    `- [Full documentation, one file](${absolute(routes.llmsFull)}): every README and`,
+    `- [Full documentation, one file](${SITE}llms-full.txt): every README and`,
     '  guide of both packages concatenated — the API, the data model, the design',
     '  decisions. Large, and the only file needed to answer most questions.',
-    `- [Source](${routes.github}): the monorepo, its tests, and the examples.`,
+    `- [Source](${REPO}): the monorepo, its tests, and the examples.`,
     '',
   )
 

@@ -1,11 +1,11 @@
 import type { JSX } from 'react'
 
-import { ApiEntry } from '@/components/docs/api-entry'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, Lead, P } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { ApiEntry } from '../../site/api-entry'
+import { Callout } from '../../site/callout'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, Lead, P } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'rendering', title: 'Rendering', depth: 2 },
@@ -231,7 +231,7 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
                 Prefix of the gradient ids this drawing declares. The system default is built from
                 the system&apos;s id, so two systems inlined on one page never collide; pass your
                 own only to draw the <em>same</em> system twice with different themes —{' '}
-                <A href={`${routes.page('starmap-render', 'framing')}#ids`}>why it matters</A>.
+                <A href={routes.page('starmap-render', 'framing', 'ids')}>why it matters</A>.
                 Characters other than <C>[A-Za-z0-9_-]</C> become <C>_</C>, and a leading non-letter
                 gets a <C>_</C> in front.
               </>
@@ -542,7 +542,7 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
       <P>
         The four functions the whole package writes its output through, exported so your own overlay
         gets the same escaping and number formatting. See{' '}
-        <A href={`${routes.page('starmap-render', 'recipes')}#overlay`}>Draw your own overlay</A>.
+        <A href={routes.page('starmap-render', 'recipes', 'overlay')}>Draw your own overlay</A>.
       </P>
 
       <PropsTable
@@ -613,10 +613,7 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             description: (
               <>
                 The oversized rectangle behind everything —{' '}
-                <A href={`${routes.page('starmap-render', 'framing')}#letterbox`}>
-                  why three times
-                </A>
-                .
+                <A href={routes.page('starmap-render', 'framing', 'letterbox')}>why three times</A>.
               </>
             ),
           },
