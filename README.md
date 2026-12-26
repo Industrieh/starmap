@@ -454,22 +454,26 @@ anything touching only `apps/` or `examples/` need none.
 Never edit a `version` field by hand — that is what `changeset version` is for,
 and doing it manually desynchronises the changelogs.
 
+**`main` only changes through a pull request**, for everyone, administrators
+included. Every job of the [CI](.github/workflows/ci.yml) must be green, and the
+merge is a squash or a rebase. No approval is needed.
+
 ### How a release happens
 
 1. Changesets land on `main`.
 2. A bot opens a `chore: version packages` pull request that applies them: it
    bumps the versions, writes the `CHANGELOG.md` files and deletes the
-   changesets, and the Version workflow runs the check suite on that branch. A
-   pull request opened with `GITHUB_TOKEN` does not trigger CI by itself, so the
-   result shows on the workflow run rather than as a check on the pull request.
-   **Merging it is what decides a release exists.** The bot needs "Allow GitHub
-   Actions to create and approve pull requests" ticked once, in the
-   organization's and then the repository's Actions settings — see the top of
+   changesets. Its checks wait for a click, because a bot opened it: **Approve
+   workflows to run**, on the pull request, again each time `main` moves and the
+   bot updates it. **Merging it is what decides a release exists.** The bot
+   needs "Allow GitHub Actions to create and approve pull requests" ticked once,
+   in the organization's and then the repository's Actions settings — see the
+   top of
    [`version.yml`](.github/workflows/version.yml).
-3. Publishing a GitHub release from the resulting commit runs the full check
-   suite and, if green, publishes to npm — each package once the ones it
-   depends on can be installed, which takes npm a minute or two. A maintainer
-   approves the `npm` deployment in the Actions tab first. No npm token is
+3. Publishing a GitHub release from the resulting commit, with a tag that starts
+   with `v` (`v0.1.0-beta.2`), runs the full check suite and, if green,
+   publishes to npm — each package once the ones it depends on can be installed,
+   which takes npm a minute or two. A maintainer approves the `npm` deployment in the Actions tab first. No npm token is
    involved: each package trusts this repository's `release.yml`
    ([trusted publishing](https://docs.npmjs.com/trusted-publishers)). The
    one-time setup is at the top of
@@ -485,6 +489,29 @@ lists what is waiting; `bun run release:dry-run` says what would be published
 without publishing anything. Betas go under the `beta` tag of npm, so the install
 commands of the READMEs say `@beta`. Drop it in the pull request that runs
 `changeset pre exit`: `tests/versions.test.ts` fails until then.
+
+### The settings of the repository
+
+They live on GitHub, not in a file, and are the ones of
+[Industrieh UI](https://github.com/Industrieh/ui), plus an approval before
+anything goes to npm. To set them up again:
+
+- **Rules → Rulesets**: `main`, active, on the default branch, with nobody in the
+  bypass list.
+  - Restrict deletions, block force pushes, require linear history.
+  - Require a pull request before merging: 0 approvals, squash and rebase only.
+  - Require status checks to pass:
+    `format · lint · types · tests · build · examples`, and
+    `Node N · packed packages` for 18, 20, 22, 24 and 26. Without the `CI /` that
+    pull requests show in front: with it, the checks never match and every pull
+    request stays blocked.
+- **Actions → General**: "Read repository contents" for the workflows — each one
+  asks for what it needs — and "Allow GitHub Actions to create and approve pull
+  requests" ticked.
+- **Environments**: `npm` asks for an approval and only accepts the tags `v*`;
+  `github-pages` accepts `main` and the tags `v*`.
+- **Pages**: the source is "GitHub Actions".
+- **Advanced Security**: Secret scanning and Push protection are on.
 
 ### The four conventions worth knowing
 

@@ -8,6 +8,10 @@
 # definition, several triggers: a release can never be published by a laxer set
 # of checks than a pull request had to satisfy.
 #
+# The ruleset of `main` requires these jobs by name. Renaming one, or changing
+# the Node versions, means changing the list in Settings → Rules → `main` too:
+# a pull request would otherwise wait for a check that never comes.
+#
 # Every action is pinned to a full commit SHA, with the version it stands for in
 # a comment. A tag can be moved to point at other code; a commit cannot.
 # Dependabot (`.github/dependabot.yml`) bumps the SHA and the comment together.
@@ -111,7 +115,7 @@ jobs:
       matrix:
         # The first entry is the floor promised by `engines.node` in
         # `packages/*/package.json`. Move them together.
-        node: [18, 20, 22, 24]
+        node: [18, 20, 22, 24, 26]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

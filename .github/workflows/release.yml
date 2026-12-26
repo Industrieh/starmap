@@ -61,7 +61,8 @@ jobs:
     timeout-minutes: 30
 
     # The gate: this GitHub Environment (Settings → Environments) asks for a
-    # manual approval before the job starts. Its name is also part of the trusted
+    # manual approval before the job starts, and only accepts the tags `v*`: a
+    # release with any other tag stops here. Its name is also part of the trusted
     # publisher, so npm refuses a run that did not go through it.
     environment: npm
 
