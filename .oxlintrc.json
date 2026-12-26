@@ -1,59 +1,71 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc", "unicorn", "import", "promise"],
-  "categories": {
-    "correctness": "error",
-    "suspicious": "warn",
-    "perf": "warn"
-  },
-  "env": {
-    "es2024": true
-  },
+  "plugins": ["typescript", "oxc", "unicorn", "import", "promise", "react", "jsx-a11y"],
+  "categories": { "correctness": "error", "suspicious": "warn", "perf": "warn" },
+  "env": { "es2024": true, "browser": true },
   "ignorePatterns": ["**/dist"],
-  "overrides": [
-    {
-      // Tests, tooling, release scripts and examples: a Node context.
-      "files": ["**/tests/**/*.ts", "**/*.config.ts", "scripts/**/*.ts", "examples/**/*.ts"],
-      "env": {
-        "node": true
-      }
-    },
-    {
-      // The React example runs in a browser instead, and imports a stylesheet
-      // there — a legitimate side-effect import.
-      "files": ["examples/playground/src/**"],
-      "env": {
-        "browser": true
-      },
-      "rules": {
-        "import/no-unassigned-import": "off"
-      }
-    },
-    {
-      // The documentation site. A React app, so two more plugins, declared here
-      // rather than at the top so that they apply to this app alone.
-      "files": ["apps/docs/**"],
-      "plugins": ["react", "jsx-a11y"],
-      "env": {
-        "browser": true
-      },
-      "rules": {
-        // `main.tsx` imports the stylesheet — a legitimate side effect.
-        "import/no-unassigned-import": "off",
+  "rules": {
+    // The automatic JSX runtime imports React by itself.
+    "react/react-in-jsx-scope": "off",
+    // The ARIA patterns of these components (group, tabs, image drawn in SVG) have no
+    // equivalent tag with the same look or the same keyboard behavior.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/interactive-supports-focus": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    // Safari no longer reads a list without bullets as a list: the role says it again.
+    "jsx-a11y/no-redundant-roles": ["error", { "ul": ["list"] }],
+    // Lines and dots drawn in order: their rank is their identity.
+    "react/no-array-index-key": "off",
+    // A new object is exactly what React expects.
+    "oxc/no-map-spread": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
 
-        // The rule dates from the runtime where JSX compiled to
-        // `React.createElement`. With the automatic transform (`jsx:
-        // react-jsx`) the import is injected, and writing it by hand is the
-        // mistake.
-        "react/react-in-jsx-scope": "off"
-      }
-    },
+    // Beyond the categories: what keeps the code easy to read.
+    // Types that check something.
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/array-type": "error",
+    "typescript/consistent-type-definitions": "error",
+    "eslint/eqeqeq": "error",
+    // One name for one thing, that keeps its value.
+    "eslint/no-shadow": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "eslint/no-param-reassign": "error",
+    "eslint/no-multi-assign": "error",
+    "eslint/one-var": ["error", "never"],
+    // Few branches, read from top to bottom.
+    "eslint/complexity": ["error", 16],
+    "eslint/max-depth": ["error", 3],
+    "eslint/no-else-return": "error",
+    "eslint/no-lonely-if": "error",
+    "eslint/no-nested-ternary": "error",
+    "unicorn/no-array-for-each": "error",
+    // Files that depend on each other in one direction only.
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "import/no-mutable-exports": "error",
+    "unicorn/prefer-node-protocol": "error",
+    // Without a type, a button sends the form it is in.
+    "react/button-has-type": "error",
+    "react/rules-of-hooks": "error",
+    "react/jsx-no-useless-fragment": "error",
+    "react/jsx-boolean-value": "error",
+    "react/self-closing-comp": "error"
+  },
+  "overrides": [
+    // A test that finds nothing where something is expected fails by itself.
+    { "files": ["**/tests/**"], "rules": { "typescript/no-non-null-assertion": "off" } },
     {
-      // What writes the site to disk runs in Bun, not in a browser.
-      "files": ["apps/docs/scripts/**"],
-      "env": {
-        "browser": false,
-        "node": true
+      // The rest is the config of Industrieh UI, word for word. These rules came after the
+      // libraries and the examples: to hold them there, change the published code first.
+      "files": ["packages/**", "examples/**"],
+      "rules": {
+        "eslint/complexity": "off",
+        "eslint/max-depth": "off",
+        "eslint/no-nested-ternary": "off",
+        "eslint/no-param-reassign": "off",
+        "unicorn/no-array-for-each": "off"
       }
     }
   ]

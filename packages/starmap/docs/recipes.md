@@ -183,6 +183,7 @@ Never mutate the `Galaxy`. Keep a separate layer, keyed by the same ids.
 
 ```ts
 import { FORMAT_VERSION, type Galaxy } from '@industrieh/starmap'
+
 import { generate } from './generator'
 
 interface Save {

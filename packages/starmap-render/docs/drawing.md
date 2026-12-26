@@ -101,19 +101,14 @@ smaller one looks like a flat dot with an outline.
 
 A stack of circles inside a group translated to the planet's position:
 
-```html
+```xml
 <g data-kind="planet" data-id="earth" transform="translate(129.9 75)">
-  <ellipse … />
-  <!-- only for a ringed giant -->
-  <circle r="6" fill="{type colour}" />
-  <!-- the disc -->
-  <circle r="6" fill="url(#…-shade)" />
-  <!-- the volume -->
-  <circle r="6.9" … />
-  <!-- only if habitable -->
+  <ellipse … />                        <!-- only for a ringed giant -->
+  <circle r="6" fill="{type colour}"/> <!-- the disc -->
+  <circle r="6" fill="url(#…-shade)"/> <!-- the volume -->
+  <circle r="6.9" … />                 <!-- only if habitable -->
   <text …>Earth</text>
-  <g data-kind="station" … />
-  <!-- each station -->
+  <g data-kind="station" … />          <!-- each station -->
 </g>
 ```
 

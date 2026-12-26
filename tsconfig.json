@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "node"],
+    // The scripts and the tests read the pages of the documentation.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    // For the libraries, that emit their types file by file. Nothing is emitted here.
+    "isolatedDeclarations": false,
+    "declaration": false
+  },
+  "include": ["apps/docs/scripts", "apps/docs/vite.config.ts", "scripts", "tests"]
+}
