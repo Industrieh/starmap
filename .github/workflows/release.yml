@@ -57,7 +57,8 @@ jobs:
     name: Publish to npm
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The script waits up to 10 minutes for each package to be online.
+    timeout-minutes: 30
 
     # The gate: this GitHub Environment (Settings → Environments) asks for a
     # manual approval before the job starts. Its name is also part of the trusted
@@ -109,6 +110,9 @@ jobs:
 
       # `verbose` because npm reports a refused trusted publisher at that level
       # only. Without it, all that is left is "you must be logged in".
+      #
+      # The step ends once npm serves the new versions, not when it accepts them:
+      # that comes a minute or two later, and the site below must not go first.
       - name: Publish
         env:
           NPM_CONFIG_LOGLEVEL: verbose

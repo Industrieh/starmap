@@ -12,7 +12,7 @@
  * authenticate with trusted publishing (OIDC): `bun publish` wants a token, as
  * of Bun 1.3.11. See the top of `.github/workflows/release.yml`.
  *
- * Four things it does on top of that:
+ * Five things it does on top of that:
  *
  * 1. **It picks the dist-tag from the version.** A version carrying a
  *    prerelease identifier (`0.1.0-beta.0`) is published under that identifier
@@ -28,6 +28,10 @@
  *    `starmap-render` yet — harmless — rather than a `starmap-render` asking for
  *    a `starmap` that does not exist, which nobody can install until the
  *    release is re-run.
+ * 5. **It waits until each package can be installed.** npm accepts a tarball
+ *    first and puts it online a minute or two later. Without the wait, point 4
+ *    does not hold, the documentation site goes out before the packages, and a
+ *    version npm ends up refusing still counts as published.
  *
  * ```bash
  * bun run release:dry-run    # says what it would do, publishes nothing
@@ -39,6 +43,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -91,7 +96,9 @@ function distTag(version: string): string {
 /** Whether this exact version is already on the registry. */
 function isPublished(name: string, version: string): boolean {
   try {
-    const out = execFileSync('npm', ['view', `${name}@${version}`, 'version'], {
+    // `--prefer-online`: npm keeps an answer for 5 minutes, and `waitUntilOnline`
+    // would read the same "not there" until then.
+    const out = execFileSync('npm', ['view', `${name}@${version}`, 'version', '--prefer-online'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })
@@ -100,6 +107,25 @@ function isPublished(name: string, version: string): boolean {
     // `npm view` exits non-zero when the package or the version is unknown.
     return false
   }
+}
+
+/**
+ * How long npm gets to put a version online. It took a minute and a half for
+ * `0.1.0-beta.2`. `timeout-minutes` in `release.yml` leaves room for this, once
+ * per package.
+ */
+const ONLINE_TIMEOUT = 10 * 60_000
+
+/** Waits until npm serves a version it has accepted. `false` if it never does. */
+async function waitUntilOnline(name: string, version: string): Promise<boolean> {
+  const start = Date.now()
+  while (!isPublished(name, version)) {
+    if (Date.now() - start > ONLINE_TIMEOUT) return false
+    // oxlint-disable-next-line no-await-in-loop -- one look every 5 seconds
+    await sleep(5_000)
+  }
+  console.log(`✓ ${name}@${version} is online, after ${Math.round((Date.now() - start) / 1000)} s`)
+  return true
 }
 
 /** Where the tarballs go. Removed on the way out, whichever way that is. */
@@ -301,6 +327,18 @@ for (const [done, { tarball, manifest, tag }] of plan.entries()) {
         '\n  trusted publisher of this package is missing, expired or does not match:' +
         '\n  see the top of .github/workflows/release.yml.',
     )
+    process.exit(1)
+  }
+
+  // oxlint-disable-next-line no-await-in-loop -- the next package may depend on this one
+  if (!(await waitUntilOnline(manifest.name, manifest.version))) {
+    console.error(
+      `\n✗ npm accepted ${manifest.name}@${manifest.version}, but it is still not online` +
+        ` after ${ONLINE_TIMEOUT / 60_000} minutes.`,
+    )
+    console.error(`  ${plan.length - done - 1} package(s) left were not sent.`)
+    console.error('  Look at the package on npmjs.com, and run this again once the version shows:')
+    console.error('  what is already on npm is skipped.')
     process.exit(1)
   }
 }
