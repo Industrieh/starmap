@@ -61,7 +61,7 @@ export function Orbits(): JSX.Element {
   )
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Box
         flush
         title="Sol"
@@ -89,7 +89,7 @@ export function Orbits(): JSX.Element {
         />
       </Box>
       <Box title="Moment" level={3}>
-        <div className="flex h-full flex-col justify-center gap-5">
+        <div className="flex flex-col gap-5">
           <Dial
             label="Time"
             unit="seconds"
