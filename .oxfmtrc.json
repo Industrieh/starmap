@@ -5,10 +5,5 @@
   "printWidth": 100,
   "sortImports": true,
   "ignorePatterns": [".agents/**", ".claude/**"],
-  "overrides": [
-    {
-      "files": ["**/*.css"],
-      "options": { "singleQuote": false }
-    }
-  ]
+  "overrides": [{ "files": ["**/*.css"], "options": { "singleQuote": false } }]
 }

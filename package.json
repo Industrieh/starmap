@@ -9,8 +9,9 @@
   "type": "module",
   "scripts": {
     "build": "bun run --filter '*' build",
-    "test": "bun run --filter '*' test",
-    "typecheck": "bun run --filter '*' typecheck && tsc -p scripts/tsconfig.json --noEmit",
+    "build:docs": "bun run --filter '@industrieh/docs' build",
+    "test": "bun test ./tests && bun run --filter './packages/*' test",
+    "typecheck": "bun run --filter '*' typecheck && tsc --noEmit",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
@@ -29,9 +30,10 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
-    "@types/node": "^26.1.2",
-    "oxfmt": "^0.61.0",
-    "oxlint": "^1.76.0",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.2.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "typescript": "^7.0.2"
   }
 }
