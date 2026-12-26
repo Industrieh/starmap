@@ -30,18 +30,19 @@
 #
 # ## Checking the version pull request
 #
-# A pull request opened with the default `GITHUB_TOKEN` does not trigger any
-# other workflow — GitHub's rule, there to stop workflows from triggering each
-# other in a loop. So `ci.yml` never runs on the version pull request by itself,
-# and a bump that breaks something (`bun.lock` after `scripts/relock.ts`, a
-# CHANGELOG the formatter rejects) would be merged unchecked.
+# On a pull request opened with the default `GITHUB_TOKEN`, `ci.yml` does not
+# start by itself: its run waits until someone clicks "Approve workflows to run"
+# on the pull request. The ruleset of `main` requires those checks, so the click
+# is needed before merging — and again after each update, since every push to
+# `main` rewrites the version branch.
 #
-# The `check` job below closes that gap: it runs the same `ci.yml` on the version
-# branch, right after the pull request was created or updated. Its result shows
-# on this workflow run — in the Actions tab — not as a check on the pull request
-# itself, so look there before merging.
+# The `check` job below needs no click: it runs the same `ci.yml` on the version
+# branch, right after the pull request was created or updated, and tells early
+# that a bump breaks something (`bun.lock` after `scripts/relock.ts`, a CHANGELOG
+# the formatter rejects). Its result shows on this workflow run, in the Actions
+# tab. It does not count for the ruleset.
 #
-# To get real checks on the pull request instead, give `changesets/action` a
+# To do without the click, give `changesets/action` a
 # token that is not `GITHUB_TOKEN`: a GitHub App installation token (see
 # `actions/create-github-app-token`) or a fine-grained personal access token
 # with `contents: write` and `pull-requests: write`, stored as a secret and
