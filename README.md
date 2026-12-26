@@ -302,10 +302,10 @@ These libraries are younger than the training data of most assistants, so a
 model asked about them cold will invent an API that looks plausible and does not
 exist. Two files prevent that:
 
-| file                                                                   | what it is                                                     |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every documentation page with a one-line description |
-| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both READMEs and every guide in one file, ~135 KB |
+| file                                                                   | what it is                                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every guide, as Markdown, with a one-line description |
+| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both READMEs and every guide in one file, ~135 KB  |
 
 In an agent that reads project instructions — Claude Code, Cursor, Copilot —
 one line is enough:
@@ -331,15 +331,15 @@ cd starmap
 bun install
 ```
 
-[Bun](https://bun.com), 1.4 or newer, is the only thing to install. Then:
+[Bun](https://bun.com) 1.4.5 is the only thing to install. Then:
 
-| I want to…                  | run                   | what happens                                             |
-| --------------------------- | --------------------- | -------------------------------------------------------- |
-| **see it move**             | `bun run dev`         | the playground on http://localhost:5173 — fly a galaxy   |
-| **read the docs**           | `bun run docs`        | the documentation site on http://localhost:3000/starmap/ |
-| **see the code work**       | `bun run example`     | prints a universe to the terminal, in ~60 lines          |
-| **get an SVG file**         | `bun run example:svg` | writes four `.svg` files you can open                    |
-| **check nothing is broken** | `bun run check`       | format + lint + types + tests, across the whole repo     |
+| I want to…                  | run                   | what happens                                           |
+| --------------------------- | --------------------- | ------------------------------------------------------ |
+| **see it move**             | `bun run dev`         | the playground on http://localhost:5173 — fly a galaxy |
+| **read the docs**           | `bun run docs`        | the documentation site on http://localhost:5173        |
+| **see the code work**       | `bun run example`     | prints a universe to the terminal, in ~60 lines        |
+| **get an SVG file**         | `bun run example:svg` | writes four `.svg` files you can open                  |
+| **check nothing is broken** | `bun run check`       | format + lint + types + tests, across the whole repo   |
 
 New here? `bun run dev` first — it is the fastest way to understand what these
 libraries are for.
@@ -368,6 +368,7 @@ bun run check   # if this passes on a clean checkout, your setup is good
 packages/     what gets published to npm
 apps/         what gets deployed
 examples/     what never leaves the repo
+tests/        what no package can check alone: the site, and the versions
 ```
 
 | folder                                                           | package                                    | what it is                                             |
@@ -391,19 +392,20 @@ monorepo — one `bun install` at the root wires everything together.
 
 All of them run from the root.
 
-| command               | what it does                                  |
-| --------------------- | --------------------------------------------- |
-| `bun run dev`         | opens `examples/playground`, the full app     |
-| `bun run docs`        | opens `apps/docs`, the documentation site     |
-| `bun run example`     | runs `examples/basic`                         |
-| `bun run example:svg` | runs `examples/basic-svg-generation`          |
-| `bun run build`       | builds every package, **in dependency order** |
-| `bun run test`        | tests every package — 268 tests today         |
-| `bun run typecheck`   | `tsc --noEmit` on every package               |
-| `bun run lint`        | oxlint, one pass over the repo                |
-| `bun run fmt`         | oxfmt, one pass over the repo                 |
-| `bun run check`       | the four above, in order                      |
-| `bun run hero`        | redraws the galaxy at the top of this README  |
+| command               | what it does                                               |
+| --------------------- | ---------------------------------------------------------- |
+| `bun run dev`         | opens `examples/playground`, the full app                  |
+| `bun run docs`        | opens `apps/docs`, the documentation site                  |
+| `bun run example`     | runs `examples/basic`                                      |
+| `bun run example:svg` | runs `examples/basic-svg-generation`                       |
+| `bun run build`       | builds everything, **in dependency order**                 |
+| `bun run build:docs`  | builds `apps/docs` alone                                   |
+| `bun run test`        | tests the repo and every package — 276 tests today         |
+| `bun run typecheck`   | `tsc --noEmit` on every package, the scripts and the tests |
+| `bun run lint`        | oxlint, one pass over the repo                             |
+| `bun run fmt`         | oxfmt, one pass over the repo                              |
+| `bun run check`       | the four above, in order                                   |
+| `bun run hero`        | redraws the galaxy at the top of this README               |
 
 To target a single package:
 
@@ -487,8 +489,8 @@ at its `src/`, not its `dist/`, so typechecking one does not require building
 another and a stale `dist/` cannot produce phantom errors. Bun honours those
 paths at runtime too — `bun run example` needs no build. Vitest and Vite do not
 read them by default, so a package that depends on another repeats the alias in
-its `vitest.config.ts` or `vite.config.ts`, or sets `resolve.tsconfigPaths` as
-`apps/docs` does. _Adding a package means adding its entry to `paths`._
+its `vitest.config.ts` or `vite.config.ts`. _Adding a package means adding its
+entry to `paths`._
 
 **Every exported declaration carries an explicit type.** `isolatedDeclarations`
 is on: `export function f(x: number)` does not compile, it has to be
@@ -505,7 +507,9 @@ that an application shares one copy of the core.
 
 **Every package stands alone.** Its own `package.json`, `tsconfig.json`, build
 and test config, README and CONTRIBUTING. Only formatting, linting and tooling
-versions are shared.
+versions are shared. The lint rules are the ones of
+[Industrieh UI](https://github.com/Industrieh/ui); five of them are off for
+`packages/` and `examples/`, written before them.
 
 ### Looking at the documentation site
 

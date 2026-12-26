@@ -3,11 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!--head-->
+    <meta
+      name="description"
+      content="Describe, validate and query a star universe, then draw it as SVG. Two small libraries, no dependencies."
+    />
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+    <title>starmap</title>
+    <style>
+      /* The color of the empty window, until the styles are there: without it, a white flash. */
+      html {
+        color-scheme: dark;
+      }
+      html[data-theme='light'] {
+        color-scheme: light;
+      }
+    </style>
     <script>
-      // The theme of the last visit, before the first paint: without it, the light
-      // theme shows dark for a moment. `src/site/theme.tsx` keeps it.
+      // The theme of the last visit, before the first paint: without it, the light theme
+      // shows dark for a moment. `site/settings.tsx` keeps it.
       try {
         const theme = localStorage.getItem('ih-site-theme')
         if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
@@ -15,7 +28,7 @@
     </script>
   </head>
   <body class="ih-root">
-    <div id="app"><!--app--></div>
+    <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

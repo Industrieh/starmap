@@ -1,40 +1,76 @@
-import { AppBar, Button, Page as PageBody, UiProvider } from '@industrieh/ui-react'
-import type { JSX, ReactNode } from 'react'
+import { AppBar, Button, Page, Segmented, UiProvider } from '@industrieh/ui-react'
+import type { JSX } from 'react'
 
-import { SITE_NAME } from '@/lib/pages'
-import { isTabActive, LIBRARIES, NAV_TABS, routes } from '@/lib/routes'
-import { ThemeChoice } from '@/site/theme'
+import { findLibrary, findPage, LIBRARIES } from './libraries'
+import { Article } from './pages/article'
+import { Docs } from './pages/docs'
+import { Home } from './pages/home'
+import { LibraryOverview } from './pages/library'
+import { npm, REPO } from './site/links'
+import { usePage, useRoute } from './site/navigation'
+import { href, type Route } from './site/route'
+import { asOptions, SettingsProvider, THEMES, useSettings } from './site/settings'
 
 const ELSEWHERE = {
-  GitHub: routes.github,
+  GitHub: REPO,
   ...Object.fromEntries(
-    LIBRARIES.map(({ name, packageName }) => [`${name} on npm`, routes.npm(packageName)]),
+    LIBRARIES.map(({ name, packageName }) => [`${name} on npm`, npm(packageName)]),
   ),
-  'llms.txt': routes.llms,
+  'llms.txt': 'llms.txt',
   'Industrieh UI': 'https://industrieh.github.io/ui/',
 }
 
-/** What every page has around it: the bar, the width, the footer. */
-export function App({ path, children }: { path: string; children: ReactNode }): JSX.Element {
+/** The name of the browser tab: what is on the page first, the site or the library second. */
+function titleOf(route: Route): string {
+  if (route.page === 'home') return 'starmap'
+  if (route.page === 'docs') return 'Documentation - starmap'
+  const library = findLibrary(route.library)
+  const page = route.page === 'article' && library ? findPage(library, route.slug) : undefined
+  return `${page?.title ?? 'Overview'} - ${library?.name ?? 'starmap'}`
+}
+
+export function App(): JSX.Element {
+  return (
+    <SettingsProvider>
+      <Site />
+    </SettingsProvider>
+  )
+}
+
+function Site() {
+  const route = useRoute()
+  const { theme, setTheme } = useSettings()
+  usePage(route, titleOf(route))
+
   return (
     <UiProvider locale="en-GB">
       <AppBar
-        name={SITE_NAME}
-        homeHref={routes.home}
-        nav={NAV_TABS.map((tab) => ({
-          label: tab.label,
-          href: tab.href,
-          current: isTabActive(tab, path),
-        }))}
+        name="starmap"
+        homeHref={href({ page: 'home' })}
+        nav={[
+          {
+            label: 'Documentation',
+            href: href({ page: 'docs' }),
+            current: route.page === 'docs',
+          },
+          // A library stays lit on every one of its pages.
+          ...LIBRARIES.map(({ slug, name }) => ({
+            label: name,
+            href: href({ page: 'library', library: slug }),
+            current: 'library' in route && route.library === slug,
+          })),
+        ]}
       >
-        <ThemeChoice />
+        <Segmented label="Theme" value={theme} onChange={setTheme} options={asOptions(THEMES)} />
         <div className="hidden sm:block">
-          <Button href={routes.github} icon="external">
+          <Button href={REPO} icon="external">
             GitHub
           </Button>
         </div>
       </AppBar>
-      <PageBody title="">{children}</PageBody>
+      <Page title="">
+        <Shown route={route} />
+      </Page>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-(--ih-page-width) flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 py-6 text-sm text-muted md:px-6">
           <p>MIT license. The visor skull belongs to Industrieh.</p>
@@ -49,4 +85,15 @@ export function App({ path, children }: { path: string; children: ReactNode }): 
       </footer>
     </UiProvider>
   )
+}
+
+/** The page of an address. */
+export function Shown({ route }: { route: Route }): JSX.Element {
+  if (route.page === 'home') return <Home />
+  if (route.page === 'docs') return <Docs />
+  const library = findLibrary(route.library)
+  if (!library) return <Docs />
+  const page = route.page === 'article' ? findPage(library, route.slug) : undefined
+  if (route.page === 'library' || !page) return <LibraryOverview library={library} />
+  return <Article library={library} page={page} section={route.section} />
 }

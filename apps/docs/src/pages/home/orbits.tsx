@@ -2,9 +2,9 @@ import { renderSystem, type ThemeInput } from '@industrieh/starmap-render'
 import { Box, Button, Dial, Segmented } from '@industrieh/ui-react'
 import { type JSX, useEffect, useMemo, useState } from 'react'
 
-import { Drawing } from '@/components/docs/render-preview'
-import { SOL } from '@/content/starmap-render/fixture'
-import { SITE_THEME } from '@/site/drawing-theme'
+import { SOL } from '../../content/starmap-render/fixture'
+import { Drawing } from '../../site/drawing'
+import { SITE_THEME } from '../../site/drawing-theme'
 
 /** Seconds, on the dial. */
 const LAST = 60

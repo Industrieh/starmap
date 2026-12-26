@@ -19,15 +19,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { LIBRARIES, routes } from '../src/lib/routes'
-import { GITHUB_URL, SITE_URL } from '../src/lib/site'
-import { versionOf } from '../src/lib/versions'
+import { LIBRARIES } from '../../src/libraries'
+import { REPO, SITE, source } from '../../src/site/links'
+import { versionOf } from '../../src/site/versions'
 
 /** The root of the repository. */
-const ROOT = join(import.meta.dirname, '../../..')
+const ROOT = join(import.meta.dirname, '../../../..')
 
-/** Files to include, per package slug, in reading order. */
-const SOURCES: Record<string, string[]> = {
+/** The Markdown of each package, in reading order. `llms.txt` lists the same files. */
+export const SOURCES: Readonly<Record<string, readonly string[]>> = {
   starmap: [
     'README.md',
     'docs/data-model.md',
@@ -58,7 +58,7 @@ const NOT_RELATIVE = /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i
  * @param file the path from the repo root, e.g. `packages/starmap/README.md`
  */
 function absoluteLinks(markdown: string, file: string): string {
-  const base = `${GITHUB_URL}/blob/main/${file}`
+  const base = source(file)
   const resolve = (target: string): string =>
     NOT_RELATIVE.test(target) ? target : new URL(target, base).href
 
@@ -104,7 +104,7 @@ export function llmsFull(): string {
     '# starmap — full documentation',
     '',
     'Every README and guide of both packages, concatenated. Generated from the',
-    `Markdown in the repository; the rendered version is at ${SITE_URL}`,
+    `Markdown in the repository; the rendered version is at ${SITE}`,
     '',
     'Sections are separated by a rule and the path of the file they came from.',
     '',
@@ -121,7 +121,7 @@ export function llmsFull(): string {
       '',
       `${library.tagline}`,
       '',
-      `Source: ${routes.githubPackage(library.slug)}`,
+      `Source: ${REPO}/tree/main/packages/${library.slug}`,
       '',
     )
 

@@ -8,15 +8,15 @@ import {
 } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { A, C, H2, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import { RenderCompare, RenderPreview } from '@/components/docs/render-preview'
-import { Step, Steps } from '@/components/docs/steps'
-import type { TocEntry } from '@/content/registry'
-import { FIXTURE_SOURCE, GALAXY, SOL } from '@/content/starmap-render/fixture'
-import { routes } from '@/lib/routes'
-import { outlineSvg } from '@/lib/svg-outline'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { RenderCompare, RenderPreview } from '../../site/drawing'
+import { A, C, H2, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import { Step, Steps } from '../../site/steps'
+import { outlineSvg } from '../../site/svg-outline'
+import type { TocEntry } from '../registry'
+import { FIXTURE_SOURCE, GALAXY, SOL } from './fixture'
 
 /**
  * Every drawing on this page, rendered at build time.
@@ -240,7 +240,7 @@ frame()`}
         get there, redraw only what moves — the <C>layers</C> option draws just <C>routes</C> and{' '}
         <C>planets</C>, the only two that depend on <C>t</C> — or keep the SVG in the DOM and move
         the groups by their <C>data-id</C>.{' '}
-        <A href={`${routes.page('starmap-render', 'interactivity')}#perf`}>Making it interactive</A>{' '}
+        <A href={routes.page('starmap-render', 'interactivity', 'perf')}>Making it interactive</A>{' '}
         shows both.
       </Callout>
 

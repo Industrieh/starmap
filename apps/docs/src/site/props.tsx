@@ -10,7 +10,7 @@ import type { JSX, ReactNode } from 'react'
  * sideways.
  */
 
-export type PropRow = {
+export interface PropRow {
   name: string
   type: string
   /** Marked in the first column. Mutually exclusive with `defaultValue`. */

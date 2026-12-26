@@ -1,59 +1,74 @@
 /**
  * Where the prose of each documentation page lives.
  *
- * [`routes.ts`](../lib/routes.ts) says which pages exist and how they are
- * grouped; this file says what is *in* them. The split is deliberate — the
- * navigation is data the whole site reads, the content is a React tree only one
- * page renders.
- *
- * A page is a plain module with two exports: a `toc`, and a default component.
- * The imports below are dynamic so that a visitor only downloads the page they
- * read. They are still checked: by TypeScript, and by the build, which renders
- * every one of them.
+ * [`libraries.ts`](../libraries.ts) says which pages exist and how they are
+ * grouped; this file says what is *in* them. A page is a plain module with two
+ * exports: a `toc`, and a default component.
  *
  * **Adding a page** takes two edits: an entry in `LIBRARIES`, and an entry here.
- * One without the other fails the build.
+ * `tests/site.test.ts` fails when there is one without the other.
  */
 
 import type { ComponentType } from 'react'
+
+import * as renderApi from './starmap-render/api'
+import * as renderArchitecture from './starmap-render/architecture'
+import * as renderContributing from './starmap-render/contributing'
+import * as renderDesign from './starmap-render/design'
+import * as renderDrawing from './starmap-render/drawing'
+import * as renderFraming from './starmap-render/framing'
+import * as renderInstallation from './starmap-render/installation'
+import * as renderInteractivity from './starmap-render/interactivity'
+import * as renderQuickstart from './starmap-render/quickstart'
+import * as renderRecipes from './starmap-render/recipes'
+import * as renderTheming from './starmap-render/theming'
+import * as modelAnimating from './starmap/animating'
+import * as modelApi from './starmap/api'
+import * as modelArchitecture from './starmap/architecture'
+import * as modelDataModel from './starmap/data-model'
+import * as modelDesign from './starmap/design'
+import * as modelInstallation from './starmap/installation'
+import * as modelQuerying from './starmap/querying'
+import * as modelQuickstart from './starmap/quickstart'
+import * as modelRandomness from './starmap/randomness'
+import * as modelRecipes from './starmap/recipes'
 
 /**
  * One line of the "On this page" menu. `depth` is `2` for a section and `3` for
  * a subsection — the only two levels a reader can hold in their head at once.
  */
-export type TocEntry = {
+export interface TocEntry {
   id: string
   title: string
   depth: 2 | 3
 }
 
-export type DocContent = {
+export interface DocContent {
   toc: readonly TocEntry[]
   default: ComponentType
 }
 
-/** Keyed by `<library>/<slug>`: the last two segments of the URL, and the path of the module. */
-export const CONTENT: Readonly<Record<string, () => Promise<DocContent>>> = {
-  'starmap/installation': () => import('./starmap/installation'),
-  'starmap/quickstart': () => import('./starmap/quickstart'),
-  'starmap/data-model': () => import('./starmap/data-model'),
-  'starmap/querying': () => import('./starmap/querying'),
-  'starmap/animating': () => import('./starmap/animating'),
-  'starmap/randomness': () => import('./starmap/randomness'),
-  'starmap/recipes': () => import('./starmap/recipes'),
-  'starmap/design': () => import('./starmap/design'),
-  'starmap/architecture': () => import('./starmap/architecture'),
-  'starmap/api': () => import('./starmap/api'),
-
-  'starmap-render/installation': () => import('./starmap-render/installation'),
-  'starmap-render/quickstart': () => import('./starmap-render/quickstart'),
-  'starmap-render/drawing': () => import('./starmap-render/drawing'),
-  'starmap-render/theming': () => import('./starmap-render/theming'),
-  'starmap-render/framing': () => import('./starmap-render/framing'),
-  'starmap-render/interactivity': () => import('./starmap-render/interactivity'),
-  'starmap-render/recipes': () => import('./starmap-render/recipes'),
-  'starmap-render/design': () => import('./starmap-render/design'),
-  'starmap-render/architecture': () => import('./starmap-render/architecture'),
-  'starmap-render/contributing': () => import('./starmap-render/contributing'),
-  'starmap-render/api': () => import('./starmap-render/api'),
+/** Keyed by `<library>/<slug>`: the end of the address, and the path of the file. */
+export const CONTENT: Readonly<Record<string, DocContent>> = {
+  'starmap/installation': modelInstallation,
+  'starmap/quickstart': modelQuickstart,
+  'starmap/data-model': modelDataModel,
+  'starmap/querying': modelQuerying,
+  'starmap/animating': modelAnimating,
+  'starmap/randomness': modelRandomness,
+  'starmap/recipes': modelRecipes,
+  'starmap/design': modelDesign,
+  'starmap/architecture': modelArchitecture,
+  'starmap/api': modelApi,
+  'starmap-render/installation': renderInstallation,
+  'starmap-render/quickstart': renderQuickstart,
+  'starmap-render/drawing': renderDrawing,
+  'starmap-render/theming': renderTheming,
+  'starmap-render/framing': renderFraming,
+  'starmap-render/interactivity': renderInteractivity,
+  'starmap-render/recipes': renderRecipes,
+  'starmap-render/design': renderDesign,
+  'starmap-render/architecture': renderArchitecture,
+  'starmap-render/contributing': renderContributing,
+  'starmap-render/api': renderApi,
 }

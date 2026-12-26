@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
+import { CodeBlock } from './code'
 
 /**
  * A drawing produced by the renderer, shown as itself: the same call the code
@@ -53,7 +53,7 @@ const MAX_HEIGHTS = { sm: 'max-h-64', md: 'max-h-[28rem]', lg: 'max-h-[38rem]' }
 
 const FRAME = 'overflow-hidden rounded-notice border border-line bg-block'
 
-export type RenderPreviewProps = {
+export interface RenderPreviewProps {
   svg: string
   alt: string
   /** The call that produced it. Omit for a bare picture. */

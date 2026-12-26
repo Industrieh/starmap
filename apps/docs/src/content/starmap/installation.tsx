@@ -1,12 +1,12 @@
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PackageManagerTabs } from '@/components/docs/package-manager-tabs'
-import { A, C, H2, LI, Lead, P, UL } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
-import { versionOf } from '@/lib/versions'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { PackageManagerTabs } from '../../site/install'
+import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import { versionOf } from '../../site/versions'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'install', title: 'Install it', depth: 2 },

@@ -1,7 +1,8 @@
 import { Select, SideNav } from '@industrieh/ui-react'
 import type { JSX, ReactNode } from 'react'
 
-import { type Library, routes } from '@/lib/routes'
+import type { Library } from '../libraries'
+import { routes } from '../site/route'
 
 /** The id of a page in the two menus is its address. */
 const item = (href: string, label: string) => ({ id: href, href, label })
@@ -34,7 +35,9 @@ export function LibraryLayout({
         <Select
           label="Page"
           value={path}
-          onChange={(page) => location.assign(page)}
+          onChange={(page) => {
+            location.hash = page
+          }}
           options={groups.flatMap(({ items }) =>
             items.map(({ id, label }) => ({ value: id, label })),
           )}

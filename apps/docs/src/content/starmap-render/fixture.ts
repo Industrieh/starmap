@@ -11,16 +11,16 @@
  * deliberately small — its source is printed next to the drawings, and a fixture
  * nobody can read teaches nothing.
  *
- * **These modules resolve to the packages' sources**, through the `paths` of this
- * app's `tsconfig.json`. A change to the renderer shows up here at once in
+ * **These modules resolve to the packages' sources**, through the `alias` of
+ * `vite.config.ts`. A change to the renderer shows up here at once in
  * `bun run docs` — there is no package to build first, and no stale `dist/` to
  * draw yesterday's renderer.
  *
  * `FIXTURE_SOURCE` and `GALAXY` are the same universe written twice — once as
- * text to print, once as code to run — so `scripts/check-fixture.ts` checks, at
- * each build, that the text still builds exactly that galaxy. Edit one without
- * the other and the build fails, instead of a page printing a source that is not
- * the one its drawings came from.
+ * text to print, once as code to run — so `tests/site.test.ts` checks that the
+ * text still builds exactly that galaxy. Edit one without the other and the test
+ * fails, instead of a page printing a source that is not the one its drawings
+ * came from.
  */
 
 import { createGalaxy, type Galaxy, type StarSystem } from '@industrieh/starmap'

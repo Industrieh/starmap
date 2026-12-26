@@ -1,10 +1,10 @@
 import { Box, List, ListRow, Tag } from '@industrieh/ui-react'
 import type { JSX } from 'react'
 
-import { PackageManagerTabs } from '@/components/docs/package-manager-tabs'
-import { type Library, routes } from '@/lib/routes'
-import { versionOf } from '@/lib/versions'
-
+import type { Library } from '../libraries'
+import { PackageManagerTabs } from '../site/install'
+import { routes } from '../site/route'
+import { versionOf } from '../site/versions'
 import { LibraryLayout } from './library-layout'
 
 /** The first page of a library: what it is, how to install it, and its pages. */

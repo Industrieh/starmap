@@ -1,15 +1,15 @@
 import { Box, List, ListRow, Tag } from '@industrieh/ui-react'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { C } from '@/components/docs/prose'
-import { flattenPages, LIBRARIES, routes } from '@/lib/routes'
-import { absolute } from '@/lib/site'
-import { versionOf } from '@/lib/versions'
+import { flattenPages, LIBRARIES } from '../libraries'
+import { CodeBlock } from '../site/code'
+import { SITE } from '../site/links'
+import { routes } from '../site/route'
+import { versionOf } from '../site/versions'
 
 const RULE = `When writing code against @industrieh/starmap or
 @industrieh/starmap-render, read
-${absolute(routes.llmsFull)} first.
+${SITE}llms-full.txt first.
 It is the complete documentation of both packages.
 
 Two rules the API will not enforce for you:
@@ -63,13 +63,13 @@ export function Docs(): JSX.Element {
               <ListRow
                 icon="file"
                 title="llms.txt"
-                href={routes.llms}
-                detail="The map: every page of this site, in one line each. The assistant fetches what it needs next."
+                href="llms.txt"
+                detail="The map: every guide as Markdown, in one line each. The assistant fetches what it needs next."
               />
               <ListRow
                 icon="file"
                 title="llms-full.txt"
-                href={routes.llmsFull}
+                href="llms-full.txt"
                 detail="Everything in one file: both READMEs and every guide, more than 100 KB."
               />
             </List>
@@ -77,9 +77,8 @@ export function Docs(): JSX.Element {
           <CodeBlock lang="md" filename="AGENTS.md" className="" code={RULE} />
         </div>
         <p className="max-w-[72ch] text-sm text-muted">
-          In a chat, paste the address. Both files are written when the site is built:{' '}
-          <C>llms.txt</C> from the list of pages, <C>llms-full.txt</C> from the Markdown that ships
-          with each package.
+          In a chat, paste the address. Both files are written when the site is built, from the
+          Markdown that ships with each package.
         </p>
       </section>
     </div>

@@ -1,4 +1,7 @@
-import type { ComponentProps, JSX, ReactNode } from 'react'
+import { type ComponentProps, createContext, type JSX, type ReactNode, useContext } from 'react'
+
+import { goTo } from './navigation'
+import { href, type Route } from './route'
 
 /**
  * The typographic primitives of a documentation page.
@@ -8,6 +11,36 @@ import type { ComponentProps, JSX, ReactNode } from 'react'
  * from its text silently breaks that link the day the wording changes. Here the
  * id is a required prop, declared next to the entry in the page's `toc`.
  */
+
+/** The article being read. Its sections are written `#id`, and their address starts with its own. */
+export const ArticleContext = createContext<Extract<Route, { page: 'article' }> | null>(null)
+
+/** A link to a section of this page, by its id. */
+export function SectionLink({
+  id,
+  onFollow,
+  children,
+  ...props
+}: Omit<ComponentProps<'a'>, 'href' | 'onClick' | 'id'> & {
+  id: string
+  onFollow?: (() => void) | undefined
+}): JSX.Element {
+  const article = useContext(ArticleContext)
+  if (!article) throw new Error('A link to a section needs the ArticleContext of its page')
+  return (
+    <a
+      {...props}
+      href={href({ ...article, section: id })}
+      // On a second click the address stays the same: `useSection` would not notice.
+      onClick={() => {
+        onFollow?.()
+        goTo(document.getElementById(id))
+      }}
+    >
+      {children}
+    </a>
+  )
+}
 
 /** A line of text stays readable up to here. */
 const MEASURE = 'max-w-[72ch]'
@@ -39,12 +72,12 @@ export function H3({ id, children }: { id: string; children: ReactNode }): JSX.E
 /** The text of a heading, and a `#` on hover: the usual way to take a link to a section. */
 export function Anchor({ id, children }: { id: string; children: ReactNode }): JSX.Element {
   return (
-    <a href={`#${id}`}>
+    <SectionLink id={id}>
       {children}
       <span aria-hidden className="ml-2 text-muted opacity-0 group-hover:opacity-100">
         #
       </span>
-    </a>
+    </SectionLink>
   )
 }
 
@@ -81,12 +114,18 @@ export function C({ children }: { children: ReactNode }): JSX.Element {
   )
 }
 
-export function A({ children, ...props }: ComponentProps<'a'>): JSX.Element {
+const LINK = 'font-medium underline decoration-control underline-offset-3 hover:decoration-ink'
+
+/** A link in a text. `#id` is a section of the same page. */
+export function A({ href: to = '', children }: ComponentProps<'a'>): JSX.Element {
+  if (to.startsWith('#') && !to.startsWith('#/'))
+    return (
+      <SectionLink id={to.slice(1)} className={LINK}>
+        {children}
+      </SectionLink>
+    )
   return (
-    <a
-      className="font-medium underline decoration-control underline-offset-3 hover:decoration-ink"
-      {...props}
-    >
+    <a href={to} className={LINK}>
       {children}
     </a>
   )

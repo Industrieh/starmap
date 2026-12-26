@@ -14,7 +14,7 @@
  * general XML parser, and must not be pointed at anything else.
  */
 
-type SvgNode = {
+interface SvgNode {
   /** The opening tag, attributes included, exactly as written. */
   open: string
   name: string

@@ -1,9 +1,9 @@
 import { Button } from '@industrieh/ui-react'
 import { Fragment, type JSX, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
-import { highlight, type Language } from '@/site/highlight'
+import { highlight, type Language } from './highlight'
 
-export type CodeBlockProps = {
+export interface CodeBlockProps {
   code: string
   lang?: Language
   /** Above the code, on the left: a file name, or a choice. */
@@ -64,8 +64,6 @@ export function CodeBlock({
         } ${filename || noCopy ? '' : 'mr-10'}`}
       >
         <code>
-          {/* The code never changes: a line and a word are their place in it. */}
-          {/* oxlint-disable react/no-array-index-key */}
           {lines.map((words, i) => (
             <Fragment key={i}>
               {i > 0 && '\n'}
@@ -80,7 +78,6 @@ export function CodeBlock({
               )}
             </Fragment>
           ))}
-          {/* oxlint-enable react/no-array-index-key */}
         </code>
       </pre>
     </div>

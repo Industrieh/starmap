@@ -313,10 +313,10 @@ This library is younger than the training data of most assistants, so a model
 asked about it cold will invent an API that looks plausible and does not exist.
 Two files exist to prevent that:
 
-| file                                                                   | what it is                                                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every documentation page with a one-line description, a few kilobytes |
-| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both packages' READMEs and guides in one file, ~135 KB             |
+| file                                                                   | what it is                                                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every guide, as Markdown, with a one-line description, a few kilobytes |
+| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both packages' READMEs and guides in one file, ~135 KB              |
 
 In an agent that reads project instructions — Claude Code, Cursor, Copilot — one
 line does it:

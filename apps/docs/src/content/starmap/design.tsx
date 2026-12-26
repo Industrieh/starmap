@@ -1,10 +1,10 @@
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'pipeline', title: 'The shape of it', depth: 2 },

@@ -1,11 +1,11 @@
 import type { JSX } from 'react'
 
-import { ApiEntry } from '@/components/docs/api-entry'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, Lead, P } from '@/components/docs/prose'
-import type { TocEntry } from '@/content/registry'
-import { routes } from '@/lib/routes'
+import { ApiEntry } from '../../site/api-entry'
+import { Callout } from '../../site/callout'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, Lead, P } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
   { id: 'building', title: 'Building', depth: 2 },
@@ -705,7 +705,7 @@ next()                // 0.601104…`}
             description: (
               <>
                 Suggested values appear in autocomplete; any other string is accepted. See{' '}
-                <A href={`${routes.page('starmap', 'data-model')}#open-unions`}>Open unions</A>.
+                <A href={routes.page('starmap', 'data-model', 'open-unions')}>Open unions</A>.
               </>
             ),
           },

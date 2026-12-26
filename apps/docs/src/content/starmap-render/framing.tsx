@@ -1,14 +1,14 @@
 import { renderSystem } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
-import { Callout } from '@/components/docs/callout'
-import { PropsTable } from '@/components/docs/props-table'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '@/components/docs/prose'
-import { RenderCompare, RenderPreview } from '@/components/docs/render-preview'
-import type { TocEntry } from '@/content/registry'
-import { SOL } from '@/content/starmap-render/fixture'
-import { routes } from '@/lib/routes'
+import { Callout } from '../../site/callout'
+import { CodeBlock } from '../../site/code'
+import { RenderCompare, RenderPreview } from '../../site/drawing'
+import { PropsTable } from '../../site/props'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { routes } from '../../site/route'
+import type { TocEntry } from '../registry'
+import { SOL } from './fixture'
 
 const T = 4
 
@@ -347,8 +347,8 @@ container.innerHTML =
 
       <P>
         Colour is not the only channel:{' '}
-        <A href={`${routes.page('starmap-render', 'theming')}#routes`}>route styles</A> carry
-        distinct dash patterns for the same reason.
+        <A href={routes.page('starmap-render', 'theming', 'routes')}>route styles</A> carry distinct
+        dash patterns for the same reason.
       </P>
     </>
   )

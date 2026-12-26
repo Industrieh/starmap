@@ -1,7 +1,7 @@
 import { Segmented } from '@industrieh/ui-react'
 import { type JSX, useState } from 'react'
 
-import { CodeBlock } from '@/components/code-block'
+import { CodeBlock } from './code'
 
 /**
  * The install command, for the package manager of the reader. Bun comes first
