@@ -1,0 +1,8 @@
+# Every text file is LF, in git and on disk, whatever `core.autocrlf` says. With CRLF, as Git for
+# Windows checks files out by default, `oxfmt --check` refuses every file, a test of the site fails,
+# and the fingerprint of the design system never matches the one recorded.
+* text=auto eol=lf
+
+*.png binary
+*.woff2 binary
+*.ico binary
