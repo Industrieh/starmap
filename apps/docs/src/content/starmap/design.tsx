@@ -29,7 +29,7 @@ export default function Content(): JSX.Element {
       <P>The whole library is one pass with no state and no side effects:</P>
 
       <CodeBlock
-        lang="bash"
+        lang="text"
         noCopy
         code={`     GalaxyInput  (your object)
             │

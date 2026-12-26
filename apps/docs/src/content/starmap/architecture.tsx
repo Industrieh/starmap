@@ -31,7 +31,7 @@ export default function Content(): JSX.Element {
       </P>
 
       <CodeBlock
-        lang="bash"
+        lang="text"
         noCopy
         code={`src/
   index.ts          the public surface — exports, and nothing else
@@ -246,7 +246,7 @@ export default function Content(): JSX.Element {
       <P>A new field on an existing object touches four places, in this order:</P>
 
       <CodeBlock
-        lang="bash"
+        lang="text"
         noCopy
         code={`1. input.ts     add it to the …Input interface, optional
 2. types.ts     add it to the output interface

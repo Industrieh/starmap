@@ -1,16 +1,3 @@
-# The repo-wide ignores (node_modules, logs, .DS_Store) live in the root
-# `.gitignore`. Only what is specific to this Next.js app belongs here.
-
-# build output
-/.next/
-/out/
-
-# `next dev` and `next build` regenerate it, and its content depends on the
-# installed version of Next.js — it is not ours to commit.
-next-env.d.ts
-
+# The repo-wide ignores (node_modules, dist, logs, .DS_Store) live in the root
+# `.gitignore`. Only what is specific to this app belongs here.
 *.tsbuildinfo
-
-# deployment
-.vercel
-.env*

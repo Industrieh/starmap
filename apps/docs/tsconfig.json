@@ -1,37 +1,25 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.mts",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
-  ],
-  "exclude": ["node_modules", ".next"],
+  "include": ["src", "scripts", "vite.config.ts"],
   "compilerOptions": {
     // A browser app, so the DOM comes back — the libraries of the repo
     // deliberately compile without it.
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
     "jsx": "react-jsx",
+    // Vite wants the extension in what its config imports.
+    "allowImportingTsExtensions": true,
 
-    // Next.js emits nothing through `tsc`, but it reads `.tsx`, it generates
-    // route types under `.next/`, and it expects to find its editor plugin
-    // declared here.
-    "allowJs": true,
-    "incremental": true,
-    "plugins": [{ "name": "next" }],
-
-    // A page is a default export with no annotation, and the generated route
-    // types are not ours to annotate either. `isolatedDeclarations` exists so
-    // that the *libraries* can emit their `.d.ts` file by file; a site emits
-    // nothing, so the rule has nothing to protect here.
+    // The pages are written for a site, not for a published `.d.ts`.
+    // `isolatedDeclarations` exists so that the *libraries* can emit theirs file
+    // by file; a site emits nothing, so the rule has nothing to protect here.
     "isolatedDeclarations": false,
 
     // `paths` replaces the parent's rather than merging into it, so the two
     // entries of `tsconfig.base.json` are repeated — rewritten relative to
-    // *this* file — alongside the `@/*` alias Next.js configures. Both packages
-    // still resolve to their sources; see the note in the base config.
+    // *this* file — alongside the app's own `@/*`. Both packages still resolve
+    // to their sources; see the note in the base config. Vite and Bun follow
+    // this list too, so there is no alias to declare anywhere else.
     "paths": {
       "@/*": ["./src/*"],
       "@industrieh/starmap": ["../../packages/starmap/src/index.ts"],

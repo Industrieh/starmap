@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@industrieh/ui-react/styles.css";
+@import "@industrieh/ui-styles/tailwind.css";
+
+/* The first link of a page skips the bar and brings the focus to its title: not a control, so no
+   ring. */
+main h1:focus {
+  outline: none;
+}

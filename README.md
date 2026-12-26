@@ -3,7 +3,7 @@
 **Two small libraries for star universes, in JavaScript and TypeScript.** One
 describes your galaxy and answers questions about it. The other draws it.
 
-### 📖 [Read the documentation →](https://starmap.industrieh.dev)
+### 📖 [Read the documentation →](https://industrieh.github.io/starmap/)
 
 ![A galaxy of 33 systems joined by hyperlanes, with the longest route between two of them highlighted](assets/galaxy.png)
 
@@ -40,7 +40,7 @@ hands the whole thing back as an SVG.
 Node or Bun, in a worker, on a server, under React Native, or inside a game
 engine.
 
-MIT · TypeScript · [documentation](https://starmap.industrieh.dev) ·
+MIT · TypeScript · [documentation](https://industrieh.github.io/starmap/) ·
 [npm](https://www.npmjs.com/package/@industrieh/starmap)
 
 ---
@@ -288,13 +288,13 @@ One rule settles most surprises:
 
 ## Documentation
 
-| where                                                                    | what you get                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------- |
-| **[starmap.industrieh.dev](https://starmap.industrieh.dev)**             | the full site — 21 pages, both libraries, real drawings |
-| [`packages/starmap/README.md`](packages/starmap/README.md)               | the model's tour and full API tables                    |
-| [`packages/starmap/docs/`](packages/starmap/docs)                        | data model, recipes, design decisions, architecture     |
-| [`packages/starmap-render/README.md`](packages/starmap-render/README.md) | the renderer's tour and options                         |
-| [`packages/starmap-render/docs/`](packages/starmap-render/docs)          | drawing, theming, framing, recipes                      |
+| where                                                                     | what you get                                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **[industrieh.github.io/starmap](https://industrieh.github.io/starmap/)** | the full site — 21 pages, both libraries, real drawings |
+| [`packages/starmap/README.md`](packages/starmap/README.md)                | the model's tour and full API tables                    |
+| [`packages/starmap/docs/`](packages/starmap/docs)                         | data model, recipes, design decisions, architecture     |
+| [`packages/starmap-render/README.md`](packages/starmap-render/README.md)  | the renderer's tour and options                         |
+| [`packages/starmap-render/docs/`](packages/starmap-render/docs)           | drawing, theming, framing, recipes                      |
 
 ### Working with an AI
 
@@ -302,17 +302,17 @@ These libraries are younger than the training data of most assistants, so a
 model asked about them cold will invent an API that looks plausible and does not
 exist. Two files prevent that:
 
-| file                                                             | what it is                                                     |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- |
-| [`/llms.txt`](https://starmap.industrieh.dev/llms.txt)           | the map — every documentation page with a one-line description |
-| [`/llms-full.txt`](https://starmap.industrieh.dev/llms-full.txt) | everything — both READMEs and every guide in one file, ~120 KB |
+| file                                                                   | what it is                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every documentation page with a one-line description |
+| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both READMEs and every guide in one file, ~135 KB |
 
 In an agent that reads project instructions — Claude Code, Cursor, Copilot —
 one line is enough:
 
 ```md
 When writing code against @industrieh/starmap or @industrieh/starmap-render,
-read https://starmap.industrieh.dev/llms-full.txt first.
+read https://industrieh.github.io/starmap/llms-full.txt first.
 ```
 
 In a chat, paste the URL. Offline, download the file and attach it.
@@ -333,13 +333,13 @@ bun install
 
 [Bun](https://bun.com) is the only thing to install. Then:
 
-| I want to…                  | run                   | what happens                                           |
-| --------------------------- | --------------------- | ------------------------------------------------------ |
-| **see it move**             | `bun run dev`         | the playground on http://localhost:5173 — fly a galaxy |
-| **read the docs**           | `bun run docs`        | the documentation site on http://localhost:3000        |
-| **see the code work**       | `bun run example`     | prints a universe to the terminal, in ~60 lines        |
-| **get an SVG file**         | `bun run example:svg` | writes four `.svg` files you can open                  |
-| **check nothing is broken** | `bun run check`       | format + lint + types + tests, across the whole repo   |
+| I want to…                  | run                   | what happens                                             |
+| --------------------------- | --------------------- | -------------------------------------------------------- |
+| **see it move**             | `bun run dev`         | the playground on http://localhost:5173 — fly a galaxy   |
+| **read the docs**           | `bun run docs`        | the documentation site on http://localhost:3000/starmap/ |
+| **see the code work**       | `bun run example`     | prints a universe to the terminal, in ~60 lines          |
+| **get an SVG file**         | `bun run example:svg` | writes four `.svg` files you can open                    |
+| **check nothing is broken** | `bun run check`       | format + lint + types + tests, across the whole repo     |
 
 New here? `bun run dev` first — it is the fastest way to understand what these
 libraries are for.
@@ -374,7 +374,7 @@ examples/     what never leaves the repo
 | ---------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
 | [`packages/starmap`](packages/starmap)                           | `@industrieh/starmap`                      | **the core** — describe, validate and query a universe |
 | [`packages/starmap-render`](packages/starmap-render)             | `@industrieh/starmap-render`               | **the renderer** — a galaxy or a system, as SVG        |
-| [`apps/docs`](apps/docs)                                         | `@industrieh/docs`                         | the documentation site, on Next.js — `private`         |
+| [`apps/docs`](apps/docs)                                         | `@industrieh/docs`                         | the documentation site, on Vite — `private`            |
 | [`examples/basic`](examples/basic)                               | `@industrieh/example-basic`                | describe a universe and query it — `private`           |
 | [`examples/basic-svg-generation`](examples/basic-svg-generation) | `@industrieh/example-basic-svg-generation` | draw it as SVG files — `private`                       |
 | [`examples/playground`](examples/playground)                     | `@industrieh/example-playground`           | the full React app — `private`                         |
@@ -398,7 +398,7 @@ All of them run from the root.
 | `bun run example`     | runs `examples/basic`                         |
 | `bun run example:svg` | runs `examples/basic-svg-generation`          |
 | `bun run build`       | builds every package, **in dependency order** |
-| `bun run test`        | tests every package — 196 tests today         |
+| `bun run test`        | tests every package — 268 tests today         |
 | `bun run typecheck`   | `tsc --noEmit` on every package               |
 | `bun run lint`        | oxlint, one pass over the repo                |
 | `bun run fmt`         | oxfmt, one pass over the repo                 |
@@ -470,6 +470,10 @@ and doing it manually desynchronises the changelogs.
    `release.yml` ([trusted publishing](https://docs.npmjs.com/trusted-publishers)).
    The one-time setup is at the top of
    [`release.yml`](.github/workflows/release.yml).
+4. The same run then builds the documentation site from that commit and deploys
+   it to [GitHub Pages](https://industrieh.github.io/starmap/). To correct the site between
+   two releases, start the **Pages** workflow by hand from the Actions tab — see
+   the top of [`pages.yml`](.github/workflows/pages.yml).
 
 The repo is in pre-release mode ([`.changeset/pre.json`](.changeset/pre.json),
 tag `beta`), so bumps come out as `0.1.0-beta.N`. `bun run changeset:status`
@@ -482,9 +486,9 @@ without publishing anything.
 at its `src/`, not its `dist/`, so typechecking one does not require building
 another and a stale `dist/` cannot produce phantom errors. Bun honours those
 paths at runtime too — `bun run example` needs no build. Vitest and Vite do not
-read them, so a package that depends on another repeats the alias in its
-`vitest.config.ts` or `vite.config.ts`. _Adding a package means adding its entry
-to `paths`._
+read them by default, so a package that depends on another repeats the alias in
+its `vitest.config.ts` or `vite.config.ts`, or sets `resolve.tsconfigPaths` as
+`apps/docs` does. _Adding a package means adding its entry to `paths`._
 
 **Every exported declaration carries an explicit type.** `isolatedDeclarations`
 is on: `export function f(x: number)` does not compile, it has to be
@@ -518,9 +522,9 @@ curl -sSL https://bootstrap.pypa.io/get-pip.py | .venv/bin/python
 .venv/bin/python -m playwright install chromium
 ```
 
-The site's drawings come from the packages' `dist/`, not their sources, so
-`bun run docs` on a stale build draws yesterday's renderer. The root
-`bun run build` orders it correctly.
+The site's drawings come from the packages' sources, not their `dist/`: a change
+to the renderer shows up as soon as the page reloads, with nothing to build
+first. Its [README](apps/docs/README.md) says how the site is made.
 
 ### Reporting a bug
 
@@ -531,7 +535,8 @@ every problem with its path, and the path is usually the answer.
 ### Stack
 
 Bun · TypeScript 7 (`isolatedDeclarations`) · tsdown · Vitest · oxlint · oxfmt ·
-Changesets · Next.js 16 · React 19 · Vite 8 · Tailwind CSS v4 · shadcn/ui
+Changesets · React 19 · Vite 8 · Tailwind CSS v4 ·
+[Industrieh UI](https://github.com/Industrieh/ui)
 
 ---
 

@@ -1,74 +1,97 @@
-'use client'
-
-import { useEffect, useState, type JSX } from 'react'
+import { Accordion, Box } from '@industrieh/ui-react'
+import { type JSX, useEffect, useState } from 'react'
 
 import type { TocEntry } from '@/content/registry'
-import { cn } from '@/lib/utils'
 
 /**
- * "On this page", in the right gutter.
- *
- * The active entry is tracked with an `IntersectionObserver` rather than a
- * scroll listener: the browser does the work off the main thread, and it fires
- * only when a heading actually crosses the band we care about.
- *
- * That band — `-88px 0px -70% 0px` — is the top of the reading area, below the
- * sticky header. A heading counts as "current" from the moment it reaches that
- * line until the next one does, which is what a reader means by *where am I*.
+ * "On this page". A column on the right of a wide screen, and a row to open
+ * above the text everywhere else.
  */
-export function TableOfContents({ entries }: { entries: readonly TocEntry[] }): JSX.Element | null {
-  const [activeId, setActiveId] = useState<string | null>(null)
+export function TableOfContents({ entries }: { entries: readonly TocEntry[] }): JSX.Element {
+  const current = useCurrentSection(entries)
+  return (
+    <nav aria-label="On this page" className="text-sm">
+      <p className="font-medium">On this page</p>
+      <Links entries={entries} current={current} />
+    </nav>
+  )
+}
+
+export function FoldedTableOfContents({ entries }: { entries: readonly TocEntry[] }): JSX.Element {
+  const [open, setOpen] = useState<string | null>(null)
+  return (
+    <Box flush>
+      <Accordion
+        value={open}
+        onChange={setOpen}
+        items={[
+          {
+            id: 'toc',
+            title: 'On this page',
+            content: (
+              <nav aria-label="On this page">
+                {/* Closed once the reader has left for a section. */}
+                <Links entries={entries} onFollow={() => setOpen(null)} />
+              </nav>
+            ),
+          },
+        ]}
+      />
+    </Box>
+  )
+}
+
+function Links({
+  entries,
+  current,
+  onFollow,
+}: {
+  entries: readonly TocEntry[]
+  current?: string | null
+  onFollow?: () => void
+}) {
+  return (
+    <ul className="mt-2 list-none border-l border-line pl-0">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <a
+            href={`#${entry.id}`}
+            onClick={onFollow}
+            aria-current={entry.id === current ? 'location' : undefined}
+            className={`-ml-px block border-l border-transparent py-1 leading-snug text-muted [overflow-wrap:anywhere] hover:text-ink aria-[current]:border-accent aria-[current]:font-medium aria-[current]:text-ink ${
+              entry.depth === 3 ? 'pl-7' : 'pl-3.5'
+            }`}
+          >
+            {entry.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * The section being read: the last one whose title went past the top of the
+ * window. An `IntersectionObserver` rather than a scroll listener: it only runs
+ * when a title crosses that line.
+ */
+function useCurrentSection(entries: readonly TocEntry[]): string | null {
+  const [current, setCurrent] = useState<string | null>(null)
 
   useEffect(() => {
-    if (entries.length === 0) return
-
-    const headings = entries
-      .map((entry) => document.getElementById(entry.id))
+    const titles = entries
+      .map(({ id }) => document.getElementById(id))
       .filter((element) => element !== null)
-
-    const observer = new IntersectionObserver(
-      (records) => {
-        const visible = records.filter((record) => record.isIntersecting)
-        if (visible.length === 0) return
-
-        // Several headings can cross the band at once on a fast scroll; the
-        // topmost one is the section you are actually in.
-        const top = visible.reduce((best, record) =>
-          record.boundingClientRect.top < best.boundingClientRect.top ? record : best,
-        )
-        setActiveId(top.target.id)
-      },
-      { rootMargin: '-88px 0px -70% 0px', threshold: 0 },
-    )
-
-    for (const heading of headings) observer.observe(heading)
+    const update = () => {
+      const line = innerHeight * 0.25
+      const passed = titles.filter((title) => title.getBoundingClientRect().top <= line)
+      setCurrent(passed.at(-1)?.id ?? null)
+    }
+    // No limit above: a title that jumps from under the line to over the window crosses it too.
+    const observer = new IntersectionObserver(update, { rootMargin: '1000000px 0px -75% 0px' })
+    for (const title of titles) observer.observe(title)
     return () => observer.disconnect()
   }, [entries])
 
-  if (entries.length === 0) return null
-
-  return (
-    <nav aria-label="On this page" className="flex flex-col gap-3">
-      <p className="text-sm font-medium">On this page</p>
-      <ul className="flex flex-col gap-2.5 border-l">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <a
-              href={`#${entry.id}`}
-              aria-current={activeId === entry.id ? 'location' : undefined}
-              className={cn(
-                '-ml-px block border-l pl-4 text-sm leading-snug transition-colors',
-                entry.depth === 3 && 'pl-7',
-                activeId === entry.id
-                  ? 'border-foreground text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {entry.title}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
+  return current
 }

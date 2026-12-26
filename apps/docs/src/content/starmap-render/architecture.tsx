@@ -26,7 +26,7 @@ export default function Content(): JSX.Element {
 
       <H2 id="map">The map</H2>
       <CodeBlock
-        lang="bash"
+        lang="text"
         noCopy
         code={`src/
   index.ts          the public surface — exports, and nothing else
@@ -99,7 +99,7 @@ export default function Content(): JSX.Element {
       <P>Both renderers have the same shape, and it is four steps long:</P>
 
       <CodeBlock
-        lang="bash"
+        lang="text"
         noCopy
         code={`  options
      │

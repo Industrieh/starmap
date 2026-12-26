@@ -1,39 +1,46 @@
-import type { JSX } from 'react'
+import { Segmented } from '@industrieh/ui-react'
+import { type JSX, useState } from 'react'
 
 import { CodeBlock } from '@/components/code-block'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 /**
- * The same command, spelled four ways.
- *
- * Bun comes first because it is what this repository uses, but a reader on npm
- * should not have to translate. The blocks are highlighted on the server like
- * every other one; only the tab switching is client-side.
+ * The install command, for the package manager of the reader. Bun comes first
+ * because it is what this repository uses, but a reader on npm should not have
+ * to translate.
  */
+const MANAGERS = {
+  bun: 'bun add',
+  npm: 'npm install',
+  pnpm: 'pnpm add',
+  yarn: 'yarn add',
+}
 
-const MANAGERS = [
-  { id: 'bun', label: 'bun', command: (pkg: string) => `bun add ${pkg}` },
-  { id: 'npm', label: 'npm', command: (pkg: string) => `npm install ${pkg}` },
-  { id: 'pnpm', label: 'pnpm', command: (pkg: string) => `pnpm add ${pkg}` },
-  { id: 'yarn', label: 'yarn', command: (pkg: string) => `yarn add ${pkg}` },
-] as const
+const isManager = (value: string): value is keyof typeof MANAGERS => value in MANAGERS
 
-export function PackageManagerTabs({ packageName }: { packageName: string }): JSX.Element {
+export function PackageManagerTabs({
+  packageName,
+  className,
+}: {
+  /** One package, or several with a space in between. */
+  packageName: string
+  className?: string
+}): JSX.Element {
+  const [manager, setManager] = useState<keyof typeof MANAGERS>('bun')
   return (
-    <Tabs defaultValue="bun" className="mt-6 gap-3">
-      <TabsList>
-        {MANAGERS.map((manager) => (
-          <TabsTrigger key={manager.id} value={manager.id}>
-            {manager.label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-
-      {MANAGERS.map((manager) => (
-        <TabsContent key={manager.id} value={manager.id}>
-          <CodeBlock code={manager.command(packageName)} lang="bash" />
-        </TabsContent>
-      ))}
-    </Tabs>
+    <CodeBlock
+      lang="bash"
+      className={className}
+      label="the install command"
+      filename={
+        <Segmented
+          label="Package manager"
+          variant="filter"
+          value={manager}
+          onChange={(value) => isManager(value) && setManager(value)}
+          options={Object.keys(MANAGERS).map((value) => ({ value, label: value }))}
+        />
+      }
+      code={`${MANAGERS[manager]} ${packageName}`}
+    />
   )
 }

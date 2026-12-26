@@ -6,30 +6,23 @@
  * 1. `routes` — the paths themselves. Nothing else in the app writes a URL as a
  *    string literal, so renaming a segment is a change to this file alone.
  * 2. `LIBRARIES` — the shape of the documentation: which library, which groups,
- *    which pages. The sidebar, the header tabs, the home page and the
- *    `generateStaticParams` of the dynamic routes all read *this*, so the route
- *    tree and the navigation cannot drift apart. Adding a page is one entry.
- *
- * The file is named `routes.ts`, not `route.ts`: inside `src/app/` the App
- * Router reserves `route.ts` for HTTP route handlers, and a file with that name
- * reads as an endpoint to anyone who knows Next.js. It sits in `src/lib/`
- * because it is plain data — no React, no server, importable from anywhere.
- *
- * It imports nothing either, and that is deliberate: the navigation's Client
- * Components import this file, so whatever it imports ships to the browser. The
- * versions, read from the packages' manifests, live in `versions.ts` instead.
+ *    which pages. The side menu, the bar, the home page, `llms.txt`, the sitemap
+ *    and the list of files the build writes all read *this*, so they cannot
+ *    drift apart. Adding a page is one entry.
  */
 
-/** A single documentation page, one entry in the sidebar. */
+import { BASE, GITHUB_URL } from './site'
+
+/** A single documentation page, one entry in the side menu. */
 export type DocPage = {
-  /** Last segment of the URL, and the key `generateStaticParams` emits. */
+  /** Last segment of the URL, and the name of its module in `src/content/<library>/`. */
   slug: string
   title: string
-  /** One line, shown under the title on index pages and in `<meta>`. */
+  /** One line, shown next to the title on index pages and in `<meta>`. */
   description: string
 }
 
-/** A labelled run of pages in the sidebar — "Get started", "Guides"… */
+/** A labelled run of pages in the side menu — "Get started", "Guides"… */
 export type DocGroup = {
   title: string
   pages: DocPage[]
@@ -46,18 +39,6 @@ export type Library = {
   tagline: string
   groups: DocGroup[]
 }
-
-export const GITHUB_URL = 'https://github.com/Industrieh/starmap'
-
-/**
- * Where this site lives, without a trailing slash.
- *
- * Only what is read away from the site needs it: `llms.txt`, `llms-full.txt`,
- * the sitemap and `robots.txt`, whose links have to resolve from anywhere, and
- * `metadataBase`, which turns canonical and Open Graph paths into absolute
- * URLs. Everything the browser follows stays relative, through `routes` below.
- */
-export const SITE_URL = 'https://starmap.industrieh.dev'
 
 /**
  * The documentation tree. The pages themselves are written for this site, one
@@ -231,43 +212,42 @@ export const LIBRARIES: readonly Library[] = [
 ]
 
 /**
- * The paths. Static ones are values, parameterised ones are functions — so a
- * caller can never forget a segment.
+ * The paths, ready to be used in an `href`: they start with `BASE`. Static ones
+ * are values, parameterised ones are functions — so a caller can never forget a
+ * segment.
+ *
+ * They end with a slash because GitHub Pages serves a folder: without it, every
+ * link would go through a redirect first.
  */
 export const routes = {
-  home: '/',
-  docs: '/docs',
-  library: (library: string): string => `/docs/${library}`,
-  page: (library: string, page: string): string => `/docs/${library}/${page}`,
+  home: BASE,
+  docs: `${BASE}docs/`,
+  library: (library: string): string => `${BASE}docs/${library}/`,
+  page: (library: string, page: string): string => `${BASE}docs/${library}/${page}/`,
+  llms: `${BASE}llms.txt`,
+  llmsFull: `${BASE}llms-full.txt`,
   github: GITHUB_URL,
   githubPackage: (library: string): string => `${GITHUB_URL}/tree/main/packages/${library}`,
-  /** The source of a documentation page — what "Edit this page" opens. */
-  githubPage: (library: string, page: string): string =>
-    `${GITHUB_URL}/blob/main/apps/docs/src/content/${library}/${page}.tsx`,
+  /** A file of the repository — what "Edit this page" opens. */
+  githubFile: (path: string): string => `${GITHUB_URL}/blob/main/${path}`,
+  npm: (packageName: string): string => `https://www.npmjs.com/package/${packageName}`,
 } as const
 
-/** One entry of the header, and of the drawer that replaces it below `md`. */
+/** One tab of the bar. */
 export type NavTab = {
   href: string
   label: string
   /**
-   * Whether the tab lights up for its subtree or only for itself.
+   * Whether the tab is on for its subtree or only for itself.
    *
-   * A library tab stays lit while you read any of its pages, so it matches the
-   * subtree. `/docs` is the parent of every one of those pages, so the same rule
-   * would keep it lit everywhere and tell you nothing — it matches exactly.
+   * A library tab stays on while you read any of its pages, so it matches the
+   * subtree. `/docs/` is the parent of every one of those pages, so the same rule
+   * would keep it on everywhere and tell you nothing — it matches exactly.
    */
   exact: boolean
 }
 
-/**
- * The header, in one list, so the desktop tabs and the mobile drawer cannot
- * disagree about what the site contains.
- *
- * `/docs` is first and named in full: it is the only page that introduces both
- * libraries at once, and without a link here it was reachable from the footer
- * alone.
- */
+/** `/docs/` is first: it is the only page that introduces both libraries at once. */
 export const NAV_TABS: readonly NavTab[] = [
   { href: routes.docs, label: 'Documentation', exact: true },
   ...LIBRARIES.map((library) => ({
@@ -278,10 +258,8 @@ export const NAV_TABS: readonly NavTab[] = [
 ]
 
 /** Whether a tab should read as the current one, for a given path. */
-export function isTabActive(tab: NavTab, pathname: string): boolean {
-  return tab.exact
-    ? pathname === tab.href
-    : pathname === tab.href || pathname.startsWith(`${tab.href}/`)
+export function isTabActive(tab: NavTab, path: string): boolean {
+  return tab.exact ? path === tab.href : path.startsWith(tab.href)
 }
 
 /** The library a URL segment refers to, or `undefined` if there is no such library. */
@@ -294,14 +272,14 @@ export function findPage(library: Library, slug: string): DocPage | undefined {
   return library.groups.flatMap((group) => group.pages).find((page) => page.slug === slug)
 }
 
-/** Every page of a library, groups flattened, in sidebar order. */
+/** Every page of a library, groups flattened, in the order of the menu. */
 export function flattenPages(library: Library): DocPage[] {
   return library.groups.flatMap((group) => group.pages)
 }
 
 /**
- * The page before and after `slug`, for the "previous / next" footer of a doc
- * page. Reading order is sidebar order, which is why it is derived here rather
+ * The page before and after `slug`, for the two links at the end of a page.
+ * Reading order is the order of the menu, which is why it is derived here rather
  * than declared a second time.
  */
 export function siblingPages(

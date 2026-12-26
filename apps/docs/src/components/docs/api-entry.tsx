@@ -1,8 +1,10 @@
+import { Tag } from '@industrieh/ui-react'
 import type { JSX, ReactNode } from 'react'
 
 import { CodeBlock } from '@/components/code-block'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+
+import { PropsTable } from './props-table'
+import { Anchor } from './prose'
 
 /**
  * One export of the public API: its signature, what it takes, what it gives
@@ -44,54 +46,37 @@ export function ApiEntry({
   children?: ReactNode
 }): JSX.Element {
   return (
-    <section id={id} className="mt-14 scroll-mt-24 first:mt-0">
+    <section id={id} className="mt-10 scroll-mt-6">
       <div className="flex flex-wrap items-center gap-2.5">
-        <h3 className="font-mono text-lg font-semibold tracking-tight">{name}</h3>
-        <Badge variant="secondary" className="font-mono text-[0.7rem]">
-          {kind}
-        </Badge>
+        <h3 className="group min-w-0 font-mono text-base font-semibold [overflow-wrap:anywhere]">
+          <Anchor id={id}>{name}</Anchor>
+        </h3>
+        <Tag>{kind}</Tag>
       </div>
+      <div className="mt-2 max-w-[72ch] leading-relaxed text-muted">{summary}</div>
 
-      <div className="mt-3 text-pretty text-muted-foreground">{summary}</div>
-
-      <CodeBlock code={signature} lang="ts" className="mt-4" noCopy />
-
+      <CodeBlock code={signature} label={`the signature of ${name}`} className="mt-4" noCopy />
       {params?.length ? (
-        <>
-          <h4 className="mt-6 text-sm font-medium">Parameters</h4>
-          <dl className="mt-3 flex flex-col gap-3">
-            {params.map((param) => (
-              <div key={param.name} className="flex flex-col gap-1 border-l-2 pl-4">
-                <dt className="font-mono text-sm">
-                  {param.name}
-                  <span className="ml-2 text-muted-foreground">{param.type}</span>
-                </dt>
-                <dd className="text-sm leading-6 text-muted-foreground">{param.description}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
+        <Detail title="Parameters">
+          <PropsTable rows={params} label={`Parameters of ${name}`} />
+        </Detail>
       ) : null}
-
-      {returns ? (
-        <>
-          <h4 className="mt-6 text-sm font-medium">Returns</h4>
-          <div className="mt-2 text-sm leading-6 text-muted-foreground">{returns}</div>
-        </>
-      ) : null}
-
-      {throws ? (
-        <>
-          <h4 className="mt-6 text-sm font-medium">Throws</h4>
-          <div className="mt-2 text-sm leading-6 text-muted-foreground">{throws}</div>
-        </>
-      ) : null}
-
+      {returns ? <Detail title="Returns">{returns}</Detail> : null}
+      {throws ? <Detail title="Throws">{throws}</Detail> : null}
       {children}
-
-      {example ? <CodeBlock code={example} lang="ts" className="mt-6" /> : null}
-
-      <Separator className="mt-10" />
+      {example ? <CodeBlock code={example} label={`an example of ${name}`} /> : null}
     </section>
+  )
+}
+
+/** A titled part of an entry. A table brings its own margin. */
+function Detail({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mt-5 [&>.ih-box]:mt-2">
+      <h4 className="text-sm font-medium text-muted">{title}</h4>
+      <div className="mt-1 max-w-[72ch] leading-relaxed has-[>.ih-box]:max-w-none [&>.ih-box]:mt-2">
+        {children}
+      </div>
+    </div>
   )
 }
