@@ -28,6 +28,7 @@ import {
   indexNetwork,
   type Galaxy,
   type IndexEntry,
+  type StarSystem,
 } from '@industrieh/starmap'
 import type { ThemeInput } from '@industrieh/starmap-render'
 import { useEffect, useMemo, useState, type JSX } from 'react'
@@ -56,9 +57,9 @@ export interface ExplorerProps {
 
 export function Explorer(props: ExplorerProps): JSX.Element {
   // A galaxy with no system has nowhere to put the ship. This generator never
-  // builds one, but an edited one can — say so rather than crash on
-  // `galaxy.systems[0]`.
-  if (props.galaxy.systems.length === 0) {
+  // builds one, but an edited one can — say so rather than crash.
+  const [first] = props.galaxy.systems
+  if (!first) {
     return (
       <Notice role="status" title="This galaxy is empty">
         <p className="text-muted">
@@ -68,7 +69,7 @@ export function Explorer(props: ExplorerProps): JSX.Element {
       </Notice>
     )
   }
-  return <Navigation {...props} />
+  return <Navigation {...props} first={first} />
 }
 
 /**
@@ -97,12 +98,17 @@ const INSPECTABLE: ReadonlySet<string> = new Set<IndexEntry['kind']>([
   'field',
 ])
 
-function Navigation({ galaxy, theme, backdrop }: ExplorerProps): JSX.Element {
+interface NavigationProps extends ExplorerProps {
+  /** Where the ship starts from. */
+  first: StarSystem
+}
+
+function Navigation({ galaxy, theme, backdrop, first }: NavigationProps): JSX.Element {
   const objects = useMemo(() => indexGalaxy(galaxy), [galaxy])
   const network = useMemo(() => indexNetwork(galaxy), [galaxy])
   const systems = network.systems
 
-  const [storedLocationId, setLocationId] = useState(galaxy.systems[0].id)
+  const [storedLocationId, setLocationId] = useState(first.id)
   const [inside, setInside] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
@@ -111,8 +117,7 @@ function Navigation({ galaxy, theme, backdrop }: ExplorerProps): JSX.Element {
   // The stored id can outlive its system: Fast Refresh keeps this state when
   // `generate.ts` is edited, and the new galaxy may not have that system any
   // more. Fall back to the first one rather than crash on a missing id.
-  // `galaxy.systems[0]` exists — `Explorer` only renders this with systems.
-  const here = systems.get(storedLocationId) ?? galaxy.systems[0]
+  const here = systems.get(storedLocationId) ?? first
   const locationId = here.id
 
   /** Back to the map. The pointer is over nothing there yet. */

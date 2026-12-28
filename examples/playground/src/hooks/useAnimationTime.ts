@@ -19,12 +19,14 @@ export function useAnimationTime(speed: number): number {
     if (speed === 0) return
 
     let frame = 0
-    let last = performance.now()
+    // Taken from the first frame rather than from the clock: a frame carries the time it started
+    // at, which may be before this effect ran. Time would then begin by stepping back.
+    let last: number | undefined
 
     const tick = (now: number): void => {
       // Advance by the real elapsed time rather than a fixed step, so a dropped
       // frame does not slow the simulation down.
-      const elapsed = (now - last) / 1000
+      const elapsed = (now - (last ?? now)) / 1000
       last = now
       setT((previous) => previous + elapsed * speed)
       frame = requestAnimationFrame(tick)

@@ -242,11 +242,9 @@ function uniqueName(rng: Rng, used: Set<string>): string {
  * top. They are what makes a route interesting: more than one way round.
  */
 function linkSystems(rng: Rng, points: readonly Point[]): LaneInput[] {
-  if (points.length < 2) return []
-
   const lanes: LaneInput[] = []
   const linked = new Set<string>()
-  const connected = [points[0]]
+  const connected = points.slice(0, 1)
   const rest = points.slice(1)
 
   const add = (a: Point, b: Point): void => {
@@ -255,17 +253,10 @@ function linkSystems(rng: Rng, points: readonly Point[]): LaneInput[] {
   }
 
   // --- the spanning tree
-  while (rest.length) {
-    let best = { from: connected[0], to: rest[0], distance: Infinity, index: 0 }
-    for (const from of connected) {
-      rest.forEach((to, index) => {
-        const distance = Math.hypot(to.x - from.x, to.y - from.y)
-        if (distance < best.distance) best = { from, to, distance, index }
-      })
-    }
-    add(best.from, best.to)
-    connected.push(best.to)
-    rest.splice(best.index, 1)
+  for (let edge = shortestEdge(connected, rest); edge; edge = shortestEdge(connected, rest)) {
+    add(edge.from, edge.to)
+    connected.push(edge.to)
+    rest.splice(rest.indexOf(edge.to), 1)
   }
 
   // --- a few shortcuts, only between systems that are already close
@@ -280,6 +271,21 @@ function linkSystems(rng: Rng, points: readonly Point[]): LaneInput[] {
   }
 
   return lanes
+}
+
+/** The closest pair made of a system already connected and one that is not, while there is one. */
+function shortestEdge(
+  connected: readonly Point[],
+  rest: readonly Point[],
+): { from: Point; to: Point } | undefined {
+  let best: { from: Point; to: Point; distance: number } | undefined
+  for (const from of connected) {
+    for (const to of rest) {
+      const distance = Math.hypot(to.x - from.x, to.y - from.y)
+      if (!best || distance < best.distance) best = { from, to, distance }
+    }
+  }
+  return best
 }
 
 /** A hyperlane is undirected, so its key must not depend on the order. */
@@ -306,6 +312,9 @@ function buildSystem(rng: Rng, point: Point, neighbours: readonly string[]): Sys
   // else. `0` is possible: a system may have no planets at all.
   const reach = planets.reduce((max, p) => Math.max(max, p.orbit), 0)
 
+  // A belt runs just inside an orbit half way out, so it takes two planets.
+  const middle = planets.length > 1 ? planets[Math.floor(planets.length / 2)] : undefined
+
   return {
     id: point.id,
     name: point.name,
@@ -315,10 +324,7 @@ function buildSystem(rng: Rng, point: Point, neighbours: readonly string[]): Sys
     faction: { id: faction.id, name: faction.name },
     star: { class: star.id, radius: star.radius },
     planets,
-    asteroidFields:
-      planets.length > 1 && rng.chance(0.55)
-        ? [buildBelt(rng, point.name, planets[Math.floor(planets.length / 2)].orbit)]
-        : [],
+    asteroidFields: middle && rng.chance(0.55) ? [buildBelt(rng, point.name, middle.orbit)] : [],
     // One gate per neighbour, each sitting in the direction it leads. A ring of
     // gates all facing the same way would look stamped out.
     gates: neighbours.map((id, index) => ({
@@ -341,12 +347,11 @@ function buildPlanets(rng: Rng, systemName: string): PlanetInput[] {
     // is ten times its inner one draws as a star surrounded by empty space,
     // with the planets too small to read.
     orbit += rng.rand(38, 65) * (1 + i * 0.12)
-    const zone = i < count * 0.35 ? 'inner' : i < count * 0.75 ? 'middle' : 'outer'
-    const type = rng.pick(ZONES[zone])
+    const type = rng.pick(ZONES[zoneOf(i, count)])
     const giant = type === 'gas' || type === 'ice-giant'
 
     planets.push({
-      name: `${systemName} ${ROMAN[i] ?? i + 1}`,
+      name: planetName(systemName, i),
       type,
       orbit: round(orbit),
       radius: giant ? rng.randInt(13, 20) : rng.randInt(4, 9),
@@ -363,9 +368,20 @@ function buildPlanets(rng: Rng, systemName: string): PlanetInput[] {
   return planets
 }
 
+/** How far out a planet is, among the others of its system. */
+function zoneOf(index: number, count: number): keyof typeof ZONES {
+  if (index < count * 0.35) return 'inner'
+  return index < count * 0.75 ? 'middle' : 'outer'
+}
+
+/** `Velion II`: the system, then the rank of the planet in Roman numerals, for as long as there are some. */
+function planetName(systemName: string, index: number): string {
+  return `${systemName} ${ROMAN[index] ?? index + 1}`
+}
+
 function buildStations(rng: Rng, systemName: string, planetIndex: number): StationInput[] {
   return Array.from({ length: rng.randInt(1, 2) }, (_, i) => ({
-    name: `${systemName} ${ROMAN[planetIndex] ?? planetIndex} Station ${i + 1}`,
+    name: `${planetName(systemName, planetIndex)} Station ${i + 1}`,
     type: rng.pick(STATION_TYPES),
     orbit: rng.randInt(16, 30),
     angle: round(rng.rand(0, 360)),

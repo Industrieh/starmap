@@ -12,6 +12,7 @@
 import type { Galaxy, StarSystem, SystemsById } from '@industrieh/starmap'
 import { useMemo, type JSX } from 'react'
 
+import { destinationOf } from '../travel'
 import { BUTTON, FIELD, LIST_BUTTON } from '../ui'
 
 export interface NavigatorProps {
@@ -127,9 +128,7 @@ function InsideSystem({
           <h2 className={`${HEADING} mt-1.5`}>gates</h2>
           <ul className="flex flex-col gap-1">
             {here.gates.map((gate) => {
-              // Only an unambiguous gate travels — the same rule as
-              // double-clicking it in the drawing.
-              const target = gate.links.length === 1 ? systems.get(gate.links[0]) : undefined
+              const target = systems.get(destinationOf(gate) ?? '')
               return (
                 <li key={gate.id} className="flex items-center gap-1.5">
                   {row(gate.id, gate.name)}
