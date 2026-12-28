@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { createGalaxy } from '@industrieh/starmap'
@@ -11,6 +11,7 @@ import { CONTENT } from '../apps/docs/src/content/registry'
 import { FIXTURE_SOURCE, GALAXY } from '../apps/docs/src/content/starmap-render/fixture'
 import { flattenPages, LIBRARIES } from '../apps/docs/src/libraries'
 import { href, parse, type Route, routes } from '../apps/docs/src/site/route'
+import { heroImage } from '../scripts/hero-galaxy'
 
 const root = join(import.meta.dirname, '..')
 
@@ -89,6 +90,12 @@ test('the source printed next to the drawings builds the galaxy that they show',
   // An object literal of ours, with no import and no variable in it.
   const input = new Function(`return (${literal})`)() as Parameters<typeof createGalaxy>[0]
   expect(createGalaxy(input)).toEqual(GALAXY)
+})
+
+test('the picture of the README is the one that the renderer draws', () => {
+  // The PNG next to it cannot be compared: its text depends on the fonts of the machine.
+  const same = readFileSync(join(root, 'assets/galaxy.svg'), 'utf8') === heroImage()
+  expect(same, 'the renderer draws another picture now: `bun run hero` updates it').toBe(true)
 })
 
 test('llms.txt leads to files of the repository, and llms-full.txt holds them', () => {

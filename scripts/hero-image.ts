@@ -10,6 +10,9 @@
  * through a proxy that has never been reliable with SVG, and a hero picture that
  * sometimes fails to load is worse than a larger file.
  *
+ * Run it when a change to the renderer changes the picture. `bun run test` says so:
+ * it compares the SVG of `assets/` with what the renderer draws now.
+ *
  * The galaxy itself is in `hero-galaxy.ts`, which the home page of the
  * documentation draws too.
  *
@@ -21,26 +24,12 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// By relative path rather than by name: see `hero-galaxy.ts`.
-import { renderGalaxy } from '../packages/starmap-render/src/index'
-import { heroGalaxy, longestRoute } from './hero-galaxy'
+import { HERO_SIZE, heroGalaxy, heroImage, longestRoute } from './hero-galaxy'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const ASSETS = join(ROOT, 'assets')
 
-const WIDTH = 1600
-const HEIGHT = 900
-
-const highlight = longestRoute()
-
-const svg = renderGalaxy(heroGalaxy, {
-  idPrefix: 'hero',
-  highlight,
-  width: WIDTH,
-  height: HEIGHT,
-  margin: 0.06,
-  backdrop: 700,
-})
+const svg = heroImage()
 
 if (!existsSync(ASSETS)) mkdirSync(ASSETS)
 
@@ -48,7 +37,7 @@ const svgPath = join(ASSETS, 'galaxy.svg')
 writeFileSync(svgPath, svg)
 
 console.log(`✦ ${heroGalaxy.meta.systemCount} systems, ${heroGalaxy.lanes.length} lanes`)
-console.log(`✦ longest route: ${highlight?.length ?? 0} systems, highlighted`)
+console.log(`✦ longest route: ${longestRoute()?.length ?? 0} systems, highlighted`)
 console.log(`✦ ${svgPath}`)
 
 // --- rasterise.
@@ -68,10 +57,10 @@ try {
   const browser = await chromium.launch()
 
   // 1.5× rather than 2×: a README is 1012px wide at most on GitHub, so 2400px
-  // is already past retina, and the file is 500 KB instead of 780 KB. A star
-  // field is mostly noise, which is exactly what PNG compresses worst.
+  // is already past retina, and the file is a third lighter. A star field is
+  // mostly noise, which is exactly what PNG compresses worst.
   const page = await browser.newPage({
-    viewport: { width: WIDTH, height: HEIGHT },
+    viewport: HERO_SIZE,
     deviceScaleFactor: 1.5,
   })
 

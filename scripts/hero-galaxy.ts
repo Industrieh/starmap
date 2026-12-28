@@ -8,12 +8,20 @@
  * of them.
  */
 
-// By relative path rather than by name: there is no `tsconfig.json` at the repo
-// root, so Bun has no `paths` to resolve here. It also means no build to run.
-import { createGalaxy, createRng, findRoute, type GalaxyInput } from '../packages/starmap/src/index'
+// The names lead to the sources of the packages, with no build to run: through the
+// `paths` of `tsconfig.json` for Bun, through the aliases of `apps/docs` for Vite.
+import {
+  createGalaxy,
+  createRng,
+  findRoute,
+  type GalaxyInput,
+  type LaneInput,
+  type Rng,
+  type SystemInput,
+} from '@industrieh/starmap'
+import { renderGalaxy } from '@industrieh/starmap-render'
 
 const SEED = 'starmap-hero-001'
-const SYSTEM_COUNT = 44
 
 /** How far apart two systems have to be. Below this, one of them is dropped. */
 const MIN_DISTANCE = 90
@@ -85,6 +93,8 @@ const PLANET_TYPES = [
   { w: 2, id: 'lava' },
 ] as const
 
+const ROMAN = ['I', 'II', 'III']
+
 /**
  * Systems scattered in an ellipse, thinning out towards the edge.
  *
@@ -92,23 +102,21 @@ const PLANET_TYPES = [
  * of a uniform draw in polar coordinates — without it half the galaxy piles up
  * in the middle and the map reads as a blob.
  */
-function scatter(rng: ReturnType<typeof createRng>): GalaxyInput['systems'] {
-  const placed: { x: number; y: number }[] = []
-  const systems: GalaxyInput['systems'] = []
+function scatter(rng: Rng): SystemInput[] {
+  const systems: SystemInput[] = []
 
-  for (let i = 0; i < NAMES.length && systems.length < SYSTEM_COUNT; i += 1) {
+  for (const name of NAMES) {
     const angle = rng.rand(0, Math.PI * 2)
     const radius = rng.next() ** 0.62
 
     const x = Math.round(Math.cos(angle) * radius * 780)
     const y = Math.round(Math.sin(angle) * radius * 430)
 
-    if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < MIN_DISTANCE)) continue
-    placed.push({ x, y })
+    if (systems.some((s) => Math.hypot(s.x - x, s.y - y) < MIN_DISTANCE)) continue
 
-    const planetCount = rng.randInt(0, 3)
-    const planets = Array.from({ length: planetCount }, (_unused, p) => ({
-      name: `${NAMES[i]} ${'IVX'[p] ?? p}`,
+    const planetCount = rng.randInt(0, ROMAN.length)
+    const planets = ROMAN.slice(0, planetCount).map((rank, p) => ({
+      name: `${name} ${rank}`,
       type: rng.weighted(PLANET_TYPES).id,
       orbit: 70 + p * rng.randInt(45, 80),
       radius: rng.randInt(4, 11),
@@ -116,8 +124,8 @@ function scatter(rng: ReturnType<typeof createRng>): GalaxyInput['systems'] {
     }))
 
     systems.push({
-      id: NAMES[i].toLowerCase(),
-      name: NAMES[i],
+      id: name.toLowerCase(),
+      name,
       x,
       y,
       star: { class: rng.weighted(STAR_CLASSES).id, radius: rng.randInt(11, 26) },
@@ -129,25 +137,21 @@ function scatter(rng: ReturnType<typeof createRng>): GalaxyInput['systems'] {
 }
 
 /** One lane per near-enough pair, each pair considered once. */
-function connect(systems: GalaxyInput['systems']): GalaxyInput['lanes'] {
-  const lanes: GalaxyInput['lanes'] = []
-
-  for (let i = 0; i < systems.length; i += 1) {
-    for (let j = i + 1; j < systems.length; j += 1) {
-      const a = systems[i]
-      const b = systems[j]
-      if (Math.hypot(a.x - b.x, a.y - b.y) < LANE_DISTANCE) {
-        lanes.push({ from: a.id, to: b.id })
-      }
-    }
-  }
-
-  return lanes
+function connect(systems: readonly SystemInput[]): LaneInput[] {
+  return systems.flatMap((a, i) =>
+    systems
+      .slice(i + 1)
+      .filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < LANE_DISTANCE)
+      .map((b) => ({ from: a.id, to: b.id })),
+  )
 }
 
-const systems = scatter(createRng(SEED))
+function describe(): GalaxyInput {
+  const systems = scatter(createRng(SEED))
+  return { seed: SEED, systems, lanes: connect(systems) }
+}
 
-export const heroGalaxy = createGalaxy({ seed: SEED, systems, lanes: connect(systems) })
+export const heroGalaxy = createGalaxy(describe())
 
 /**
  * The longest route the network holds, as the ids of its systems.
@@ -171,3 +175,19 @@ export function longestRoute(): string[] | undefined {
 
   return best?.ids
 }
+
+/** The size of the picture of the README. */
+export const HERO_SIZE = { width: 1600, height: 900 } as const
+
+/**
+ * The picture of the README, as SVG. `hero-image.ts` writes it to `assets/`, and
+ * `tests/site.test.tsx` checks that the file there is still what this returns.
+ */
+export const heroImage = (): string =>
+  renderGalaxy(heroGalaxy, {
+    ...HERO_SIZE,
+    idPrefix: 'hero',
+    highlight: longestRoute(),
+    margin: 0.06,
+    backdrop: 700,
+  })
