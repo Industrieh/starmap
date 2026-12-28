@@ -1,6 +1,6 @@
-# The check suite: format, lint, types, tests, build — plus the two runtime
-# checks no type checker can make: the examples actually run, and the packages
-# npm users install actually load on every Node version they promise.
+# The check suite: format, lint, types, tests, build — plus what they cannot see:
+# the examples actually run, and the packages npm users install actually load on
+# every Node version they promise, with types their TypeScript can read.
 #
 # It runs on every push to `main`, on every pull request, and — through
 # `workflow_call` — as the gate the release workflow has to pass before anything
@@ -166,3 +166,17 @@ jobs:
           cp scripts/smoke.mjs "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
           node smoke.mjs
+
+      # The declarations of the same tarballs, read by the oldest TypeScript that
+      # the README promises, then by ours. Once is enough: Node has no part in it.
+      - name: Types
+        if: ${{ matrix.node == 24 }}
+        run: |
+          cp scripts/smoke-types.mts "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm install --no-audit --no-fund typescript@5.0
+          for tsc in node_modules/.bin/tsc "$GITHUB_WORKSPACE/node_modules/.bin/tsc"; do
+            "$tsc" --version
+            "$tsc" --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes \
+              --module nodenext --target es2022 --lib es2022 smoke-types.mts
+          done

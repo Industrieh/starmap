@@ -30,6 +30,19 @@ test('the packages are tried on the oldest Node they promise', () => {
     expect(all(`packages/${name}/package.json`, /"node": ">=(\d+)"/g)).toEqual([oldest])
 })
 
+test('the types are read by the oldest TypeScript they promise', () => {
+  const [oldest] = all('.github/workflows/ci.yml', /typescript@(\d+)\.0$/gm)
+  expect(oldest).toBeDefined()
+  for (const path of [
+    'README.md',
+    'packages/starmap/README.md',
+    'packages/starmap-render/README.md',
+    'apps/docs/src/content/starmap/installation.tsx',
+    'apps/docs/src/content/starmap-render/installation.tsx',
+  ])
+    expect(all(path, /TypeScript[ |]+(?:optional, )?(\d+) or later/g)).toEqual([oldest])
+})
+
 test('the READMEs install the beta for as long as there is one', () => {
   // `changeset pre exit` changes the mode, and the next bump deletes the file.
   const pre = '.changeset/pre.json'
