@@ -1,6 +1,6 @@
 /* Tailwind v4: one import brings the reset, the utilities and the default
-   theme. There is no config file — the three blocks below are the whole of what
-   this application adds, and everything else lives in the markup.
+   theme. There is no config file — the blocks below are the whole of what this
+   application adds, and everything else lives in the markup.
 
    1. `@theme` — the design tokens. Each one also becomes a utility, so
       `--color-panel` gives `bg-panel`, `text-panel`, `border-panel`, and
@@ -40,6 +40,12 @@
   /* The one width that matters here: below it there is no room for a column
      beside the map, and the inspector goes back under it. */
   --breakpoint-wide: 56rem;
+}
+
+/* Dark is the default, and the browser has to know: it draws the arrows of the
+   number field, and the page before the first render. */
+:root {
+  color-scheme: dark;
 }
 
 /* Set on the app container, so it reskins the drawings' surroundings — the
