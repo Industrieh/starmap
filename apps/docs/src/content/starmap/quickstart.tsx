@@ -278,9 +278,11 @@ at.get('sol-p1-st0')    // { x: -89, y: 129.9 } — the station, carried by its 
       <CodeBlock
         lang="ts"
         code={`let t = 0
+let last = performance.now()
 
-function frame(dt: number) {
-  t += dt
+function frame(now: number) {
+  t += (now - last) / 1000            // the time that went by, on a 60 or a 144 Hz screen
+  last = now
   const at = systemPositions(system, t)
 
   for (const planet of system.planets) {
@@ -288,8 +290,10 @@ function frame(dt: number) {
     drawPlanet(x, y, planet.radius)   // your renderer, your rules
   }
 
-  requestAnimationFrame(() => frame(1 / 60))
-}`}
+  requestAnimationFrame(frame)
+}
+
+requestAnimationFrame(frame)`}
       />
 
       <Callout tone="note" title="Nothing to cache">
@@ -321,10 +325,10 @@ function frame(dt: number) {
 
       <P>
         The error carries <C>issues</C>, an array of <C>{`{ path, message }`}</C> — every problem,
-        located precisely. That is the point: fixing five mistakes should take one run, not five. It
-        covers a description of the wrong shape too — a planet that is not an object, a system with
-        no star — reported with its path like any other mistake, never as a <C>TypeError</C> from
-        somewhere inside the library.
+        located precisely, and listed once. That is the point: fixing five mistakes should take one
+        run, not five. It covers a description of the wrong shape too — a planet that is not an
+        object, a system with no star — reported with its path like any other mistake, never as a{' '}
+        <C>TypeError</C> from somewhere inside the library.
       </P>
 
       <P>

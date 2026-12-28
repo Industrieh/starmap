@@ -122,8 +122,9 @@ export default function Content(): JSX.Element {
           issue, and nothing else checked, because its shape belongs to another contract;
         </LI>
         <LI>
-          runtime types and shapes: <C>x</C> really is a finite number, <C>name</C> a non-empty
-          string, <C>planets</C> an array of objects;
+          runtime types and shapes, for every field the types promise: <C>x</C> really is a finite
+          number, <C>name</C> a non-empty string, <C>habitable</C> a boolean, <C>planets</C> an
+          array of objects;
         </LI>
         <LI>ids unique across the whole galaxy, hyperlanes and local routes included;</LI>
         <LI>
@@ -165,6 +166,12 @@ if (parts.length > 1) throw new Error('Stranded systems')   // your rule, your c
       <P>
         <C>GalaxyValidationError.issues</C> holds <em>all</em> the problems found, each with the
         path of the offending value. Fixing five mistakes should take one run, not five.
+      </P>
+
+      <P>
+        Each of them once, too. A system with no id is reported for that, and not for every planet
+        inside it; a lane with no ends points at two unknown systems, and is not also a loop. An
+        issue that disappears by itself only buries the one to fix.
       </P>
 
       <CodeBlock

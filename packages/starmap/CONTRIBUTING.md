@@ -121,13 +121,16 @@ are part of the documentation, not decoration.
 
 ### Add a field to an object
 
-1. `src/core/input.ts` — add it, optional if the library can derive it.
+1. `src/core/input.ts` — add it, optional if the library can derive it. An
+   optional field is written `name?: Type | undefined`.
 2. `src/core/types.ts` — add it. Optional **only** if the library genuinely
    cannot know it. Never optional just because the input was.
-3. `src/core/create.ts` — copy it through in the matching `normalizeX`. Compute
-   it only if it follows from what the user gave.
+3. `src/core/create.ts` — copy it through in the matching `normalizeX`, with
+   `?? undefined` if it is optional: `null` means left out. Compute it only if it
+   follows from what the user gave.
 4. `src/core/validate.ts` — check its runtime type, and its range if it has one.
-   Use `optionalNumber()` for a field that may be absent.
+   Use `optionalNumber()` or `optionalLabel()` for a field that may be absent.
+   No field goes unchecked: `assertValidGalaxy()` vouches for the whole type.
 5. `tests/fixture.ts` — use it in one place, leave it out in another.
 6. `tests/creation.test.ts` — one test that it is carried through or derived.
 7. `tests/validation.test.ts` — one test that a bad value is rejected.
@@ -193,15 +196,15 @@ Comments in the body explain **why**, not what. This is the kind that earns its
 place:
 
 ```ts
-// Unknown endpoint: validation reports it, so don't fail here.
-length = a && b ? round(Math.hypot(b.x - a.x, b.y - a.y)) : 0
+// Skipped, not weighed: a draw of exactly 0 would land on it.
+if (entry.w === 0) continue
 ```
 
 The prose style across the package is short sentences, code example first,
 explanation after. One idea per sentence. If a paragraph describes what a code
 example would show, cut the paragraph.
 
-Four documents, four jobs:
+Five documents, five jobs:
 
 | file                   | holds                                   |
 | ---------------------- | --------------------------------------- |

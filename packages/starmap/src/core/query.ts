@@ -97,9 +97,13 @@ export function lanesOf(source: Galaxy | HyperlaneNetwork, systemId: string): Hy
 export function neighboursOf(source: Galaxy | HyperlaneNetwork, systemId: string): StarSystem[] {
   const network = isGalaxy(source) ? indexNetwork(source) : source
   return (network.lanes.get(systemId) ?? [])
-    .map((l) => network.systems.get(l.from === systemId ? l.to : l.from))
+    .map((lane) => network.systems.get(otherEnd(lane, systemId)))
     .filter((s) => s !== undefined)
 }
+
+/** Where a lane leads, seen from one of its ends. */
+const otherEnd = (lane: Hyperlane, systemId: string): string =>
+  lane.from === systemId ? lane.to : lane.from
 
 /**
  * Split the network into connected components. Each array holds the ids of a
@@ -124,28 +128,31 @@ export function connectedComponents(source: Galaxy | HyperlaneNetwork): string[]
   const seen = new Set<string>()
   const components: string[][] = []
   for (const start of network.systems.keys()) {
-    if (seen.has(start)) continue
-    const group: string[] = []
-    const stack = [start]
-    seen.add(start)
-    while (stack.length) {
-      const id = stack.pop() as string
-      group.push(id)
-      for (const lane of network.lanes.get(id) ?? []) {
-        const next = lane.from === id ? lane.to : lane.from
-        // A lane to a system that does not exist leads nowhere.
-        if (seen.has(next) || !network.systems.has(next)) continue
-        seen.add(next)
-        stack.push(next)
-      }
-    }
-    components.push(group)
+    if (!seen.has(start)) components.push(componentOf(network, start, seen))
   }
   // `sort` is stable, so components of equal size keep the galaxy's order. It
   // sorts an array built just above, in place; `toSorted()` would copy it for
   // nothing, and Node 18 — which `engines` promises — does not have it.
   // oxlint-disable-next-line unicorn/no-array-sort
   return components.sort((a, b) => b.length - a.length)
+}
+
+/** Every system that can be reached from `start`, itself included. Marks them as `seen`. */
+function componentOf(network: HyperlaneNetwork, start: string, seen: Set<string>): string[] {
+  const group: string[] = []
+  const stack = [start]
+  seen.add(start)
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    group.push(id)
+    for (const lane of network.lanes.get(id) ?? []) {
+      const next = otherEnd(lane, id)
+      // A lane to a system that does not exist leads nowhere.
+      if (seen.has(next) || !network.systems.has(next)) continue
+      seen.add(next)
+      stack.push(next)
+    }
+  }
+  return group
 }
 
 /** Every station in a system, across all its planets. */
@@ -234,47 +241,58 @@ export function findRoute(
   if (!network.systems.has(fromId) || !network.systems.has(toId)) return null
   if (fromId === toId) return { systemIds: [fromId], distance: 0, jumps: 0 }
 
-  // Each system's rank in the galaxy, the tie-breaker of the queue.
-  const rank = new Map<string, number>()
-  for (const id of network.systems.keys()) rank.set(id, rank.size)
-
-  const dist = new Map<string, number>([[fromId, 0]])
-  const prev = new Map<string, string>()
-  const done = new Set<string>()
-  const queue: QueueItem[] = []
-  push(queue, [0, rank.get(fromId) as number, fromId])
-
-  while (queue.length) {
-    const [best, , current] = pop(queue)
-    // A system can be queued several times, once per improvement: only its
-    // first, shortest, entry counts.
-    if (done.has(current)) continue
-    if (current === toId) break
-    done.add(current)
-
-    for (const lane of network.lanes.get(current) ?? []) {
-      const next = lane.from === current ? lane.to : lane.from
-      const nextRank = rank.get(next)
-      if (nextRank === undefined || done.has(next)) continue
-      const d = best + lane.length
-      if (d < (dist.get(next) ?? Infinity)) {
-        dist.set(next, d)
-        prev.set(next, current)
-        push(queue, [d, nextRank, next])
-      }
-    }
-  }
-
-  const distance = dist.get(toId)
+  const { distances, previous } = explore(network, fromId, toId)
+  const distance = distances.get(toId)
   if (distance === undefined) return null
 
   const systemIds = [toId]
-  for (let id = toId; prev.has(id);) {
-    id = prev.get(id) as string
-    systemIds.push(id)
-  }
+  for (let id = previous.get(toId); id !== undefined; id = previous.get(id)) systemIds.push(id)
   systemIds.reverse()
   return { systemIds, distance, jumps: systemIds.length - 1 }
+}
+
+/**
+ * Dijkstra from one system, until another is reached: how far each system met on
+ * the way is, and the one it was reached from.
+ */
+function explore(
+  network: HyperlaneNetwork,
+  fromId: string,
+  toId: string,
+): { distances: ReadonlyMap<string, number>; previous: ReadonlyMap<string, string> } {
+  // Each system's rank in the galaxy, the tie-breaker of the queue.
+  const ranks = new Map<string, number>()
+  for (const id of network.systems.keys()) ranks.set(id, ranks.size)
+
+  const distances = new Map<string, number>([[fromId, 0]])
+  const previous = new Map<string, string>()
+  const done = new Set<string>()
+  const queue: QueueItem[] = [[0, 0, fromId]]
+
+  for (let item = pop(queue); item !== undefined; item = pop(queue)) {
+    const [best, , current] = item
+    if (current === toId) break
+    // A system can be queued several times, once per improvement: only its
+    // first, shortest, entry counts.
+    if (done.has(current)) continue
+    done.add(current)
+
+    for (const lane of network.lanes.get(current) ?? []) {
+      const next = otherEnd(lane, current)
+      const rank = ranks.get(next)
+      // No rank: the lane leads to a system that does not exist. Done: nothing is
+      // closer. Checked, not assumed — a negative length, which only validation
+      // keeps out, would otherwise send the way back round in circles.
+      if (rank === undefined || done.has(next)) continue
+      const distance = best + lane.length
+      if (distance < (distances.get(next) ?? Infinity)) {
+        distances.set(next, distance)
+        previous.set(next, current)
+        push(queue, [distance, rank, next])
+      }
+    }
+  }
+  return { distances, previous }
 }
 
 // ------------------------------------------------------- the priority queue
@@ -285,36 +303,41 @@ type QueueItem = [distance: number, rank: number, id: string]
 const before = (a: QueueItem, b: QueueItem): boolean =>
   a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
 
+/** Adds an item to a binary heap: it climbs from the last place to its own. */
 function push(heap: QueueItem[], item: QueueItem): void {
-  heap.push(item)
-  let i = heap.length - 1
+  let i = heap.length
   while (i > 0) {
-    const parent = (i - 1) >> 1
-    if (!before(heap[i], heap[parent])) break
-    swap(heap, i, parent)
-    i = parent
+    const above = (i - 1) >> 1
+    const parent = heap[above] as QueueItem
+    if (!before(item, parent)) break
+    heap[i] = parent
+    i = above
   }
+  heap[i] = item
 }
 
-function pop(heap: QueueItem[]): QueueItem {
+/** Takes the first item out: the last one replaces it, and sinks to its place. */
+function pop(heap: QueueItem[]): QueueItem | undefined {
   const top = heap[0]
-  const last = heap.pop() as QueueItem
-  if (heap.length === 0) return top
-  heap[0] = last
-  for (let i = 0; ;) {
+  const last = heap.pop()
+  if (last === undefined || heap.length === 0) return top
+
+  let i = 0
+  for (;;) {
     const left = i * 2 + 1
     const right = left + 1
-    let smallest = i
-    if (left < heap.length && before(heap[left], heap[smallest])) smallest = left
-    if (right < heap.length && before(heap[right], heap[smallest])) smallest = right
-    if (smallest === i) return top
-    swap(heap, i, smallest)
-    i = smallest
+    const child = precedes(heap, right, left) ? right : left
+    const below = heap[child]
+    if (below === undefined || !before(below, last)) break
+    heap[i] = below
+    i = child
   }
+  heap[i] = last
+  return top
 }
 
-function swap(heap: QueueItem[], a: number, b: number): void {
-  const item = heap[a]
-  heap[a] = heap[b]
-  heap[b] = item
+/** Whether there is an item at `a`, and it comes before the one at `b`. */
+function precedes(heap: readonly QueueItem[], a: number, b: number): boolean {
+  const [first, second] = [heap[a], heap[b]]
+  return first !== undefined && second !== undefined && before(first, second)
 }

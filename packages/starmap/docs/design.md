@@ -95,10 +95,16 @@ invention but the literal reading of absence — "sits still at its starting
 position". Without it, every static universe would repeat `angle: 0, period: 0`
 on every object.
 
+Absence has one meaning, on every optional field: a missing key, an `undefined`,
+or a `null`. JSON has no `undefined`, so a content file written by a tool says
+`null` for "nothing here", and a library that took it for a value on one field
+and for an absence on the next would only be guessing.
+
 ### Why `outerLimit` has no margin
 
 A system's edge is the furthest its contents reach: `max(star radius, planet
-orbit + radius, gate orbits, field reach)`. Nothing added.
+orbit + radius, planet orbit + station orbit, gate orbits, field reach, rock
+reach)`. Nothing added.
 
 An earlier version added 40 units of empty space. That was right for a renderer
 and wrong for a library — a margin is an aesthetic decision. Pass `outerLimit`
@@ -126,8 +132,11 @@ message points at the second occurrence.
 
 Structural and referential integrity — without which the galaxy is unusable:
 
-- runtime types of fields (`x` really is a finite number, `name` a non-empty
-  string), because TypeScript's guarantees do not survive `JSON.parse`;
+- runtime types, for **every** field the types promise (`x` really is a finite
+  number, `name` a non-empty string, `status` a string, `habitable` a boolean),
+  because TypeScript's guarantees do not survive `JSON.parse` — and because
+  `assertValidGalaxy()` tells the compiler that the value is a `Galaxy`, which
+  has to be true;
 - the format: a galaxy built for another `FORMAT_VERSION` is reported as such,
   and nothing else is checked;
 - ids unique across the **whole** universe, local routes and hyperlanes
@@ -163,10 +172,16 @@ it and throws a `GalaxyValidationError` carrying the whole list in
 `error.issues`.
 
 The consequence is that validation must survive **any** input — `null`, an array
-where an object belongs, a field missing halfway down. Hence the defensive
-helpers (`each()`, `isId()`, `isObject()`), which tolerate nonsense so they can
-report it instead of crashing on it — and a deterministic fuzz test that
-corrupts a valid galaxy thousands of times to hold the promise.
+where an object belongs, a field missing halfway down, an object that `String()`
+itself refuses to print. Hence the defensive helpers (`each()`, `isId()`,
+`isObject()`, `show()`), which tolerate nonsense so they can report it instead of
+crashing on it — and a deterministic fuzz test that corrupts a valid galaxy
+thousands of times to hold the promise.
+
+All the errors, but each of them **once**. A lane with no ends points at two
+unknown systems; it is not also a loop, nor a duplicate of the next lane with no
+ends. A check that builds on another stays quiet when that one has spoken,
+because an issue that disappears by itself only buries the one to fix.
 
 Normalization follows the same rule from the other side: it never guesses at a
 shape. An entry that is not an object, or a collection that is not an array, is

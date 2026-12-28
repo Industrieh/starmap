@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 
 import { Callout } from '../../site/callout'
 import { CodeBlock } from '../../site/code'
-import { A, C, H2, LI, Lead, P, Quote, UL } from '../../site/prose'
+import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 
@@ -72,7 +72,7 @@ at.get('sol-ast1')      // { x: -120, y: 60 }        — a cluster: its centre`}
         place to look, whatever you are drawing.
       </P>
 
-      <H2 id="nesting">Stations follow their planet</H2>
+      <H3 id="nesting">Stations follow their planet</H3>
       <P>
         A station&apos;s <C>orbit</C> is measured from its planet, and <C>systemPositions()</C>{' '}
         composes the two rotations for you. Watch what happens as time advances:

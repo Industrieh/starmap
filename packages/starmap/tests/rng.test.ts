@@ -55,6 +55,17 @@ describe('ranges', () => {
     expect(seen).toEqual(new Set([1, 2, 3]))
   })
 
+  test('randInt only ever gives an integer between its bounds, whole or not', () => {
+    const rng = createRng('bounds')
+    const seen = (min: number, max: number) =>
+      new Set(Array.from({ length: 2_000 }, () => rng.randInt(min, max)))
+    expect(seen(0.5, 2.5)).toEqual(new Set([1, 2]))
+    expect(seen(-2, 0)).toEqual(new Set([-2, -1, 0]))
+    expect(seen(4, 4)).toEqual(new Set([4]))
+    // So far from zero that adding the draw rounds up: 2 ** 53 is the last safe step.
+    expect(seen(2 ** 53 - 4, 2 ** 53 - 2)).toEqual(new Set([-4, -3, -2].map((n) => 2 ** 53 + n)))
+  })
+
   test('chance(0) never fires, chance(1) always does', () => {
     const rng = createRng('coin')
     for (let i = 0; i < 1_000; i++) {
@@ -74,9 +85,40 @@ describe('ranges', () => {
       ).toBe('yes')
     }
   })
+
+  test('not even by a draw of exactly 0, the one that lands before every entry', () => {
+    // One state in 2 ** 32 gives it, and this seed hashes to that state.
+    expect(createRng('zero-cyichm8').next()).toBe(0)
+    const table = [
+      { w: 0, id: 'never' },
+      { w: 1, id: 'yes' },
+    ]
+    expect(createRng('zero-cyichm8').weighted(table).id).toBe('yes')
+  })
 })
 
 describe('misuse is loud', () => {
+  test('a seed that is not a string throws, instead of giving every number one universe', () => {
+    // @ts-expect-error — testing the runtime guard, not the types.
+    expect(() => createRng(42)).toThrow(TypeError)
+    // @ts-expect-error — same.
+    expect(() => createRng(undefined)).toThrow(/a seed is a string, got undefined/)
+    // @ts-expect-error — same.
+    expect(() => hashSeed(7)).toThrow(/a seed is a string, got number/)
+  })
+
+  test('randInt throws when no integer lies between its bounds', () => {
+    const rng = createRng('x')
+    for (const [min, max] of [
+      [5, 1],
+      [1.2, 1.8],
+      [Number.NaN, 3],
+      [0, Number.POSITIVE_INFINITY],
+    ] as const) {
+      expect(() => rng.randInt(min, max), `${min}, ${max}`).toThrow(RangeError)
+    }
+  })
+
   test('picking from an empty array throws', () => {
     expect(() => createRng('x').pick([])).toThrow(RangeError)
   })
@@ -94,6 +136,7 @@ describe('misuse is loud', () => {
     const rng = createRng('untouched')
     expect(() => rng.pick([])).toThrow()
     expect(() => rng.weighted([])).toThrow()
+    expect(() => rng.randInt(5, 1)).toThrow()
     expect(rng.next()).toBe(createRng('untouched').next())
   })
 })
