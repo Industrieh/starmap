@@ -9,7 +9,7 @@
  * Build that index **once** per galaxy: it walks the whole universe.
  */
 
-import type { GalaxyIndex, IndexEntry } from '@industrieh/starmap'
+import type { GalaxyIndex, IndexEntry, Planet, StarSystem } from '@industrieh/starmap'
 import type { JSX } from 'react'
 
 /** The way there, already resolved to names — see `findRoute()`. */
@@ -24,7 +24,7 @@ export interface DetailsProps {
   index: GalaxyIndex
   id: string | null
   /** How to reach the selection from where the ship is, when it is a system. */
-  route?: RouteSummary
+  route?: RouteSummary | undefined
 }
 
 /**
@@ -132,7 +132,8 @@ function Route({ route }: { route: RouteSummary }): JSX.Element {
             ))}
           </ol>
           <p className="text-xs text-muted">
-            {route.jumps} jumps · {Math.round(route.distance)} units
+            {route.jumps} {route.jumps === 1 ? 'jump' : 'jumps'} · {Math.round(route.distance)}{' '}
+            units
           </p>
         </>
       )}
@@ -157,39 +158,25 @@ function title(entry: IndexEntry): string {
   return 'name' in entry.obj ? entry.obj.name : entry.kind
 }
 
-/** One list of label/value pairs per kind of object. */
-function rowsOf(entry: IndexEntry): [string, string][] {
+/** One label and its value. */
+type Row = [label: string, value: string]
+
+/** One list of rows per kind of object. */
+function rowsOf(entry: IndexEntry): Row[] {
   switch (entry.kind) {
-    case 'system': {
-      const s = entry.obj
-      return [
-        ['faction', s.faction?.name ?? 'unclaimed'],
-        ['security', s.security === undefined ? 'unknown' : securityLabel(s.security)],
-        ['planets', String(s.planets.length)],
-        ['gates', String(s.gates.length)],
-        ['edge', `${s.outerLimit} units`],
-      ]
-    }
+    case 'system':
+      return systemRows(entry.obj)
     case 'star':
       return [
         ['class', entry.obj.class ?? 'unclassified'],
         ['radius', String(entry.obj.radius)],
       ]
-    case 'planet': {
-      const p = entry.obj
-      return [
-        ['type', p.type ?? 'unsurveyed'],
-        ['orbit', `${p.orbit} units, ${p.period}s per turn`],
-        ['radius', String(p.radius)],
-        ['moons', p.moons === undefined ? 'unknown' : String(p.moons)],
-        ['habitable', p.habitable ? 'yes' : 'no'],
-        ['stations', String(p.stations.length)],
-      ]
-    }
+    case 'planet':
+      return planetRows(entry.obj)
     case 'station':
       return [
         ['type', entry.obj.type ?? 'unspecified'],
-        ['docks', entry.obj.docks === undefined ? 'unknown' : String(entry.obj.docks)],
+        ['docks', String(entry.obj.docks ?? 'unknown')],
         ['orbits', entry.obj.planetId],
       ]
     case 'gate':
@@ -207,6 +194,28 @@ function rowsOf(entry: IndexEntry): [string, string][] {
       ]
     }
   }
+}
+
+function systemRows(system: StarSystem): Row[] {
+  const { faction, security, planets, gates, outerLimit } = system
+  return [
+    ['faction', faction?.name ?? 'unclaimed'],
+    ['security', security === undefined ? 'unknown' : securityLabel(security)],
+    ['planets', String(planets.length)],
+    ['gates', String(gates.length)],
+    ['edge', `${outerLimit} units`],
+  ]
+}
+
+function planetRows(planet: Planet): Row[] {
+  return [
+    ['type', planet.type ?? 'unsurveyed'],
+    ['orbit', `${planet.orbit} units, ${planet.period}s per turn`],
+    ['radius', String(planet.radius)],
+    ['moons', String(planet.moons ?? 'unknown')],
+    ['habitable', planet.habitable ? 'yes' : 'no'],
+    ['stations', String(planet.stations.length)],
+  ]
 }
 
 /**

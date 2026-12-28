@@ -33,6 +33,7 @@ import {
 import { useMemo, type JSX } from 'react'
 
 import { useSimulationTime } from '../hooks/clock'
+import { destinationOf } from '../travel'
 import { SvgStage, type Hit } from './SvgStage'
 
 export interface SystemViewProps {
@@ -85,11 +86,9 @@ export function SystemView({
   const planets = html(renderSystemContent(system, { t, theme: resolved, layers: ['planets'] }))
 
   const travel = (hit: Hit): void => {
-    if (hit.kind !== 'gate') return
     const gate = system.gates.find((g) => g.id === hit.id)
-    // Only an unambiguous gate travels. One that leads to two systems needs the
-    // player to say which, and this app does not ask.
-    if (gate?.links.length === 1) onTravel(gate.links[0])
+    const target = gate && destinationOf(gate)
+    if (target !== undefined) onTravel(target)
   }
 
   // No `role="img"`: that would hide the objects inside from assistive
