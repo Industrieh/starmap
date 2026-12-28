@@ -10,7 +10,7 @@ import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import { outlineElement } from '../../site/svg-outline'
 import type { TocEntry } from '../registry'
-import { GALAXY, SOL } from './fixture'
+import { GALAXY, RIGEL, SOL } from './fixture'
 
 const T = 4
 
@@ -22,7 +22,7 @@ const GATE_LABELLED = renderSystem(SOL, {
   systems: indexSystems(GALAXY),
 })
 const MAP = renderGalaxy(GALAXY, { idPrefix: 'dr-map' })
-const EMPTY_SYSTEM = renderSystem(GALAXY.systems[2], { idPrefix: 'dr-empty' })
+const EMPTY_SYSTEM = renderSystem(RIGEL, { idPrefix: 'dr-empty' })
 
 /** What a planet's group holds, in emitted order — folded from the real output. */
 const PLANET_PARTS: readonly [test: (tag: string) => boolean, note: string][] = [

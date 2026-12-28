@@ -33,6 +33,12 @@
     "isolatedDeclarations": true,
 
     "strict": true,
+    // What `tsc --init` turns on for every new project, so for whoever installs
+    // the packages. Without them here, a type or an example can be fine in this
+    // repo and refused there: `highlight: route?.systemIds`, for one, needs an
+    // option declared `highlight?: … | undefined`.
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,

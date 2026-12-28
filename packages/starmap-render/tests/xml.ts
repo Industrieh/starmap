@@ -17,7 +17,7 @@ export function xmlProblems(source: string): string[] {
   let cursor = 0
 
   for (const match of source.matchAll(TAG)) {
-    const [tag, closing, name, , selfClosing] = match
+    const [tag, closing, name = '', , selfClosing] = match
     checkText(source.slice(cursor, match.index), problems)
     cursor = match.index + tag.length
 

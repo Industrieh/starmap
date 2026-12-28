@@ -4,8 +4,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client"],
-    // As in the base config of Industrieh UI. It also has `noUncheckedIndexedAccess`: this site reads
-    // the sources of the libraries, which do not pass it yet.
+    // As in the base config of Industrieh UI.
     "noImplicitReturns": true,
     "noImplicitOverride": true,
     "erasableSyntaxOnly": true,

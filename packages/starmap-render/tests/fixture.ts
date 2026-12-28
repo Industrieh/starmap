@@ -75,6 +75,6 @@ export const galaxy: Galaxy = createGalaxy({
   ],
 })
 
-export const sol: StarSystem = galaxy.systems[0]
-export const vega: StarSystem = galaxy.systems[1]
-export const kepler: StarSystem = galaxy.systems[2]
+export const sol: StarSystem = galaxy.systems[0]!
+export const vega: StarSystem = galaxy.systems[1]!
+export const kepler: StarSystem = galaxy.systems[2]!

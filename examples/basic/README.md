@@ -20,6 +20,6 @@ commented steps:
 2. **build** it with `createGalaxy()`, catching a `GalaxyValidationError` to
    read every problem at once;
 3. **check** what the library does not — that the network holds together;
-4. **query**: the index, a route, the stations of a system;
+4. **query**: the index, a route, the system an object belongs to, its stations;
 5. **animate**: positions at three moments, and a station following its planet;
 6. **keep game state alongside**, without mutating the galaxy.

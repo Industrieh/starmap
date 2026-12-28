@@ -1,11 +1,11 @@
 /**
  * Runnable example: describe a universe, then draw it.
  *
- * Four steps, four files in `out/`. Everything the renderer needs is a
+ * Five steps, four files in `out/`. Everything the renderer needs is a
  * `Galaxy` from the core and a moment `t`; everything it produces is a string.
  *
- *     bun run example:svg     # from the root of the monorepo
- *     bun run start              # from this folder
+ *     bun run example:svg   # from the root of the monorepo
+ *     bun run start         # from this folder
  */
 
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -95,7 +95,9 @@ const universe: GalaxyInput = {
 }
 
 const galaxy = createGalaxy(universe)
-const [sol] = galaxy.systems
+const systems = indexSystems(galaxy)
+const sol = systems.get('sol')
+if (!sol) throw new Error('no system is called "sol" any more')
 
 // --- 2. Draw a system ------------------------------------------------------
 // `t` is simulation time in seconds. Nothing keeps a clock: pass the moment you
@@ -106,7 +108,7 @@ const options = {
   height: 800,
   title: `The ${sol.name} system`,
   // With the index, a gate label says where it leads: "Sol Gate → Vega".
-  systems: indexSystems(galaxy),
+  systems,
 }
 
 const system = renderSystem(sol, { ...options, t: 0 })

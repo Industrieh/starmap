@@ -164,8 +164,8 @@ describe('backdropStars', () => {
   })
 
   test('scale multiplies the dots, not their positions', () => {
-    const [plain] = backdropStars(1, 100, 'sol')
-    const [scaled] = backdropStars(1, 100, 'sol', 4)
+    const plain = backdropStars(1, 100, 'sol')[0]!
+    const scaled = backdropStars(1, 100, 'sol', 4)[0]!
     expect(scaled.x).toBe(plain.x)
     expect(scaled.r).toBeCloseTo(plain.r * 4)
   })

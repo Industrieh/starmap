@@ -55,18 +55,6 @@
   },
   "overrides": [
     // A test that finds nothing where something is expected fails by itself.
-    { "files": ["**/tests/**"], "rules": { "typescript/no-non-null-assertion": "off" } },
-    {
-      // The rest is the config of Industrieh UI, word for word. These rules came after the
-      // libraries and the examples: to hold them there, change the published code first.
-      "files": ["packages/**", "examples/**"],
-      "rules": {
-        "eslint/complexity": "off",
-        "eslint/max-depth": "off",
-        "eslint/no-nested-ternary": "off",
-        "eslint/no-param-reassign": "off",
-        "unicorn/no-array-for-each": "off"
-      }
-    }
+    { "files": ["**/tests/**"], "rules": { "typescript/no-non-null-assertion": "off" } }
   ]
 }

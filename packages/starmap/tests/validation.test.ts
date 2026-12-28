@@ -383,7 +383,7 @@ describe('plausibility is accepted: not the library’s call', () => {
         },
       ],
     })
-    expect(galaxy.systems[0].planets[1].orbit).toBe(40)
+    expect(galaxy.systems[0]!.planets[1]!.orbit).toBe(40)
   })
 
   test('a split network builds fine: detecting it is up to you', () => {

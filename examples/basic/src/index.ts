@@ -13,6 +13,7 @@ import {
   GalaxyValidationError,
   indexGalaxy,
   stationsOf,
+  systemOf,
   systemPositions,
   type GalaxyInput,
 } from '@industrieh/starmap'
@@ -97,11 +98,11 @@ ${meta.stationCount} stations, radius ${meta.galaxyRadius}`)
 // Validation guarantees integrity, not that the world is plausible. A system
 // nobody can fly to is a game bug: it is up to the application to decide.
 
-const parts = connectedComponents(galaxy)
-if (parts.length > 1) {
-  throw new Error(`Split network: ${parts.length} groups, stranded → ${parts.slice(1).flat()}`)
+const [network = [], ...stranded] = connectedComponents(galaxy)
+if (stranded.length > 0) {
+  throw new Error(`Split network, stranded systems: ${stranded.flat().join(', ')}`)
 }
-console.log(`✦ One single network: ${parts[0].length} systems reachable`)
+console.log(`✦ One single network: ${network.length} systems reachable`)
 
 // --- 4. Query ---------------------------------------------------------------
 
@@ -117,8 +118,11 @@ if (route) {
   console.log(`  ${route.systemIds.join(' → ')}`)
 }
 
+// Ownership, read upwards: the system an object belongs to, from its id alone.
+const sol = systemOf(index, 'earth')
+if (!sol) throw new Error('nothing is called "earth" any more')
 console.log(
-  `✦ Stations of Sol: ${stationsOf(galaxy.systems[0])
+  `✦ Stations of ${sol.name}: ${stationsOf(sol)
     .map((s) => s.name)
     .join(', ')}`,
 )
@@ -128,7 +132,7 @@ console.log(
 // loops in 24 s, so at t = 6 it has turned a quarter of the way round.
 
 for (const t of [0, 6, 12]) {
-  const pos = systemPositions(galaxy.systems[0], t)
+  const pos = systemPositions(sol, t)
   const earth = pos.get('earth')
   const station = pos.get('earth-st0')
   if (!earth || !station) continue

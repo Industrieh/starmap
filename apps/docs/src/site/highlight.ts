@@ -39,8 +39,8 @@ export function highlight(code: string, language: Language): Word[][] {
     return code.split('\n').map((text) => [{ text }])
   }
   if (language === 'bash') return code.split('\n').map(command)
-  // The types of `html` name an older shape of the same options.
-  const options = language === 'xml' ? (html as ParseOptions) : typescript
+  // The types of `html` name an older shape of the same options, hence the detour.
+  const options = language === 'xml' ? (html as unknown as ParseOptions) : typescript
   return generate(parse(code, options)).map((line) =>
     line.children.map((token) => ({
       text: token.children.map((child) => child.value).join(''),

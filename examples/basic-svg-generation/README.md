@@ -3,8 +3,8 @@
 Runnable example: describe a universe, draw it as SVG files.
 
 ```bash
-bun run example:svg       # from the root of the monorepo
-bun run start                # from this folder
+bun run example:svg   # from the root of the monorepo
+bun run start         # from this folder
 open out/system.svg
 ```
 

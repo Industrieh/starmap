@@ -25,13 +25,15 @@ import {
   systemPositions,
   type Galaxy,
   type LaneInput,
+  type Route,
+  type StarSystem,
   type SystemInput,
   type Vec2,
 } from '../src/index'
 import { universe } from './fixture'
 
 const galaxy = createGalaxy(universe)
-const [sol, , kepler] = galaxy.systems
+const [sol, , kepler] = galaxy.systems as [StarSystem, StarSystem, StarSystem]
 
 /** Strict position lookup: a missing id is a failure, not an `undefined`. */
 function at(positions: Map<string, Vec2>, id: string): Vec2 {
@@ -192,23 +194,10 @@ describe('routes on generated networks', () => {
     const rng = createRng('routes')
     for (let run = 0; run < 25; run++) {
       const g = randomGalaxy(rng, rng.randInt(2, 30))
-      const best = allPairs(g)
       const network = indexNetwork(g)
-      for (const a of g.systems) {
-        for (const b of g.systems) {
-          const route = findRoute(network, a.id, b.id)
-          const expected = best.get(`${a.id}>${b.id}`) ?? Infinity
-          if (expected === Infinity) {
-            expect(route).toBeNull()
-            continue
-          }
-          expect(route?.distance).toBeCloseTo(expected, 9)
-          // And the route is a real path whose lanes add up to that distance.
-          const ids = route?.systemIds ?? []
-          let walked = 0
-          for (let i = 1; i < ids.length; i++) walked += laneLength(g, ids[i - 1], ids[i])
-          expect(walked).toBeCloseTo(expected, 9)
-        }
+      for (const [pair, shortest] of allPairs(g)) {
+        const [from, to] = pair.split('>') as [string, string]
+        expectRoute(g, findRoute(network, from, to), shortest)
       }
     }
   })
@@ -290,11 +279,20 @@ function allPairs(g: Galaxy): Map<string, number> {
     for (const a of ids) {
       for (const b of ids) {
         const through = (d.get(`${a}>${k}`) ?? Infinity) + (d.get(`${k}>${b}`) ?? Infinity)
-        if (through < (d.get(`${a}>${b}`) ?? Infinity)) d.set(`${a}>${b}`, through)
+        d.set(`${a}>${b}`, Math.min(d.get(`${a}>${b}`) ?? Infinity, through))
       }
     }
   }
   return d
+}
+
+/** `route` is as short as can be, and a real path whose lanes add up to that — or missing, if nothing links the two. */
+function expectRoute(g: Galaxy, route: Route | null, shortest: number): void {
+  if (shortest === Infinity) return expect(route).toBeNull()
+  expect(route?.distance).toBeCloseTo(shortest, 9)
+  const ids = route?.systemIds ?? []
+  const walked = ids.slice(1).reduce((sum, id, i) => sum + laneLength(g, ids[i]!, id), 0)
+  expect(walked).toBeCloseTo(shortest, 9)
 }
 
 function laneLength(g: Galaxy, a: string, b: string): number {
@@ -347,10 +345,10 @@ describe('geometry', () => {
 
   test('the center of a field depends on its shape', () => {
     // A full ring: the middle of the arc sits at 180 degrees.
-    const belt = fieldCenter(sol.asteroidFields[0])
+    const belt = fieldCenter(sol.asteroidFields[0]!)
     expect(belt.x).toBeCloseTo(-210)
     expect(belt.y).toBeCloseTo(0)
 
-    expect(fieldCenter(galaxy.systems[1].asteroidFields[0])).toEqual({ x: -180, y: -120 })
+    expect(fieldCenter(galaxy.systems[1]!.asteroidFields[0]!)).toEqual({ x: -180, y: -120 })
   })
 })

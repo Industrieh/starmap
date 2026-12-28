@@ -189,7 +189,7 @@ describe('the backdrop', () => {
     const [cx, cy] = [view.x + view.w / 2, view.y + view.h / 2]
     const quadrants = [0, 0, 0, 0]
     for (const [x, y] of starsOf(renderGalaxy(offset)))
-      quadrants[(x < cx ? 0 : 1) + (y < cy ? 0 : 2)]++
+      quadrants[(x < cx ? 0 : 1) + (y < cy ? 0 : 2)]!++
     for (const count of quadrants) expect(count).toBeGreaterThan(70)
   })
 
@@ -208,7 +208,7 @@ describe('the backdrop', () => {
 
 describe('hit-testing and layers', () => {
   test('a lane says what it is, like every system does', () => {
-    expect(svg).toContain(`data-kind="lane" data-id="${galaxy.lanes[0].id}"`)
+    expect(svg).toContain(`data-kind="lane" data-id="${galaxy.lanes[0]!.id}"`)
   })
 
   test('ids holding the key separator never light the wrong lane', () => {

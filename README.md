@@ -516,7 +516,7 @@ anything goes to npm. To set them up again:
 - **Pages**: the source is "GitHub Actions".
 - **Advanced Security**: Secret scanning and Push protection are on.
 
-### The four conventions worth knowing
+### The five conventions worth knowing
 
 **Packages resolve to their sources.** `tsconfig.base.json` points every package
 at its `src/`, not its `dist/`, so typechecking one does not require building
@@ -533,6 +533,12 @@ rather than inferred — and it makes tsdown pick `oxc` for declarations, which
 generates them in memory instead of writing intermediate `.d.ts` files next to
 your sources.
 
+**The types are held to what a new project asks for.** `tsc --init` turns
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on, so
+`tsconfig.base.json` does too, tests and examples included. An optional field of a
+public type is written `name?: Type | undefined`: with `?` alone, our own
+`highlight: route?.systemIds` would not compile there.
+
 **Tooling at the root, dependencies in the packages.** TypeScript, oxlint, oxfmt
 and `@types/node` are root devDependencies — one version for the whole repo.
 What a package needs to build or test itself lives in its own `package.json`.
@@ -542,8 +548,7 @@ that an application shares one copy of the core.
 **Every package stands alone.** Its own `package.json`, `tsconfig.json`, build
 and test config, README and CONTRIBUTING. Only formatting, linting and tooling
 versions are shared. The lint rules are the ones of
-[Industrieh UI](https://github.com/Industrieh/ui); five of them are off for
-`packages/` and `examples/`, written before them.
+[Industrieh UI](https://github.com/Industrieh/ui), and hold everywhere.
 
 ### Looking at the documentation site
 

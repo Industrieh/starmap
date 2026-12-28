@@ -123,5 +123,11 @@ export const GALAXY: Galaxy = createGalaxy({
   ],
 })
 
+const [sol, , rigel] = GALAXY.systems
+if (!sol || !rigel) throw new Error('fixture.ts: a system the pages draw has gone')
+
 /** The system carrying one of everything. */
-export const SOL: StarSystem = GALAXY.systems[0]
+export const SOL: StarSystem = sol
+
+/** A star, and nothing around it. */
+export const RIGEL: StarSystem = rigel
