@@ -39,7 +39,7 @@
  * ```
  */
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -93,20 +93,26 @@ function distTag(version: string): string {
   return identifier === undefined || identifier === '' ? 'latest' : identifier
 }
 
-/** Whether this exact version is already on the registry. */
-function isPublished(name: string, version: string): boolean {
-  try {
-    // `--prefer-online`: npm keeps an answer for 5 minutes, and `waitUntilOnline`
-    // would read the same "not there" until then.
-    const out = execFileSync('npm', ['view', `${name}@${version}`, 'version', '--prefer-online'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-    return out.trim() !== ''
-  } catch {
-    // `npm view` exits non-zero when the package or the version is unknown.
-    return false
-  }
+/**
+ * Whether this exact version is on the registry.
+ *
+ * `npm view` fails when it is not, and fails too when the registry does not
+ * answer. `problem` is set in the second case: read as "not there", a cut in the
+ * network would send again a version that is already online.
+ */
+function lookUp(name: string, version: string): { online: boolean; problem?: string } {
+  // `--prefer-online`: npm keeps an answer for 5 minutes, and `waitUntilOnline`
+  // would read the same "not there" until then.
+  const { status, stdout } = spawnSync(
+    'npm',
+    ['view', `${name}@${version}`, 'version', '--json', '--prefer-online'],
+    { encoding: 'utf8' },
+  )
+  if (status === 0) return { online: stdout.trim() !== '' }
+
+  const code = /"code": "(\w+)"/.exec(stdout)?.[1]
+  if (code === 'E404') return { online: false }
+  return { online: false, problem: `npm view failed: ${code ?? 'no answer'}` }
 }
 
 /**
@@ -119,7 +125,7 @@ const ONLINE_TIMEOUT = 10 * 60_000
 /** Waits until npm serves a version it has accepted. `false` if it never does. */
 async function waitUntilOnline(name: string, version: string): Promise<boolean> {
   const start = Date.now()
-  while (!isPublished(name, version)) {
+  while (!lookUp(name, version).online) {
     if (Date.now() - start > ONLINE_TIMEOUT) return false
     // oxlint-disable-next-line no-await-in-loop -- one look every 5 seconds
     await sleep(5_000)
@@ -278,7 +284,12 @@ for (const { dir, manifest } of packages) {
     continue
   }
 
-  if (isPublished(name, version)) {
+  const found = lookUp(name, version)
+  if (found.problem !== undefined) {
+    problems.push(`${name}@${version} may be on npm already, or not — ${found.problem}`)
+    continue
+  }
+  if (found.online) {
     console.log(`⊘ ${name}@${version} — already on npm, skipped`)
     continue
   }
