@@ -29,8 +29,10 @@ const LIGHT: ThemeInput = {
 
 const T = 4
 
+const DEFAULT_SVG = renderSystem(SOL, { t: T, idPrefix: 'th-default' })
 const DARK_SVG = renderSystem(SOL, { t: T, idPrefix: 'th-dark' })
 const LIGHT_SVG = renderSystem(SOL, { t: T, idPrefix: 'th-light', theme: LIGHT })
+const FIXED_SVG = renderSystem(SOL, { t: T, idPrefix: 'th-fixed', theme: LIGHT })
 const ONE_COLOUR = renderSystem(SOL, {
   t: T,
   idPrefix: 'th-one',
@@ -106,7 +108,7 @@ export default function Content(): JSX.Element {
 
       <RenderCompare
         left={{
-          svg: DARK_SVG,
+          svg: DEFAULT_SVG,
           alt: 'The Sol system in the default dark theme.',
           label: <>The default theme, untouched.</>,
         }}
@@ -411,7 +413,7 @@ renderSystem(system, { theme: LIGHT })`}
           ),
         }}
         right={{
-          svg: LIGHT_SVG,
+          svg: FIXED_SVG,
           alt: 'The same system in the full light theme, its grey backdrop stars clearly visible.',
           label: (
             <>

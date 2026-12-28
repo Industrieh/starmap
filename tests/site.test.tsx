@@ -74,11 +74,28 @@ test('a link of the site leads to a page and a section that exist', () => {
   expect(broken).toEqual([])
 })
 
-test('every line of "On this page" leads to a title of the page', () => {
+test('every line of "On this page" leads to a title of the page, of the same level', () => {
   for (const [key, { toc }] of Object.entries(CONTENT)) {
     const [library, slug] = key.split('/') as [string, string]
-    const ids = idsOf(pages.get(routes.page(library, slug))!)
-    expect(toc.filter(({ id }) => !ids.has(id)).map(({ id }) => `${key}: ${id}`)).toEqual([])
+    const html = pages.get(routes.page(library, slug))!
+    // An entry of the API is a section, and its title an `h3`.
+    const levels = new Map(
+      [...html.matchAll(/<(h[23]|section)\b[^>]*?\sid="([^"]+)"/g)].map(([, tag, id]) => [
+        id!,
+        tag === 'h2' ? 2 : 3,
+      ]),
+    )
+    expect(toc.map(({ id }) => `${key}#${id}, level ${levels.get(id)}`)).toEqual(
+      toc.map(({ id, depth }) => `${key}#${id}, level ${depth}`),
+    )
+  }
+})
+
+test('an id is only used once on a page', () => {
+  for (const [address, html] of pages) {
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!)
+    const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
+    expect({ address, twice }).toEqual({ address, twice: [] })
   }
 })
 

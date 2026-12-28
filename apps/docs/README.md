@@ -88,7 +88,8 @@ the day someone rewords a heading.
   of a page. Inside a page, `<A href="#build">` leads to one of its own sections.
 - **The tests follow every link.** [`tests/site.test.tsx`](../../tests/site.test.tsx)
   renders all the pages. A link to a page, or to a section, that does not exist
-  fails `bun run test` and says which.
+  fails `bun run test` and says which. So does a line of "On this page" that is not
+  at the level of its title.
 
 GitHub Pages serves the site under the name of the repository.
 [`pages.yml`](../../.github/workflows/pages.yml) says so to the build with
@@ -133,12 +134,12 @@ one step further and draws again in the browser at every choice.
 
 Three things to respect when adding one:
 
-- **Give every preview its own `idPrefix`.** A drawing declares gradients in
-  `<defs>`, and SVG ids are global to the page. A system's default prefix comes
-  from its id, so two _different_ systems never collide — but these pages draw
-  the same Sol over and over, re-themed, and the same system twice on a page is
-  the one case where two previews would share gradient ids. The Framing page
-  documents it.
+- **Give every preview its own `idPrefix`**, and show each drawing once. A drawing
+  declares gradients in `<defs>`, and SVG ids are global to the page. A system's
+  default prefix comes from its id, so two _different_ systems never collide — but
+  these pages draw the same Sol over and over, re-themed, and the same system twice
+  on a page is the one case where two previews would share gradient ids. The
+  Framing page documents it, and a test finds an id used twice.
 - **Show the fixture, not a retyped literal.** The Quickstart prints
   `FIXTURE_SOURCE`, which is the source of the universe the drawings are made
   from. It is written twice — as text, and as the code that builds `GALAXY` — so

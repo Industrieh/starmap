@@ -38,9 +38,9 @@ export function Home(): JSX.Element {
       <Sample />
       <section className="flex flex-col gap-6">
         <Heading title="Every orbit, at any moment">
-          Give the renderer a time, and it places every planet, moon and station where its period
-          says it should be. There is no clock inside: your loop owns time, so it can pause, go back
-          or run faster than real life.
+          Give the renderer a time, and it places every planet and station where its period says it
+          should be. There is no clock inside: your loop owns time, so it can pause, go back or run
+          faster than real life.
         </Heading>
         <Orbits />
       </section>
