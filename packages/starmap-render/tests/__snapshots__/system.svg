@@ -274,7 +274,7 @@
 <g data-kind="field" data-id="sol-ast1"><circle cx="-220" cy="80" r="36.52" fill="#6b5a2a" fill-opacity="0.05" stroke="#6b5a2a" stroke-width="0.87" stroke-dasharray="4.35 6.52"/>
 <circle cx="-220" cy="80" r="3" fill="#a89468" opacity="0.85"/></g></g>
 <g data-layer="routes"><line data-kind="route" data-id="earth&gt;sol-gate0" x1="38.82" y1="144.89" x2="212.13" y2="212.13" stroke="#5f7fa8" stroke-width="1.2" stroke-dasharray="6.52 8.7" opacity="0.55"/></g>
-<g data-kind="star" data-id="sol-star"><circle r="108" fill="url(#starmap-sol-glow)"/>
+<g data-layer="star" data-kind="star" data-id="sol-star"><circle r="108" fill="url(#starmap-sol-glow)"/>
 <circle r="18" fill="url(#starmap-sol-core)"/></g>
 <g data-layer="planets" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.38"><g data-kind="planet" data-id="sol-p0" transform="translate(0 90)"><circle r="5" fill="#a08d7d"/>
 <circle r="5" fill="url(#starmap-sol-shade)"/>

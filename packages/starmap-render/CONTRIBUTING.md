@@ -33,7 +33,7 @@ bun run check
 [Bun](https://bun.com) is the only thing you need installed. `bun install`
 resolves the whole workspace.
 
-This package depends on the core through `workspace:*`, and its tests alias
+This package depends on the core through `workspace:^`, and its tests alias
 `@industrieh/starmap` to the core's **sources** — so you never have to build the
 core before working here.
 
@@ -113,9 +113,11 @@ what it is for.
    is there), not on the exact markup.
 4. `docs/drawing.md` — update the description if the construction changed.
 
-Sizes go through the `Scale` of the file — `u`, `k`, `font` — never in absolute
-units. A drawing has to hold up in a system 300 units across and in one 30 000
-units across.
+Sizes go through `pen.scale` — `u`, `k`, `font` — never in absolute units, and
+tags through `pen.svg`, never through an `el` imported from `svg.ts`: that one
+writes two decimals whatever the size of the view. A drawing has to hold up in a
+system 30 000 units across, in one 300 units across, and in one 3 units across.
+`expectSameShape()` in `tests/shape.ts` compares two of them.
 
 ### Add a colour
 
@@ -130,6 +132,8 @@ A new keyed table also needs merging in `resolveTheme()` and a required
 ### Add a render option
 
 1. The options interface in `system.ts` or `galaxy.ts`, with a `@default` tag.
+   Write it `name?: Type | undefined`: under `exactOptionalPropertyTypes`, `?`
+   alone refuses `highlight: route?.systemIds`.
 2. The destructuring at the top of `renderXContent()`, with the default value.
 3. `tests/…` — one test that it does something, one that the default is
    unchanged.
@@ -167,8 +171,9 @@ bun -e '
 ```
 
 Worth a look every time: a large system and a small one, a system with no
-planets, a drawing at 64 pixels, and a non-square `width`/`height` — that last
-one is what catches a background that does not cover the letterboxed bands.
+planets, a galaxy with a single system, a drawing at 64 pixels, and a non-square
+`width`/`height` — that last one is what catches a background that does not cover
+the letterboxed bands.
 
 ## Writing tests
 

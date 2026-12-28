@@ -41,9 +41,10 @@ composition — there is no `z-index` in SVG, only document order.
 | —            | `lanes`      | hyperlanes                                  |
 | —            | `systems`    | system dots, rings and names                |
 
-Each group carries `data-layer`, which is what an application styles or hides.
-A layer with nothing in it is not emitted at all: a system with no gates
-produces no gate group, rather than an empty one.
+Each group carries `data-layer`, which is what an application styles or hides —
+every layer but the first two, which are not groups. A layer with nothing in it is
+not emitted at all: a system with no gates produces no gate group, rather than an
+empty one.
 
 The names in the table are also what the `layers` option takes — `SYSTEM_LAYERS`
 and `GALAXY_LAYERS` list them bottom to top. A drawing limited to some layers
@@ -82,8 +83,10 @@ The ids are prefixed because a page shares one id namespace. Two drawings with
 the same prefix would both resolve `url(#…-core)` to the first one's gradient,
 so the second system would wear the first one's star colour. The default prefix
 is therefore built from the system's id — `starmap-sol` — and `idPrefix`
-overrides it. Either way, characters an XML id cannot hold (a space, a bracket)
-become `_`: an id that `url(#…)` cannot reference fails silently.
+overrides it. Either way, anything but ASCII letters, digits, `-` and `_` becomes
+`_`: an id that `url(#…)` cannot reference fails silently. And since that turns
+every id of four Cyrillic letters into `____`, a prefix that had to change also
+gets a short hash of what it was.
 
 ## A star
 
@@ -129,13 +132,12 @@ Which planets get one is a theme decision: `theme.ringed` lists the types —
 `gas` and `ice-giant` by default — and a planet of one of them gets a ring when
 it has three moons or more, `moons` standing in for size.
 
+Moons themselves are never drawn; the count is only used as a hint that the
+planet is a big one.
+
 It is drawn **before** the disc, so the disc hides its near half. That overlap is
 the entire trick that reads as perspective — nothing else about the drawing is
 three-dimensional.
-
-A planet gets one when its type is `gas` or `ice-giant` **and** it has three
-moons or more. Moons themselves are never drawn; the count is only used as a
-hint that the planet is a big one.
 
 ## A station
 
@@ -206,13 +208,16 @@ The decorative backdrop is sown around the centre of the view, over a square
 that covers its longer side: a galaxy keeps the positions it was given, so its
 view is rarely centred on the origin.
 
+A galaxy with a single system has no size to frame. It is drawn in the middle of
+a view 200 units across, like an empty one.
+
 Nothing on this map moves, so there is no `t`.
 
 ## Two scales
 
-A system can be 300 world units across or 30 000. Anything sized in absolute
-units would fill the view in one and vanish in the other, so decorations are
-fractions of the view instead:
+A system can be 30 000 world units across, or 300, or 3 when it is described in
+astronomical units. Anything sized in absolute units would fill the view in one
+and vanish in the other, so decorations are fractions of the view instead:
 
 | name   | value          | used for                        |
 | ------ | -------------- | ------------------------------- |
@@ -227,6 +232,12 @@ overlay drawn on top can match the drawing under it.
 What keeps its real size is everything that belongs to the world: star radius,
 planet radius, orbits, belt widths, rock positions. That is the line — if the
 model says how big it is, it is drawn that big.
+
+The precision follows the view too. Numbers are written with two decimals from
+100 units across up, and with one more each time the view gets ten times smaller:
+a step is never more than a ten-thousandth of the drawing. With two decimals
+everywhere, a stroke in a system 4 units across would be `0` wide.
+`svgPrimitives(view)` gives an overlay the same precision.
 
 ## Where the coordinates come from
 

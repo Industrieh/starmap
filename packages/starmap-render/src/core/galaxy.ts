@@ -26,7 +26,7 @@ import {
   type ViewBox,
 } from './geometry'
 import { svgDocument, type DocumentOptions } from './root'
-import { background, dash, el, group, idPrefixOf, num, text } from './svg'
+import { background, idPrefixOf, svgPrimitives, type SvgPrimitives } from './svg'
 import { pickColor, resolveTheme, type Theme, type ThemeInput } from './theme'
 
 /** The layers of a galaxy drawing. */
@@ -47,30 +47,30 @@ export interface RenderGalaxyOptions extends DocumentOptions {
    * Colours. Anything left out comes from `DEFAULT_THEME`. A theme returned by
    * `resolveTheme()` is used as is, with no merge.
    */
-  theme?: ThemeInput
+  theme?: ThemeInput | undefined
   /**
    * Empty space around the systems, as a fraction of the galaxy's largest
    * dimension.
    * @default 0.12
    */
-  margin?: number
+  margin?: number | undefined
   /**
    * Draw the name of each system.
    * @default true
    */
-  labels?: boolean
+  labels?: boolean | undefined
   /**
    * How many decorative background stars. `0` draws none.
    * @default 400
    */
-  backdrop?: number
+  backdrop?: number | undefined
   /**
    * Prefix of the ids this drawing generates, for its one gradient. Give each
-   * drawing on a page its own if their themes differ. Characters an XML id
-   * cannot hold are replaced by `_`.
+   * drawing on a page its own if their themes differ. It is made safe for an XML
+   * id the same way as the one of `renderSystem()`.
    * @default 'starmap'
    */
-  idPrefix?: string
+  idPrefix?: string | undefined
   /**
    * A path to bring forward, as an ordered list of system ids — exactly what
    * `findRoute()` returns in `systemIds`.
@@ -79,12 +79,12 @@ export interface RenderGalaxyOptions extends DocumentOptions {
    * consecutive entries. Order matters: `['a', 'b']` lights the lane between
    * them, `['a', 'z']` lights nothing if they are not neighbours.
    */
-  highlight?: readonly string[]
+  highlight?: readonly string[] | undefined
   /**
    * Draw only these layers — always in their usual order, whatever order you
    * list them in. All of {@link GALAXY_LAYERS} by default.
    */
-  layers?: readonly GalaxyLayer[]
+  layers?: readonly GalaxyLayer[] | undefined
 }
 
 /**
@@ -106,18 +106,22 @@ export function renderGalaxy(galaxy: Galaxy, options: RenderGalaxyOptions = {}):
 export function renderGalaxyContent(galaxy: Galaxy, options: RenderGalaxyOptions = {}): string {
   const { labels = true, backdrop = 400, margin = GALAXY_MARGIN, highlight } = options
 
-  const prefix = idPrefixOf(options.idPrefix ?? 'starmap')
   const theme = resolveTheme(options.theme)
   const view = galaxyViewBox(galaxy, margin)
-  const scale = galaxyScale(view)
-  const lit = new Set(highlight ?? [])
+  const pen: Pen = {
+    theme,
+    scale: galaxyScale(view),
+    svg: svgPrimitives(view),
+    labels,
+    prefix: idPrefixOf(options.idPrefix ?? 'starmap'),
+  }
 
   const draw: Record<GalaxyLayer, () => string> = {
-    defs: () => defs(prefix, theme),
+    defs: () => drawDefs(pen),
     background: () => background(view, theme.background),
-    backdrop: () => drawBackdrop(galaxy, view, theme, backdrop, scale),
-    lanes: () => drawLanes(galaxy, theme, scale, pathPairs(highlight)),
-    systems: () => drawSystems(galaxy, theme, scale, labels, prefix, lit),
+    backdrop: () => drawBackdrop(galaxy, view, backdrop, pen),
+    lanes: () => drawLanes(galaxy, pathPairs(highlight ?? []), pen),
+    systems: () => drawSystems(galaxy, new Set(highlight), pen),
   }
   const wanted = new Set(options.layers ?? GALAXY_LAYERS)
 
@@ -129,11 +133,27 @@ export function renderGalaxyContent(galaxy: Galaxy, options: RenderGalaxyOptions
 
 // ---------------------------------------------------------------- internals
 
+/** What every layer of one drawing is drawn with. */
+interface Pen {
+  theme: Theme
+  /** Sizes, as fractions of the view. */
+  scale: GalaxyScale
+  /** The string primitives, writing as many decimals as this view needs. */
+  svg: SvgPrimitives
+  /** Whether names are drawn. */
+  labels: boolean
+  /** Start of the id of the gradient. */
+  prefix: string
+}
+
 /** Consecutive pairs of a path, as the keys used to match lanes. */
-function pathPairs(path: readonly string[] | undefined): Set<string> {
+function pathPairs(path: readonly string[]): Set<string> {
   const pairs = new Set<string>()
-  if (!path) return pairs
-  for (let i = 1; i < path.length; i++) pairs.add(laneKey(path[i - 1], path[i]))
+  let previous: string | undefined
+  for (const id of path) {
+    if (previous !== undefined) pairs.add(laneKey(previous, id))
+    previous = id
+  }
   return pairs
 }
 
@@ -146,7 +166,7 @@ function laneKey(a: string, b: string): string {
 }
 
 /** One gradient: the halo shared by every system dot. */
-function defs(prefix: string, theme: Theme): string {
+function drawDefs({ theme, prefix, svg: { el } }: Pen): string {
   return el(
     'defs',
     {},
@@ -162,13 +182,8 @@ function defs(prefix: string, theme: Theme): string {
   )
 }
 
-function drawBackdrop(
-  galaxy: Galaxy,
-  view: ViewBox,
-  theme: Theme,
-  count: number,
-  scale: GalaxyScale,
-): string {
+function drawBackdrop(galaxy: Galaxy, view: ViewBox, count: number, pen: Pen): string {
+  const { theme, scale, svg } = pen
   // A galaxy keeps the positions it was given, so its view is rarely centred on
   // the origin: the sky is sown around the centre of the view, over a square
   // that covers its longer side. Seeded with the galaxy's own seed when it has
@@ -177,20 +192,15 @@ function drawBackdrop(
   const cy = view.y + view.h / 2
   const half = Math.max(view.w, view.h) * 0.55
   const stars = backdropStars(count, half, galaxy.meta?.seed ?? 'starmap', scale.dot / 2)
-  return group(
+  return svg.group(
     { 'data-layer': 'backdrop', fill: theme.backdropStar },
-    stars.map((s) => el('circle', { cx: cx + s.x, cy: cy + s.y, r: s.r, opacity: s.o })),
+    stars.map((s) => svg.el('circle', { cx: cx + s.x, cy: cy + s.y, r: s.r, opacity: s.o })),
   )
 }
 
-function drawLanes(
-  galaxy: Galaxy,
-  theme: Theme,
-  scale: GalaxyScale,
-  lit: ReadonlySet<string>,
-): string {
+function drawLanes(galaxy: Galaxy, lit: ReadonlySet<string>, { theme, scale, svg }: Pen): string {
   const byId = new Map(galaxy.systems.map((s) => [s.id, s]))
-  return group(
+  return svg.group(
     { 'data-layer': 'lanes' },
     galaxy.lanes.map((lane) => {
       const a = byId.get(lane.from)
@@ -199,7 +209,7 @@ function drawLanes(
       // this function also runs on galaxies parsed from disk.
       if (!a || !b) return ''
       const on = lit.has(laneKey(lane.from, lane.to))
-      return el('line', {
+      return svg.el('line', {
         'data-kind': 'lane',
         'data-id': lane.id,
         x1: a.x,
@@ -208,36 +218,25 @@ function drawLanes(
         y2: b.y,
         stroke: on ? theme.highlight : theme.lane,
         'stroke-width': scale.k * (on ? 5 : 2.4),
-        'stroke-dasharray': on ? undefined : dash(scale.k * 14, scale.k * 14),
+        'stroke-dasharray': on ? undefined : svg.dash(scale.k * 14, scale.k * 14),
         opacity: on ? 0.95 : 0.55,
       })
     }),
   )
 }
 
-function drawSystems(
-  galaxy: Galaxy,
-  theme: Theme,
-  scale: GalaxyScale,
-  labels: boolean,
-  prefix: string,
-  lit: ReadonlySet<string>,
-): string {
-  return group(
+function drawSystems(galaxy: Galaxy, lit: ReadonlySet<string>, pen: Pen): string {
+  const { theme, scale, svg } = pen
+  return svg.group(
     { 'data-layer': 'systems', 'font-family': theme.font, 'font-size': scale.font },
-    galaxy.systems.map((system) => drawSystem(system, theme, scale, labels, prefix, lit)),
+    galaxy.systems.map((system) => drawSystem(system, lit.has(system.id), pen)),
   )
 }
 
-function drawSystem(
-  system: StarSystem,
-  theme: Theme,
-  scale: GalaxyScale,
-  labels: boolean,
-  prefix: string,
-  lit: ReadonlySet<string>,
-): string {
-  const on = lit.has(system.id)
+/** @param on whether it is on the highlighted path */
+function drawSystem(system: StarSystem, on: boolean, pen: Pen): string {
+  const { theme, scale, labels, prefix, svg } = pen
+  const { num, el, text, dash } = svg
   const parts = [
     el('circle', { r: scale.glow, fill: `url(#${prefix}-sysglow)`, opacity: on ? 0.9 : 0.5 }),
     // The faction ring is always drawn — in the faction's colour, or the

@@ -35,6 +35,7 @@ packages/starmap-render/
   tests/
     fixture.ts        one universe with one of everything drawable
     xml.ts            a thirty-line well-formedness check
+    shape.ts          whether two drawings are one picture in different units
     svg.test.ts       the primitives
     theme.test.ts     merging and fallbacks
     geometry.test.ts  framing, arcs, determinism
@@ -46,15 +47,15 @@ packages/starmap-render/
 ```
 
 ```
-index.ts ──► system.ts ──┬──► root.ts ──► geometry.ts ──► @industrieh/starmap
-         ──► galaxy.ts ──┤              └► svg.ts
+index.ts ──► system.ts ──┬──► root.ts ──► svg.ts ──► geometry.ts ──► @industrieh/starmap
+         ──► galaxy.ts ──┤
                          ├──► theme.ts
-                         ├──► geometry.ts
-                         └──► svg.ts
+                         ├──► svg.ts
+                         └──► geometry.ts
 ```
 
-No cycles. `theme.ts` imports nothing at all; `svg.ts` imports the core's
-`round()` and one type.
+No cycles. `theme.ts` imports nothing at all, and `geometry.ts` only the core:
+`svg.ts` asks it how many decimals a view needs.
 
 ## The pipeline
 
@@ -66,6 +67,7 @@ data + options
       ▼
 resolveTheme()      colours filled in from the default
 systemViewBox()     the frame — everything else is a fraction of it
+svgPrimitives()     el(), group(), text()… as precise as that frame needs
 systemPositions()   where every object is at t          (from the core)
       │
       ▼
@@ -90,24 +92,34 @@ get the body alone.
 
 ## `svg.ts` — the string primitives
 
-Seven functions, and the only place in the package where a `<` is written:
+The only place in the package where a `<` is written:
 
-| function                 | what it does                                       |
-| ------------------------ | -------------------------------------------------- |
-| `escapeXml(value)`       | `&`, `<`, `>`, `"`, `'` — `&` first                |
-| `num(value)`             | two decimals, no exponent, `0` for non-finite      |
-| `el(name, attrs, kids?)` | one element, self-closing when it has no children  |
-| `group(attrs, parts)`    | a `<g>`, one part per line, empty when it is empty |
-| `text(content, attrs)`   | a `<text>` whose content is escaped                |
-| `dash(...lengths)`       | a `stroke-dasharray`                               |
-| `background(view, fill)` | the rectangle behind everything                    |
+| function                 | what it does                                            |
+| ------------------------ | ------------------------------------------------------- |
+| `escapeXml(value)`       | `&`, `<`, `>`, `"`, `'` — `&` first                     |
+| `num(value)`             | two decimals, no trailing zeros, `0` for non-finite     |
+| `el(name, attrs, kids?)` | one element, self-closing when it has no children       |
+| `group(attrs, parts)`    | a `<g>`, one part per line, empty when it is empty      |
+| `text(content, attrs)`   | a `<text>` whose content is escaped                     |
+| `dash(...lengths)`       | a `stroke-dasharray`                                    |
+| `background(view, fill)` | the rectangle behind everything                         |
+| `svgPrimitives(view)`    | the ones that write numbers, at the precision of a view |
+| `idPrefixOf(raw)`        | internal: a prefix safe for an XML id, and still unique |
 
 Centralising them is what makes escaping and rounding unmissable: a drawing
 function cannot forget them, because it never builds a tag itself.
 
+**The drawings never call `el` and the others directly.** They take them from
+`svgPrimitives(view)`. Two decimals are a precision in world units, so they suit a
+drawing of a certain size: in a system measured in astronomical units, they would
+round every stroke width down to `0`. `decimalsFor()` in `geometry.ts` picks two
+from 100 units up, and more below — a step is a ten-thousandth of the view at
+most. `background()`, `viewBoxAttr()` and `arcPath()` know the size of what they
+write, and do the same on their own.
+
 Two details that look arbitrary and are not:
 
-- `el` drops attributes that are `undefined` or `false`, and keeps `0`. That is
+- `el` drops attributes that are `undefined`, `null` or `false`, and keeps `0`. That is
   what lets a call site write `stroke-dasharray: on ? undefined : dash(...)`
   instead of branching around the whole element.
 - `dash` exists because a dash pattern is the one length that would otherwise be
@@ -130,8 +142,9 @@ unions, so a table can never be exhaustive, and `pickColor()` always has
 something to return. Fields like `planet.type` are optional in the model too, so
 the `undefined` key is the common case, not the edge case.
 
-`stripUndefined()` is the one subtlety: without it, `{ background: undefined }`
-would spread over the default and punch a hole in the theme.
+`over()` is the one subtlety: it is a spread that skips `undefined`, for the theme
+and for each of its tables. A plain one would let `{ background: undefined }`
+punch a hole in the theme, and a shape with no `fill` comes out black.
 
 ## `geometry.ts` — framing and shapes
 
@@ -139,10 +152,14 @@ Everything the core deliberately does not carry, because it is about drawing
 rather than about the world:
 
 - `systemViewBox`, `galaxyViewBox` — the frame. Both guard against degenerate
-  input: a system whose `outerLimit` is `0`, a galaxy with one system or none,
-  systems in a straight line. A box with no area renders as nothing at all.
+  input: a system whose `outerLimit` is `0`, a margin that is not a number, a
+  galaxy with one system or none, systems in a straight line. A box with no area
+  renders as nothing at all. `galaxyViewBox` walks the systems in a loop:
+  `Math.min(...xs)` runs out of stack past 125 000 of them.
 - `arcPath` — belts. Past 359.5° it emits two half circles, because one SVG arc
-  cannot close a circle.
+  cannot close a circle. A negative sweep turns counter-clockwise.
+- `decimalsFor`, `decimalsIn`, `written` — internal: how precisely a number is
+  written, and `0` in place of `NaN`.
 - `backdropStars` — scenery, on its own seed. It reuses `mulberry32` and
   `hashSeed` from the core rather than carrying its own PRNG. It sows a square
   centred on the origin: the system drawing is centred there already, and the
@@ -175,9 +192,15 @@ record maps each layer name to its function, and `renderXContent()` walks
 `SYSTEM_LAYERS` / `GALAXY_LAYERS` in order, calling only the ones asked for —
 system positions are computed only if a layer needs them.
 
+What every layer is drawn with travels in one object, the `Pen`: the resolved
+theme, the scale, the primitives of this view, the id prefix, and whether names are
+drawn. A `draw*` function takes its data, then the pen.
+
 The gradient ids are prefixed with `idPrefixOf(options.idPrefix ?? …)`, which
-replaces anything an XML id cannot hold. The system's default prefix is built
-from its id, so drawings of different systems never share a gradient.
+replaces anything an XML id cannot hold, and adds a hash when it had to: replacing
+alone would give two ids in Cyrillic or in Chinese the same prefix. The system's
+default prefix is built from its id, so drawings of different systems never share
+a gradient.
 
 `systemScale()` returns the scale that matters most:
 
@@ -187,7 +210,7 @@ from its id, so drawings of different systems never share a gradient.
 | `k`    | `view.w / 800` | stroke widths                   |
 | `font` | `view.w / 65`  | labels                          |
 
-A system may be 300 world units across or 30 000. Anything sized absolutely
+A system may be 3 world units across, or 300, or 30 000. Anything sized absolutely
 would fill the view in one and vanish in the other. What keeps its real size is
 everything the model states: star radius, planet radius, orbits, belt width,
 rock positions.
@@ -216,7 +239,7 @@ is unreachable from outside.
 - **No clock, no unseeded randomness.** A drawing is a function of its
   arguments.
 - **Every string that comes from data is escaped.** Names are user data.
-- **Every number that reaches the output goes through `num()`.**
+- **Every number that reaches the output is rounded for the size of its view.**
 - **An empty layer is not emitted.**
 - **The world keeps its units; the drawing scales with the view.**
 
@@ -229,7 +252,8 @@ The first two are enforced by `tests/purity.test.ts`, and by
 | ------------------- | ------------------------------------------------------- |
 | `fixture.ts`        | one universe with one of everything drawable            |
 | `xml.ts`            | tag balance and unescaped text, without a parser        |
-| `svg.test.ts`       | escaping, rounding, attribute dropping, empty groups    |
+| `shape.ts`          | the same picture, in units a thousand times smaller     |
+| `svg.test.ts`       | escaping, precision, attribute dropping, empty groups   |
 | `theme.test.ts`     | merging, fallbacks, and that the default is not mutated |
 | `geometry.test.ts`  | framing, degenerate galaxies, arcs, scales, determinism |
 | `system.test.ts`    | layers, ids, positions at `t`, options, labels          |

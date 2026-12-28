@@ -88,7 +88,9 @@ export {
   escapeXml,
   group,
   num,
+  svgPrimitives,
   text,
   type Attrs,
   type AttrValue,
+  type SvgPrimitives,
 } from './core/svg'

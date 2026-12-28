@@ -138,7 +138,7 @@ await Bun.write('sol.svg', svg)
 container.innerHTML = svg
 
 // An <img>, with no parsing at all
-img.src = \`data:image/svg+xml;utf8,\${encodeURIComponent(svg)}\`
+img.src = \`data:image/svg+xml,\${encodeURIComponent(svg)}\`
 
 // A server response
 return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } })`}
@@ -199,15 +199,17 @@ return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } })`}
 // The framing does not change, so compute it once.
 const box = viewBoxAttr(systemViewBox(system))
 let t = 0
+let last = performance.now()
 
-function frame() {
-  t += 1 / 60
+function frame(now: number) {
+  t += (now - last) / 1000   // the time that went by, on a 60 or a 144 Hz screen
+  last = now
   // Only the layers — the application owns the <svg> element.
   container.innerHTML = \`<svg viewBox="\${box}">\${renderSystemContent(system, { t })}</svg>\`
   requestAnimationFrame(frame)
 }
 
-frame()`}
+requestAnimationFrame(frame)`}
       />
 
       <RenderCompare

@@ -1,4 +1,4 @@
-import { renderSystem } from '@industrieh/starmap-render'
+import { renderSystem, renderSystemContent } from '@industrieh/starmap-render'
 import type { JSX } from 'react'
 
 import { Callout } from '../../site/callout'
@@ -24,6 +24,11 @@ const TITLED = renderSystem(SOL, {
   idPrefix: 'fr-titled',
   title: `${SOL.name} — ${SOL.planets.length} planets`,
 })
+
+/** The first id that a system called `alpha centauri` declares, read in its drawing. */
+const ODD_ID = /id="([^"]+)"/.exec(
+  renderSystemContent({ ...SOL, id: 'alpha centauri' }, { layers: ['defs'] }),
+)?.[1]
 
 export const toc: readonly TocEntry[] = [
   { id: 'world-units', title: 'Nothing is ever a pixel', depth: 2 },
@@ -110,6 +115,12 @@ galaxyViewBox(galaxy)
 viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
       />
 
+      <P>
+        <C>viewBoxAttr()</C> writes two decimals, and more in a view under 100 units across. A map
+        you zoom far into therefore keeps moving smoothly, instead of jumping by hundredths of a
+        unit.
+      </P>
+
       <RenderCompare
         left={{
           svg: NO_MARGIN,
@@ -152,8 +163,9 @@ viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
           a system whose <C>outerLimit</C> is <C>0</C> or nonsense frames at <C>100</C>;
         </LI>
         <LI>
-          a galaxy with one system — or several in a straight line — would have a box with zero
-          width or height, which renders as nothing. Both are clamped to at least <C>1</C>.
+          a galaxy with one system has no size to frame: it gets a view 200 units across, centred on
+          that system. Several systems in a straight line would give a box with no width or no
+          height, which renders as nothing, so the thin side is widened.
         </LI>
       </UL>
 
@@ -205,7 +217,7 @@ renderSystem(system, { width: 700, height: 700 }) // exactly 700×700 pixels`}
         svg={DEFAULT_MARGIN}
         alt="The Sol system in a frame wider than it is tall, its dark background running edge to edge."
         height="sm"
-        caption="Every frame on this page is wider than it is tall, and the system inside it is square — so all of them are letterboxed. The reason you cannot tell is the oversized rectangle: the dark background runs edge to edge instead of stopping at the viewBox."
+        caption="This frame is wider than it is tall, and the system inside it is square — so it is letterboxed. The reason you cannot tell is the oversized rectangle: the dark background runs edge to edge instead of stopping at the viewBox."
       />
 
       <H2 id="embedding">Four ways to embed it</H2>
@@ -222,7 +234,7 @@ container.innerHTML = renderSystem(system)
 
 // 3. An <img> — the browser never parses it into your document. Cheapest,
 //    isolated from your CSS, and nothing inside is clickable.
-img.src = \`data:image/svg+xml;utf8,\${encodeURIComponent(renderSystem(system))}\`
+img.src = \`data:image/svg+xml,\${encodeURIComponent(renderSystem(system))}\`
 
 // 4. A server response — rendered where the data is, cached like an image.
 return new Response(renderSystem(system), {
@@ -293,11 +305,12 @@ container.innerHTML =
       />
 
       <P>
-        A prefix is cleaned up on the way in: characters an XML id cannot hold become <C>_</C>, and
-        a leading non-letter gets one in front — a system called <C>alpha centauri</C> declares{' '}
-        <C>#starmap-alpha_centauri-glow</C>, not a broken reference. The galaxy map keeps a fixed
-        default, <C>starmap</C>; two maps on one page need prefixes of their own only if their
-        themes differ.
+        A prefix is cleaned up on the way in: anything but ASCII letters, digits, <C>-</C> and{' '}
+        <C>_</C> becomes <C>_</C>, a leading non-letter gets one in front, and a short hash of the
+        original follows — a system called <C>alpha centauri</C> declares <C>#{ODD_ID}</C>, not a
+        broken reference, and two ids written in Cyrillic or in Chinese do not end up as the same
+        run of <C>_</C>. The galaxy map keeps a fixed default, <C>starmap</C>; two maps on one page
+        need prefixes of their own only if their themes differ.
       </P>
 
       <Callout tone="tip" title="It only matters when inlining">

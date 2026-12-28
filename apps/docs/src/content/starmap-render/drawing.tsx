@@ -69,9 +69,9 @@ export default function Content(): JSX.Element {
       </P>
 
       <Quote>
-        Each layer is a <C>&lt;g&gt;</C> carrying a <C>data-layer</C>. That attribute is not
-        decoration: it is how an application dims, hides or restyles a whole class of thing without
-        the package knowing anything about it.
+        Each layer is a <C>&lt;g&gt;</C> carrying its name in <C>data-layer</C>. That attribute is
+        not decoration: it is how an application dims, hides or restyles a whole class of thing
+        without the package knowing anything about it.
       </Quote>
 
       <RenderCompare
@@ -147,9 +147,9 @@ export default function Content(): JSX.Element {
           },
           {
             name: 'star',
-            type: 'data-kind',
+            type: 'data-layer',
             description:
-              'Not a layer of its own — one group, sitting between the routes and the planets.',
+              'Its halo and its disc. The one layer that is a single object, so its group carries data-kind="star" and its data-id too.',
           },
           {
             name: 'planets',
@@ -220,8 +220,9 @@ export default function Content(): JSX.Element {
 
       <H2 id="scale">Two kinds of size</H2>
       <P>
-        A system can be 300 world units across, or 30 000. That single fact shapes every number in
-        the renderer, and it splits them into two families:
+        A system can be 30 000 world units across, or 300 — or 3, when you describe it in
+        astronomical units. That single fact shapes every number in the renderer, and it splits them
+        into two families:
       </P>
 
       <UL>
@@ -244,9 +245,18 @@ export default function Content(): JSX.Element {
         under it, and that is why either holds up at any size.
       </P>
 
+      <P>
+        The precision follows the same rule. Numbers are written with two decimals from 100 units
+        across up, and with one more each time the view gets ten times smaller, so that a step is
+        never more than a ten-thousandth of the drawing. In a system 4 units across, two decimals
+        would make every stroke <C>0</C> wide.
+      </P>
+
       <Callout tone="tip" title="This is what makes a thumbnail work">
-        Render a system at 64 pixels and the labels are still legible relative to the drawing,
-        because they were never 12 pixels — they were a fraction of the frame.
+        Render a system at 64 pixels and everything keeps its proportions, because a label was never
+        12 pixels high — it was a fraction of the frame. It also becomes too small to read, which is
+        why a <A href={routes.page('starmap-render', 'recipes', 'thumbnails')}>thumbnail</A> turns
+        the labels off.
       </Callout>
 
       <H2 id="objects">How each object is built</H2>
@@ -414,7 +424,13 @@ arcPath(220, 0, 360)
             name: 'One system',
             type: 'a galaxy',
             description:
-              'Its bounding box would have zero width and height, which renders as nothing. Both are clamped to at least 1.',
+              'Its bounding box has no size. It gets a view 200 units across, centred on the system.',
+          },
+          {
+            name: 'Systems in a line',
+            type: 'a galaxy',
+            description:
+              'The box would have no width, or no height, and render as nothing. The thin side is widened, on both sides of the line.',
           },
           {
             name: 'outerLimit of 0',
@@ -438,9 +454,10 @@ arcPath(220, 0, 360)
 
       <Callout tone="note" title="A name with an ampersand does not break the document">
         Every name in a galaxy is user data, and it goes through XML escaping before it reaches a
-        string — the control characters XML cannot hold at all are dropped on the way. A system
-        called <C>Ohm &amp; Sons</C> comes out as <C>Ohm &amp;amp; Sons</C> — which is also what
-        stops a name carrying a tag from injecting markup into the page that embeds the drawing.
+        string — what XML cannot hold at all is dropped on the way: control characters, and the half
+        of an emoji that a name cut too short ends with. A system called <C>Ohm &amp; Sons</C> comes
+        out as <C>Ohm &amp;amp; Sons</C> — which is also what stops a name carrying a tag from
+        injecting markup into the page that embeds the drawing.
       </Callout>
     </>
   )

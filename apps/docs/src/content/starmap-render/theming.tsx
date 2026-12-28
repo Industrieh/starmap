@@ -130,8 +130,9 @@ export default function Content(): JSX.Element {
 
       <Callout tone="note" title="Setting a field to undefined does not erase it">
         <C>{`{ background: undefined }`}</C> falls back to the default rather than leaving a hole in
-        the drawing. That is deliberate — a spread would otherwise let an optional variable blank
-        out a colour and produce a transparent document.
+        the drawing, and so does <C>{`{ planets: { terran: undefined } }`}</C>. That is deliberate —
+        a spread would otherwise let an optional variable blank out a colour, and a shape with no{' '}
+        <C>fill</C> comes out black.
       </Callout>
 
       <H2 id="flat">The flat colours</H2>

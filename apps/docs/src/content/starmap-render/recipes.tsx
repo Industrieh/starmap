@@ -128,7 +128,7 @@ function SystemView({ system, t }: { system: StarSystem; t: number }) {
 // Static: cheaper, isolated from your CSS, and nothing inside is clickable.
 function SystemThumb({ system }: { system: StarSystem }) {
   const src = useMemo(
-    () => \`data:image/svg+xml;utf8,\${encodeURIComponent(renderSystem(system, { backdrop: 0 }))}\`,
+    () => \`data:image/svg+xml,\${encodeURIComponent(renderSystem(system, { backdrop: 0 }))}\`,
     [system],
   )
   return <img src={src} alt={system.name} width={96} height={96} />
@@ -177,7 +177,11 @@ function draw(system: StarSystem, t: number, ships: Ship[]) {
       <UL>
         <LI>
           <C>el()</C> formats numbers to two decimals and escapes attributes, so your overlay gets
-          the same treatment as the package&apos;s own output;
+          the same treatment as the package&apos;s own output — take it from{' '}
+          <A href={routes.page('starmap-render', 'api', 'svgPrimitives')}>
+            <C>svgPrimitives(view)</C>
+          </A>{' '}
+          when your system is only a few units across, where two are not enough;
         </LI>
         <LI>
           <C>group()</C> drops empty parts — no ships means no <C>fleet</C> layer at all;
@@ -230,8 +234,8 @@ const map = renderGalaxy(galaxy, {
 
       <H2 id="thumbnails">Thumbnails</H2>
       <P>
-        The same drawing at 64 pixels. Two options are worth turning off, and neither has anything
-        to do with size:
+        The same drawing at 64 pixels. Two things can no longer be made out at that size, so turn
+        them off:
       </P>
 
       <CodeBlock
@@ -239,8 +243,8 @@ const map = renderGalaxy(galaxy, {
         code={`renderSystem(system, {
   width: 64,
   height: 64,
-  labels: false,    // unreadable at this size, and a third of the string
-  backdrop: 0,      // a few hundred circles nobody will see
+  labels: false,    // a pixel high at this size
+  backdrop: 0,      // a few hundred circles nobody will see, and four fifths of the string
   margin: 0.1,      // crop closer — a thumbnail wants the subject, not the void
 })`}
       />
@@ -318,7 +322,7 @@ expect(svg).toContain('<circle r="6" fill="#4fae6a" stroke-width="0.87"/>')`}
 
       <UL>
         <LI>a large system and a small one — the two ends of the scale problem;</LI>
-        <LI>a system with no planets;</LI>
+        <LI>a system with no planets, a galaxy with a single system;</LI>
         <LI>the drawing at 64 pixels;</LI>
         <LI>
           a non-square <C>width</C>/<C>height</C> — the letterboxing case.

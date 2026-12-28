@@ -29,10 +29,18 @@ describe('systemViewBox', () => {
     expect(systemViewBox(sol, 0.5).w).toBe(sol.outerLimit * 3)
   })
 
-  test('a negative margin is treated as none', () => {
+  test('a negative margin is treated as none, one that is no number as the default', () => {
     expect(systemViewBox(sol, -2)).toEqual(systemViewBox(sol, 0))
+    expect(systemViewBox(sol, Number.NaN)).toEqual(systemViewBox(sol))
+    expect(galaxyViewBox(galaxy, Number.POSITIVE_INFINITY)).toEqual(galaxyViewBox(galaxy))
   })
 })
+
+/** A galaxy with a system at each of these points. */
+const at = (...points: [x: number, y: number][]) =>
+  createGalaxy({
+    systems: points.map(([x, y], i) => ({ id: `s${i}`, name: `S${i}`, x, y, star: { radius: 5 } })),
+  })
 
 describe('galaxyViewBox', () => {
   test('encloses every system', () => {
@@ -40,13 +48,44 @@ describe('galaxyViewBox', () => {
     expect(view).toEqual({ x: -250, y: 0, w: 650, h: 600 })
   })
 
-  test('a single system still gets a box with an area', () => {
-    const one = createGalaxy({
-      systems: [{ id: 'a', name: 'A', x: 10, y: 10, star: { radius: 5 } }],
+  test('a single system sits in the middle of its box, wherever it is', () => {
+    expect(galaxyViewBox(at([10, -40]))).toEqual({ x: -90, y: -140, w: 200, h: 200 })
+    // Several systems on one point are no larger than one.
+    expect(galaxyViewBox(at([10, -40], [10, -40]))).toEqual(galaxyViewBox(at([10, -40])))
+  })
+
+  test('systems in a straight line get a box with an area, centred on the line', () => {
+    for (const unit of [0.001, 1, 1000]) {
+      for (const margin of [0, 0.12]) {
+        const flat = galaxyViewBox(at([0, 5 * unit], [40 * unit, 5 * unit]), margin)
+        expect(flat.h).toBeGreaterThan(0)
+        expect(flat.y + flat.h / 2).toBeCloseTo(5 * unit)
+        expect(flat.x + flat.w / 2).toBeCloseTo(20 * unit)
+        const upright = galaxyViewBox(at([5 * unit, 0], [5 * unit, 40 * unit]), margin)
+        expect([upright.x, upright.y, upright.w, upright.h]).toEqual([
+          flat.y,
+          flat.x,
+          flat.h,
+          flat.w,
+        ])
+      }
+    }
+  })
+
+  test('takes as many systems as a galaxy can hold', () => {
+    // `Math.min(...xs)` overflowed the stack of Node past about 125 000 of them.
+    const systems = Array.from({ length: 150_000 }, (_, i) => ({
+      ...sol,
+      id: `s${i}`,
+      x: i,
+      y: -i,
+    }))
+    expect(galaxyViewBox({ ...galaxy, systems }, 0)).toEqual({
+      x: 0,
+      y: -149_999,
+      w: 149_999,
+      h: 149_999,
     })
-    const view = galaxyViewBox(one)
-    expect(view.w).toBeGreaterThan(0)
-    expect(view.h).toBeGreaterThan(0)
   })
 
   test('a galaxy with no systems still gets a box', () => {
@@ -60,8 +99,19 @@ describe('galaxyViewBox', () => {
 })
 
 describe('viewBoxAttr', () => {
-  test('is the four numbers, rounded, in order', () => {
-    expect(viewBoxAttr({ x: -1.005, y: 0, w: 2.5, h: 3 })).toBe('-1 0 2.5 3')
+  test('is the four numbers in order, with two decimals', () => {
+    expect(viewBoxAttr({ x: -100.005, y: 0, w: 250.5, h: 300.1234 })).toBe('-100 0 250.5 300.12')
+  })
+
+  test('keeps more decimals in a small view, so that zooming in stays smooth', () => {
+    expect(viewBoxAttr({ x: 12.3456, y: 0, w: 50, h: 20 })).toBe('12.346 0 50 20')
+    expect(viewBoxAttr({ x: 0.01234567, y: 0, w: 0.5, h: 0.5 })).toBe('0.01235 0 0.5 0.5')
+  })
+
+  test('never says NaN, which no SVG reader accepts', () => {
+    expect(viewBoxAttr({ x: Number.NaN, y: 0, w: Number.POSITIVE_INFINITY, h: 100 })).toBe(
+      '0 0 0 100',
+    )
   })
 })
 
@@ -78,6 +128,16 @@ describe('arcPath', () => {
     const path = arcPath(80, 0, 360)
     expect(path.match(/A/g)).toHaveLength(2)
     expect(path).toBe('M 80 0 A 80 80 0 1 1 -80 0 A 80 80 0 1 1 80 0')
+  })
+
+  test('a negative sweep turns the other way: the same arc, walked backwards', () => {
+    expect(arcPath(100, 90, -90)).toBe('M 0 100 A 100 100 0 0 0 100 0')
+    expect(arcPath(100, 0, -270)).toBe('M 100 0 A 100 100 0 1 0 0 100')
+    expect(arcPath(80, 0, -360)).toBe('M 80 0 A 80 80 0 1 0 -80 0 A 80 80 0 1 0 80 0')
+  })
+
+  test('an arc a fraction of a unit wide is as round as a large one', () => {
+    expect(arcPath(0.387, 30, 60)).toBe('M 0.33515 0.1935 A 0.387 0.387 0 0 1 0 0.387')
   })
 })
 

@@ -112,7 +112,8 @@ planets with their stations, then gates.
 **Several systems on one page just work.** A page shares one id namespace, and
 the gradients carry the star's colour, so their ids are prefixed with the
 system's id by default. Pass `idPrefix` only to draw the same system twice with
-two themes. Characters an XML id cannot hold become `_`.
+two themes. Anything but ASCII letters, digits, `-` and `_` becomes `_`, followed
+by a short hash that keeps two such prefixes apart.
 
 ## Draw a galaxy
 
@@ -170,11 +171,14 @@ whether it runs backwards.
 
 ```ts
 let t = 0
-const frame = (): void => {
-  t += 1 / 60
+let last = performance.now()
+const frame = (now: number): void => {
+  t += (now - last) / 1000 // real time, whatever the refresh rate of the screen
+  last = now
   container.innerHTML = renderSystem(system, { t })
   requestAnimationFrame(frame)
 }
+requestAnimationFrame(frame)
 ```
 
 Rebuilding the whole string every frame is fine for a preview and wasteful for a
@@ -198,9 +202,9 @@ const svg = renderSystem(system, {
 ```
 
 A table you pass is merged over the default one, key by key — overriding one
-colour keeps the other twenty. Every table has a `default` entry, used for a
-value it does not list, so a project that invents a planet type still gets a
-complete drawing.
+colour keeps the others, and so does setting one to `undefined`. Every table has a
+`default` entry, used for a value it does not list, so a project that invents a
+planet type still gets a complete drawing.
 
 The whole theme is in [docs/theming.md](docs/theming.md).
 
@@ -220,7 +224,8 @@ element, and a redraw in between swallows it.
 ```ts
 container.addEventListener('pointerdown', (event) => {
   const node = (event.target as Element).closest('[data-id]')
-  if (node) select(node.getAttribute('data-id'))
+  const id = node?.getAttribute('data-id')
+  if (id) select(id)
 })
 ```
 
@@ -287,8 +292,14 @@ const ships = group(
   { 'data-layer': 'ships' },
   fleet.map((s) => el('circle', { cx: s.x, cy: s.y, r: 3, fill: '#fff' })),
 )
-const svg = renderSystem(system, { t }).replace('</svg>', `${ships}</svg>`)
+// A function, not a string: `replace()` gives `$&` and `$'` a meaning, a ship name does not.
+const svg = renderSystem(system, { t }).replace('</svg>', () => `${ships}</svg>`)
 ```
+
+They write numbers with two decimals. `svgPrimitives(view)` hands out the same
+`num`, `el`, `group`, `text` and `dash`, writing as many as that view needs: two
+from 100 units across up, more below. Take them from there in a universe
+described in small units.
 
 ### Units and conventions
 
@@ -297,8 +308,9 @@ angles in degrees measured clockwise with `0` pointing right, periods in
 simulation seconds. A system's star sits at `(0, 0)`.
 
 Sizes that belong to the drawing rather than to the world — glyphs, labels,
-stroke widths — are fractions of the view, so a system 300 units across and one
-30 000 units across look the same.
+stroke widths — are fractions of the view, and numbers are written as precisely
+as the view needs. So a system 30 000 units across, one 300 units across and one
+measured in astronomical units look the same.
 
 ## Guides
 
