@@ -138,7 +138,7 @@ export function validateGalaxy(galaxy: unknown): GalaxyIssue[] {
   checkEach(lanes, 'lanes', check, (lane, path) => checkLane(lane, path, check, linked))
 
   // --- 4. Metadata.
-  checkMeta(g.meta, countContents(systems, lanes), add)
+  checkMeta(g.meta, isCountable(systems, g.lanes) ? countContents(systems, lanes) : {}, add)
 
   return issues
 }
@@ -190,6 +190,26 @@ export function countContents(
     asteroidFieldCount: systems.reduce((n, s) => n + each(s?.asteroidFields).length, 0),
   }
 }
+
+/**
+ * Whether everything that {@link countContents} counts can be read. A list that is
+ * not one, or an entry that is not an object, has been reported for that: the
+ * counters are off because of it, and saying so of each would only bury it.
+ */
+function isCountable(systems: readonly StarSystem[], lanes: unknown): boolean {
+  return (
+    isReadable(systems) &&
+    isReadable(lanes) &&
+    systems.every(
+      (s) =>
+        [s.planets, s.gates, s.asteroidFields].every(isReadable) &&
+        s.planets.every((p) => isReadable(p.stations)),
+    )
+  )
+}
+
+/** Whether this is a list, and a list of objects. */
+const isReadable = (list: unknown): boolean => Array.isArray(list) && list.every(isObject)
 
 /** A usable id: a non-empty string. @internal Not part of the public API. */
 export const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0
@@ -495,7 +515,7 @@ function checkLane(lane: Hyperlane, p: string, check: Check, linked: Set<string>
   linked.add(pair)
 }
 
-function checkMeta(meta: unknown, expected: ContentCounts, add: Add): void {
+function checkMeta(meta: unknown, expected: Partial<ContentCounts>, add: Add): void {
   if (!isObject(meta)) return add('meta', 'missing metadata')
 
   optionalLabel('meta.seed', meta.seed, add)

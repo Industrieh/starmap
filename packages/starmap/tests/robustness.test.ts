@@ -13,7 +13,7 @@
  *
  * Two tests fuzz the first two deterministically: a few nodes of a valid
  * structure, picked at random, are replaced by a value of the wrong type,
- * thousands of times over. A third one breaks every field in turn.
+ * thousands of times over. The last two break every field in turn.
  */
 
 import { describe, expect, test } from 'vitest'
@@ -202,30 +202,33 @@ describe('createGalaxy throws nothing but GalaxyValidationError', () => {
   })
 })
 
-describe('createGalaxy reports what is broken, and nothing that follows from it', () => {
-  test('whichever field it is, and whatever stands there instead', () => {
-    const base = JSON.stringify(universe)
-    const paths = slotsOf(universe).map((slot) => slot.path)
-    for (const [n, path] of paths.entries()) {
-      // Without its list of systems, the root is a `TypeError`: see above.
-      if (path === 'systems') continue
-      for (const garbage of GARBAGE) {
-        const input = JSON.parse(base)
-        const { parent, key } = slotsOf(input)[n]!
-        parent[key] = structuredClone(garbage)
+/** The issues that stand neither in what was broken, nor on what holds it: a rock is one tuple. */
+const elsewhere = (issues: GalaxyIssue[], path: string): GalaxyIssue[] =>
+  issues.filter(
+    (issue) =>
+      !issue.path.startsWith(path) &&
+      !path.startsWith(issue.path) &&
+      // Written by hand, a reference to what is no longer there is a problem of its own.
+      !/^unknown (system|object): /.test(issue.message),
+  )
 
-        const elsewhere = validateGalaxy(createGalaxy(input, { validate: false })).filter(
-          (issue) => {
-            // `seed` and `generatedAt` end up in the metadata.
-            const at = issue.path.replace('meta.', '')
-            // Inside what was broken, or on what holds it: a rock is reported whole.
-            if (at.startsWith(path) || path.startsWith(at)) return false
-            // Written by hand, a reference to what is no longer there is a problem of its own.
-            return !/^unknown (system|object): /.test(issue.message)
-          },
-        )
-        expect(elsewhere, `${path} = ${JSON.stringify(garbage)}`).toEqual([])
-      }
+describe('what is broken is reported, and nothing that follows from it', () => {
+  test('by createGalaxy', () => {
+    for (const { copy, path, label } of brokenEverywhere(universe, GARBAGE)) {
+      // Without its list of systems, the description is a `TypeError`: see above.
+      if (path === 'systems') continue
+      const issues = validateGalaxy(createGalaxy(copy, { validate: false }))
+      const at = path === 'seed' || path === 'generatedAt' ? `meta.${path}` : path
+      expect(elsewhere(issues, at), label).toEqual([])
+    }
+  })
+
+  test('by validateGalaxy, on a galaxy read back', () => {
+    // An empty list and another id are changes, not mistakes: the counters have a right to complain
+    // about the first, and the stations of a planet about the second.
+    const mistakes = GARBAGE.filter((value) => JSON.stringify(value) !== '[]' && value !== 'text')
+    for (const { copy, path, label } of brokenEverywhere(createGalaxy(universe), mistakes)) {
+      expect(elsewhere(validateGalaxy(copy), path), label).toEqual([])
     }
   })
 })
@@ -270,6 +273,22 @@ function slotsOf(root: object): Slot[] {
   }
   walk(root, '')
   return slots
+}
+
+/** A copy of a structure for each place in it and each of these values, put there. */
+function* brokenEverywhere(
+  structure: object,
+  values: readonly unknown[],
+): Generator<{ copy: Mutable; path: string; label: string }> {
+  const json = JSON.stringify(structure)
+  for (const [n, { path }] of slotsOf(JSON.parse(json)).entries()) {
+    for (const value of values) {
+      const copy = JSON.parse(json)
+      const { parent, key } = slotsOf(copy)[n]!
+      parent[key] = structuredClone(value)
+      yield { copy, path, label: `${path} = ${JSON.stringify(value)}` }
+    }
+  }
 }
 
 /** Replace one to three nodes, picked anywhere in the tree, by a value of the wrong type. */

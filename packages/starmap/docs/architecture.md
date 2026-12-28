@@ -282,10 +282,10 @@ function per object kind, which is why the messages read the way they do.
 0. **Check the format.** A finite `meta.formatVersion` other than
    `FORMAT_VERSION` is reported on its own, and the walk stops there: a galaxy
    built for another contract is expected to break every rule below.
-1. **Claim every id.** One `Map<string, { kind, systemId }>` named `owners`,
-   built over systems, stars, planets, stations, gates and fields. A second
-   claim on the same id is a duplicate. This map is what later passes use to
-   resolve references.
+1. **Claim every id.** One `Map<string, { kind, system }>` named `owners`, built
+   over systems, stars, planets, stations, gates and fields. A second claim on the
+   same id is a duplicate. This map is what later passes use to resolve
+   references.
 2. **Check each system's contents.** The type of every field the contract
    promises, ranges, `planet.index` against the real array position, and the
    local routes — their ids, their two ends, and that the two ends differ.
@@ -294,6 +294,8 @@ function per object kind, which is why the messages read the way they do.
    are two. A `lanes` that is not an array is reported, and the systems are still
    checked.
 4. **Check `meta`.** Every counter is recomputed from the contents and compared.
+   `isCountable()` comes first: a list that could not be read has been reported,
+   and puts the counters off by itself.
 
 Pass 1 has to finish before pass 2 starts, because a gate in the first system
 may link to the last one.

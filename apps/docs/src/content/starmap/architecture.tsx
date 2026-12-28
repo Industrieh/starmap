@@ -185,7 +185,7 @@ export default function Content(): JSX.Element {
           },
           {
             name: '1. Index',
-            type: 'id → { kind, systemId }',
+            type: 'id → { kind, system }',
             description:
               'Claim every id, reporting duplicates as it goes. Later passes resolve references against this map.',
           },
@@ -205,7 +205,7 @@ export default function Content(): JSX.Element {
             name: '4. Meta',
             type: 'counters',
             description:
-              'Re-derive every count and compare. This is what catches a hand-edited save.',
+              'Re-derive every count and compare. This is what catches a hand-edited save. Skipped when a list could not be read: that has been reported, and puts the counts off by itself.',
           },
         ]}
       />

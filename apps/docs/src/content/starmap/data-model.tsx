@@ -521,9 +521,9 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
 
       <H3 id="meta">Meta</H3>
       <P>
-        Counters and a couple of labels, all computed. Validation re-derives them and rejects a
-        galaxy whose <C>meta</C> disagrees with its contents — which is how a hand-edited save file
-        gets caught.
+        Counters, all computed, and two labels copied from your input. Validation re-derives the
+        counters and rejects a galaxy whose <C>meta</C> disagrees with its contents — which is how a
+        hand-edited save file gets caught.
       </P>
 
       <CodeBlock
