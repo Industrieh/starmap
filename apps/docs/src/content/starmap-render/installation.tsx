@@ -67,6 +67,12 @@ export default function Content(): JSX.Element {
           build.
         </LI>
         <LI>
+          <strong>TypeScript 5 or later</strong>, if you use TypeScript. If it says that{' '}
+          <C>galaxy.systems[0]</C> may be <C>undefined</C> in an example, the{' '}
+          <A href={routes.page('starmap', 'installation', 'requirements')}>core&apos;s page</A>{' '}
+          tells why.
+        </LI>
+        <LI>
           <strong>Somewhere to put a string.</strong> That is genuinely all. A file, an{' '}
           <C>innerHTML</C>, an <C>&lt;img src&gt;</C>, a <C>data:</C> URI — see{' '}
           <A href={routes.page('starmap-render', 'framing')}>Framing &amp; embedding</A>.
@@ -102,7 +108,7 @@ export default function Content(): JSX.Element {
   DEFAULT_THEME,         // the colours, and how to change them
   resolveTheme,
 
-  el, group, text,       // the string primitives, for your own overlays
+  svgPrimitives,         // el(), group(), text()… for your own overlays
   systemScale,           // …and the sizes the drawings use, so overlays match
   type Theme,
   type RenderSystemOptions,

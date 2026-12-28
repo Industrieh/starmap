@@ -121,6 +121,11 @@ bun add @industrieh/starmap@beta
 | TypeScript           | optional, 5 or later. The libraries are plain JavaScript at runtime           |
 | a build step         | none of your own — they ship pre-built, and your bundler treats them normally |
 
+A TypeScript project made by `tsc --init` has `noUncheckedIndexedAccess` on, and
+`galaxy.systems[0]` may then be `undefined`. The examples leave that check out:
+write `galaxy.systems[0]!` where you know better, or look the system up by its id
+with `indexSystems()`.
+
 Without a bundler at all, they load straight from a CDN:
 
 ```html
@@ -204,7 +209,7 @@ everything is.
 ```ts
 import { systemPositions } from '@industrieh/starmap'
 
-// A Map of id → position, for everything that moves in that system.
+// A Map of id → position: the star, the planets, the stations, the gates, the fields.
 const at = systemPositions(galaxy.systems[0], 6) // t = 6 seconds
 at.get('earth') // { x: 0, y: 150 } — a quarter of the way round
 at.get('sol-p0') // { x: -90, y: 0 } — half, its period is shorter
@@ -298,7 +303,7 @@ One rule settles most surprises:
 | [`packages/starmap/README.md`](packages/starmap/README.md)                | the model's tour and full API tables                    |
 | [`packages/starmap/docs/`](packages/starmap/docs)                         | data model, recipes, design decisions, architecture     |
 | [`packages/starmap-render/README.md`](packages/starmap-render/README.md)  | the renderer's tour and options                         |
-| [`packages/starmap-render/docs/`](packages/starmap-render/docs)           | drawing, theming, framing, recipes                      |
+| [`packages/starmap-render/docs/`](packages/starmap-render/docs)           | drawing, theming, recipes, architecture                 |
 
 ### Working with an AI
 
@@ -309,7 +314,7 @@ exist. Two files prevent that:
 | file                                                                   | what it is                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every guide, as Markdown, with a one-line description |
-| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both READMEs and every guide in one file, ~135 KB  |
+| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both READMEs and every guide in one file, ~145 KB  |
 
 In an agent that reads project instructions — Claude Code, Cursor, Copilot —
 one line is enough:
@@ -330,7 +335,7 @@ You do **not** need to clone this repo to use the libraries — that is what
 contribute.
 
 ```bash
-git clone git@github.com:Industrieh/starmap.git
+git clone https://github.com/Industrieh/starmap.git
 cd starmap
 bun install
 ```
@@ -341,7 +346,7 @@ bun install
 | --------------------------- | --------------------- | ------------------------------------------------------ |
 | **see it move**             | `bun run dev`         | the playground on http://localhost:5173 — fly a galaxy |
 | **read the docs**           | `bun run docs`        | the documentation site on http://localhost:5173        |
-| **see the code work**       | `bun run example`     | prints a universe to the terminal, in ~60 lines        |
+| **see the code work**       | `bun run example`     | prints a universe to the terminal, step by step        |
 | **get an SVG file**         | `bun run example:svg` | writes four `.svg` files you can open                  |
 | **check nothing is broken** | `bun run check`       | format + lint + types + tests, across the whole repo   |
 
@@ -360,7 +365,7 @@ checklists for the changes people actually make:
 ### Setting up
 
 ```bash
-git clone git@github.com:Industrieh/starmap.git
+git clone https://github.com/Industrieh/starmap.git
 cd starmap
 bun install
 bun run check   # if this passes on a clean checkout, your setup is good
@@ -373,6 +378,7 @@ packages/     what gets published to npm
 apps/         what gets deployed
 examples/     what never leaves the repo
 tests/        what no package can check alone: the site, and the versions
+scripts/      releases, the smoke tests of what npm gets, the picture above
 ```
 
 | folder                                                           | package                                    | what it is                                             |
@@ -404,7 +410,7 @@ All of them run from the root.
 | `bun run example:svg` | runs `examples/basic-svg-generation`                       |
 | `bun run build`       | builds everything, **in dependency order**                 |
 | `bun run build:docs`  | builds `apps/docs` alone                                   |
-| `bun run test`        | tests the repo and every package — 276 tests today         |
+| `bun run test`        | tests the repo and every package                           |
 | `bun run typecheck`   | `tsc --noEmit` on every package, the scripts and the tests |
 | `bun run lint`        | oxlint, one pass over the repo                             |
 | `bun run fmt`         | oxfmt, one pass over the repo                              |
@@ -418,15 +424,17 @@ bun run --filter '@industrieh/starmap' test
 bun run --filter './packages/*' build
 ```
 
-`bun run check` is what CI runs. Run it before you push — `fmt:check` fails on
-formatting that `bun run fmt` would have fixed for you.
+Run `bun run check` before you push — `fmt:check` fails on formatting that
+`bun run fmt` would have fixed for you. CI runs it too, then what takes longer: it
+builds everything, runs the two examples, and installs the packed packages in an
+empty project, on every Node version they promise and with the oldest TypeScript.
 
 `bun run hero` is the odd one out: it generates a galaxy from a fixed seed and
 draws it into `assets/`, which is where the picture at the top of this file comes
 from. The seed makes it reproducible, so re-running it changes nothing unless the
-renderer did. The SVG step needs nothing; turning it into a PNG needs Playwright,
-which is not a dependency of this repo — the script says so and stops there if it
-is missing.
+renderer did — and then a test fails until you do. The SVG step needs nothing;
+turning it into a PNG needs Playwright, which is not a dependency of this repo —
+the script says so and stops there if it is missing.
 
 ```bash
 bun add -d playwright && bunx playwright install chromium   # only to redraw the PNG
@@ -476,22 +484,25 @@ merge is a squash or a rebase. No approval is needed.
 3. Publishing a GitHub release from the resulting commit, with a tag that starts
    with `v` (`v0.1.0-beta.2`), runs the full check suite and, if green,
    publishes to npm — each package once the ones it depends on can be installed,
-   which takes npm a minute or two. A maintainer approves the `npm` deployment in the Actions tab first. No npm token is
-   involved: each package trusts this repository's `release.yml`
+   which takes npm a minute or two. A maintainer approves the `npm` deployment in
+   the Actions tab first. No npm token is involved: each package trusts this
+   repository's `release.yml`
    ([trusted publishing](https://docs.npmjs.com/trusted-publishers)). The
    one-time setup is at the top of
    [`release.yml`](.github/workflows/release.yml).
 4. The same run then builds the documentation site from that commit and deploys
-   it to [GitHub Pages](https://industrieh.github.io/starmap/). To correct the site between
-   two releases, start the **Pages** workflow by hand from the Actions tab — see
-   the top of [`pages.yml`](.github/workflows/pages.yml).
+   it to [GitHub Pages](https://industrieh.github.io/starmap/). To correct the
+   site between two releases, start the **Pages** workflow by hand from the
+   Actions tab — see the top of [`pages.yml`](.github/workflows/pages.yml).
 
 The repo is in pre-release mode ([`.changeset/pre.json`](.changeset/pre.json),
-tag `beta`), so bumps come out as `0.1.0-beta.N`. `bun run changeset:status`
-lists what is waiting; `bun run release:dry-run` says what would be published
-without publishing anything. Betas go under the `beta` tag of npm, so the install
-commands of the READMEs say `@beta`. Drop it in the pull request that runs
-`changeset pre exit`: `tests/versions.test.ts` fails until then.
+tag `beta`), so bumps come out as `0.1.0-beta.N`. Only `patch` and `minor` do: a
+`major` would come out as `1.0.0-beta.N`, so until `1.0.0` a break is a `minor`
+too. `bun run changeset:status` lists what is waiting; `bun run release:dry-run`
+says what would be published without publishing anything. Betas go under the
+`beta` tag of npm, so the install commands of the READMEs say `@beta`. Drop it in
+the pull request that runs `changeset pre exit`: `tests/versions.test.ts` fails
+until then.
 
 ### The settings of the repository
 
@@ -537,7 +548,8 @@ your sources.
 `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on, so
 `tsconfig.base.json` does too, tests and examples included. An optional field of a
 public type is written `name?: Type | undefined`: with `?` alone, our own
-`highlight: route?.systemIds` would not compile there.
+`highlight: route?.systemIds` would not compile there. `tests/types.test.ts`, in
+each package, holds it.
 
 **Tooling at the root, dependencies in the packages.** TypeScript, oxlint, oxfmt
 and `@types/node` are root devDependencies — one version for the whole repo.

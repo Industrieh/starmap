@@ -46,6 +46,7 @@ packages/starmap/
     robustness.test.ts malformed input, and a deterministic fuzzer
     queries.test.ts   indexes, routes, connectivity, positions
     rng.test.ts       the generator, and the values the docs print
+    types.test.ts     how an optional field is written
     purity.test.ts    the house rule, checked file by file
   docs/               data-model, recipes, design, this file
 ```
@@ -155,7 +156,8 @@ optional in the input.
 An optional field is written `type?: PlanetType | undefined`, in both files.
 Under `exactOptionalPropertyTypes` — on in every `tsconfig.json` that `tsc --init`
 writes — `type?: PlanetType` alone refuses an explicit `undefined`, and with it
-the usual `habitable: isTerran ? true : undefined`.
+the usual `habitable: isTerran ? true : undefined`. `tests/types.test.ts` walks
+both types and names the field that forgot it.
 
 Keep the two files in sync by hand. There is no generated mapping, on purpose —
 the differences between the layers are the whole point, and a mapped type would
@@ -509,6 +511,7 @@ files next to the sources.
 | `robustness.test.ts` | malformed input, and a deterministic fuzzer                |
 | `queries.test.ts`    | indexes, neighbours, components, routes, positions         |
 | `rng.test.ts`        | determinism, ranges, misuse, and the values the docs print |
+| `types.test.ts`      | that an optional field takes an `undefined` written out    |
 | `purity.test.ts`     | the house rule, file by file                               |
 
 The fixture is deliberately uneven: some ids given, some derived, some optional

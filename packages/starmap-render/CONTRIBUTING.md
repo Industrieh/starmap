@@ -24,7 +24,7 @@ README](../../README.md).
 ## Get set up
 
 ```bash
-git clone git@github.com:industrieh/starmap.git
+git clone https://github.com/Industrieh/starmap.git
 cd starmap
 bun install
 bun run check
@@ -133,7 +133,8 @@ A new keyed table also needs merging in `resolveTheme()` and a required
 
 1. The options interface in `system.ts` or `galaxy.ts`, with a `@default` tag.
    Write it `name?: Type | undefined`: under `exactOptionalPropertyTypes`, `?`
-   alone refuses `highlight: route?.systemIds`.
+   alone refuses `highlight: route?.systemIds`. `bun run typecheck` names the one
+   that is not.
 2. The destructuring at the top of `renderXContent()`, with the default value.
 3. `tests/…` — one test that it does something, one that the default is
    unchanged.
@@ -265,6 +266,9 @@ Pick the bump by what the change does to the output or the API:
 | **patch** | a drawing fix, a tuned number, a colour correction — same API      |
 | **minor** | a new render option, a new theme key, a new drawable object        |
 | **major** | a removed or renamed export or option, a changed `data-*` contract |
+
+**Until `1.0.0`, a break is a `minor` too.** That is what the READMEs tell users,
+and a `major` would release `1.0.0-beta.N`. Open the summary with what breaks.
 
 A visual change is a real change. Someone snapshot-testing their drawings will
 see it, so it gets a changeset even when no signature moved.
