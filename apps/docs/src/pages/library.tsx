@@ -20,7 +20,7 @@ export function LibraryOverview({ library }: { library: Library }): JSX.Element 
             <Tag>v{versionOf(library.slug)}</Tag>
           </div>
           <p className="text-base text-muted">{library.tagline}</p>
-          <PackageManagerTabs className="" packageName={library.packageName} />
+          <PackageManagerTabs packageName={library.packageName} />
         </div>
         {library.groups.map((group) => (
           <Box key={group.title} title={group.title} flush>

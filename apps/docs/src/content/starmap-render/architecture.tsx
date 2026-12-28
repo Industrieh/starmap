@@ -1,33 +1,31 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'map', title: 'The map', depth: 2 },
-  { id: 'pipeline', title: 'The pipeline', depth: 2 },
-  { id: 'svg-ts', title: 'One file writes tags', depth: 2 },
-  { id: 'content-split', title: 'Why every renderer comes in two', depth: 2 },
-  { id: 'root-name', title: 'A file named root.ts', depth: 2 },
-  { id: 'adding', title: 'Adding something', depth: 2 },
+  { id: 'map', title: 'The map', level: 2 },
+  { id: 'pipeline', title: 'The pipeline', level: 2 },
+  { id: 'svg-ts', title: 'One file writes tags', level: 2 },
+  { id: 'content-split', title: 'Why every renderer comes in two', level: 2 },
+  { id: 'root-name', title: 'A file named root.ts', level: 2 },
+  { id: 'adding', title: 'Adding something', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         How the source is laid out and where a change belongs. Seven files, about 1,700 lines
         including the comments.
-      </Lead>
+      </p>
 
-      <H2 id="map">The map</H2>
+      <Heading id="map">The map</Heading>
       <CodeBlock
-        lang="text"
-        noCopy
+        language="text"
+        copy={false}
         code={`src/
   index.ts          the public surface — exports, and nothing else
   core/
@@ -39,12 +37,13 @@ export default function Content(): JSX.Element {
     galaxy.ts       drawing the whole map`}
       />
 
-      <P>
+      <p>
         That is also the reading order. Each file opens with a header comment explaining what it is
         for, and each one only knows about the ones above it.
-      </P>
+      </p>
 
       <PropsTable
+        label="The modules"
         rows={[
           {
             name: 'theme.ts',
@@ -56,9 +55,10 @@ export default function Content(): JSX.Element {
             type: 'imports: the core',
             description: (
               <>
-                <C>hashSeed</C>, <C>mulberry32</C>, <C>round</C>, <C>toRad</C>. Framing, arcs, how
-                many decimals a view needs, and the scales — <C>systemScale()</C> and{' '}
-                <C>galaxyScale()</C>, exported so an overlay can size itself like the drawing.
+                <Code>hashSeed</Code>, <Code>mulberry32</Code>, <Code>round</Code>,{' '}
+                <Code>toRad</Code>. Framing, arcs, how many decimals a view needs, and the scales —{' '}
+                <Code>systemScale()</Code> and <Code>galaxyScale()</Code>, exported so an overlay
+                can size itself like the drawing.
               </>
             ),
           },
@@ -85,18 +85,18 @@ export default function Content(): JSX.Element {
         ]}
       />
 
-      <Callout tone="note" title="system.ts and galaxy.ts share nothing but primitives">
+      <Callout title="system.ts and galaxy.ts share nothing but primitives">
         They draw different things at different scales — a planet has a real radius, a system dot is
-        a fraction of the view. Factoring their <C>draw*</C> functions together would produce one
-        function with a flag, which is how a renderer becomes unreadable.
+        a fraction of the view. Factoring their <Code>draw*</Code> functions together would produce
+        one function with a flag, which is how a renderer becomes unreadable.
       </Callout>
 
-      <H2 id="pipeline">The pipeline</H2>
-      <P>Both renderers have the same shape, and it is four steps long:</P>
+      <Heading id="pipeline">The pipeline</Heading>
+      <p>Both renderers have the same shape, and it is four steps long:</p>
 
       <CodeBlock
-        lang="text"
-        noCopy
+        language="text"
+        copy={false}
         code={`  options
      │
      ├─► resolveTheme(input)        a complete Theme (a resolved one passes as is)
@@ -116,41 +116,40 @@ export default function Content(): JSX.Element {
      svgDocument(view, content)     the <svg> around it`}
       />
 
-      <P>
+      <p>
         The theme, the scale, the primitives and the id prefix travel together, in one object the
-        code calls the <C>Pen</C>: a <C>draw*</C> function takes its data, then the pen.
-      </P>
+        code calls the <Code>Pen</Code>: a <Code>draw*</Code> function takes its data, then the pen.
+      </p>
 
-      <P>
-        No state, no mutation, no second pass. A layer left out of <C>layers</C> is never computed,
-        and a layer that produces nothing is dropped before the join, which is why an empty group is
-        never emitted.
-      </P>
+      <p>
+        No state, no mutation, no second pass. A layer left out of <Code>layers</Code> is never
+        computed, and a layer that produces nothing is dropped before the join, which is why an
+        empty group is never emitted.
+      </p>
 
-      <H2 id="svg-ts">One file writes tags</H2>
-      <P>
-        <C>svg.ts</C> is the only place in the package where a <C>&lt;</C> character is written.
-        That is deliberate, and it is what makes two mistakes impossible rather than merely
+      <Heading id="svg-ts">One file writes tags</Heading>
+      <p>
+        <Code>svg.ts</Code> is the only place in the package where a <Code>&lt;</Code> character is
+        written. That is deliberate, and it is what makes two mistakes impossible rather than merely
         discouraged:
-      </P>
+      </p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>Forgetting to escape.</strong> Every name in a galaxy is user data. A drawing
-          function never builds a tag itself, so it cannot skip <C>escapeXml()</C>.
-        </LI>
-        <LI>
-          <strong>Forgetting to round.</strong> Coordinates come out of trigonometry. <C>num()</C>{' '}
-          catches them all — including <C>NaN</C>, which becomes <C>0</C> rather than the string{' '}
-          <C>NaN</C> that no SVG reader accepts. How much it rounds depends on the view: two
-          decimals are plenty in a system 300 units across, and make every stroke <C>0</C> wide in
-          one 4 units across. So the drawings take their <C>el()</C> from <C>svgPrimitives(view)</C>
-          , which knows.
-        </LI>
-      </UL>
+          function never builds a tag itself, so it cannot skip <Code>escapeXml()</Code>.
+        </li>
+        <li>
+          <strong>Forgetting to round.</strong> Coordinates come out of trigonometry.{' '}
+          <Code>num()</Code> catches them all — including <Code>NaN</Code>, which becomes{' '}
+          <Code>0</Code> rather than the string <Code>NaN</Code> that no SVG reader accepts. How
+          much it rounds depends on the view: two decimals are plenty in a system 300 units across,
+          and make every stroke <Code>0</Code> wide in one 4 units across. So the drawings take
+          their <Code>el()</Code> from <Code>svgPrimitives(view)</Code>, which knows.
+        </li>
+      </ul>
 
       <CodeBlock
-        lang="ts"
         code={`el('circle', { r: 4.005, fill: '#fff' })      // '<circle r="4" fill="#fff"/>'
 el('circle', { r: 1, hidden: false })         // '<circle r="1"/>'  — false drops the attribute
 num(130.00000000000003)                       // '130'
@@ -161,94 +160,95 @@ group({ id: 'x' }, ['', ''])                  // ''  — an empty group is not e
 svgPrimitives(view).num(1 / 3)                // '0.33', or '0.3333' in a view 4 units across`}
       />
 
-      <Callout tone="warning" title="A change here reaches every drawing">
-        Which is why a change to <C>svg.ts</C> comes with its tests first, and the change to the
-        callers second.
+      <Callout tone="warn" title="A change here reaches every drawing">
+        Which is why a change to <Code>svg.ts</Code> comes with its tests first, and the change to
+        the callers second.
       </Callout>
 
-      <H2 id="content-split">Why every renderer comes in two</H2>
-      <P>
-        <C>renderSystem()</C> and <C>renderSystemContent()</C> are the same drawing, wrapped
-        differently. The split exists because of one use case:
-      </P>
+      <Heading id="content-split">Why every renderer comes in two</Heading>
+      <p>
+        <Code>renderSystem()</Code> and <Code>renderSystemContent()</Code> are the same drawing,
+        wrapped differently. The split exists because of one use case:
+      </p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>An application that pans and zooms owns the root element</strong>, because pan and
-          zoom <em>are</em> the <C>viewBox</C>. It needs the layers, not a document.
-        </LI>
-        <LI>
-          <strong>Everything else wants a document</strong> — a file, an <C>&lt;img&gt;</C>, a
+          zoom <em>are</em> the <Code>viewBox</Code>. It needs the layers, not a document.
+        </li>
+        <li>
+          <strong>Everything else wants a document</strong> — a file, an <Code>&lt;img&gt;</Code>, a
           server response.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <P>
+      <p>
         So the content function is the real one, and the document function is three lines around it:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`export function renderSystem(system: StarSystem, options: RenderSystemOptions = {}): string {
   const view = systemViewBox(system, options.margin ?? SYSTEM_MARGIN)
   return svgDocument(view, renderSystemContent(system, options), options)
 }`}
       />
 
-      <P>
-        <C>systemViewBox()</C> is exported for the same reason — an application owning the root
-        element still wants the framing the package would have chosen.
-      </P>
+      <p>
+        <Code>systemViewBox()</Code> is exported for the same reason — an application owning the
+        root element still wants the framing the package would have chosen.
+      </p>
 
-      <H2 id="root-name">A file named root.ts</H2>
-      <P>
-        It wraps a drawing in an <C>&lt;svg&gt;</C> element, so it should be called{' '}
-        <C>document.ts</C>. It is not, and the reason is worth knowing before you rename it:
-      </P>
+      <Heading id="root-name">A file named root.ts</Heading>
+      <p>
+        It wraps a drawing in an <Code>&lt;svg&gt;</Code> element, so it should be called{' '}
+        <Code>document.ts</Code>. It is not, and the reason is worth knowing before you rename it:
+      </p>
 
-      <Callout tone="note" title="The purity test rejects the word document">
+      <Callout title="The purity test rejects the word document">
         Anywhere in the sources, <strong>import paths included</strong> — because that is how you
-        catch a stray <C>document.querySelector</C> in a package that must never touch the DOM. A
-        file named <C>document.ts</C> would make every import of it a false positive, and the check
-        is worth more than the better file name.
+        catch a stray <Code>document.querySelector</Code> in a package that must never touch the
+        DOM. A file named <Code>document.ts</Code> would make every import of it a false positive,
+        and the check is worth more than the better file name.
       </Callout>
 
-      <H2 id="adding">Adding something</H2>
-      <P>Four common changes, and what each one touches.</P>
+      <Heading id="adding">Adding something</Heading>
+      <p>Four common changes, and what each one touches.</p>
 
-      <P>
-        <strong>Change how an object looks</strong> — the matching <C>draw*</C> function in{' '}
-        <C>system.ts</C> or <C>galaxy.ts</C>. Then{' '}
-        <A href={routes.page('starmap-render', 'recipes', 'looking')}>look at it</A>: a visual
-        change needs eyes on it, not only a green test run. Sizes go through <C>pen.scale</C> —{' '}
-        <C>systemScale()</C>&apos;s <C>u</C>, <C>k</C>, <C>font</C>, or <C>galaxyScale()</C> on the
-        map — never in absolute units, and tags through <C>pen.svg</C>.
-      </P>
+      <p>
+        <strong>Change how an object looks</strong> — the matching <Code>draw*</Code> function in{' '}
+        <Code>system.ts</Code> or <Code>galaxy.ts</Code>. Then{' '}
+        <Link href={routes.page('starmap-render', 'recipes', 'looking')}>look at it</Link>: a visual
+        change needs eyes on it, not only a green test run. Sizes go through <Code>pen.scale</Code>{' '}
+        — <Code>systemScale()</Code>&apos;s <Code>u</Code>, <Code>k</Code>, <Code>font</Code>, or{' '}
+        <Code>galaxyScale()</Code> on the map — never in absolute units, and tags through{' '}
+        <Code>pen.svg</Code>.
+      </p>
 
-      <P>
-        <strong>Add a colour</strong> — it goes in <C>theme.ts</C>, in <strong>both</strong>{' '}
-        <C>Theme</C> and <C>ThemeInput</C>, with a value in <C>DEFAULT_THEME</C>. A new keyed table
-        also needs merging in <C>resolveTheme()</C> and a required <C>default</C> entry.
-      </P>
+      <p>
+        <strong>Add a colour</strong> — it goes in <Code>theme.ts</Code>, in <strong>both</strong>{' '}
+        <Code>Theme</Code> and <Code>ThemeInput</Code>, with a value in <Code>DEFAULT_THEME</Code>.
+        A new keyed table also needs merging in <Code>resolveTheme()</Code> and a required{' '}
+        <Code>default</Code> entry.
+      </p>
 
-      <P>
+      <p>
         <strong>Add a render option</strong> — the options interface, then the destructuring at the
-        top of <C>renderXContent()</C> with its default value. An option that only one of the two
-        renderers honours is a smell; if it applies to both, put it in both.
-      </P>
+        top of <Code>renderXContent()</Code> with its default value. An option that only one of the
+        two renderers honours is a smell; if it applies to both, put it in both.
+      </p>
 
-      <P>
-        <strong>Add a drawable object</strong> — a <C>draw*</C> function returning a string, and its
-        place in the layer order: <C>SYSTEM_LAYERS</C> or <C>GALAXY_LAYERS</C>, and the{' '}
-        <C>SystemLayer</C> or <C>GalaxyLayer</C> type. Order <em>is</em> the composition. Give its
-        group a <C>data-kind</C> and a <C>data-id</C> so an application can find it, and its colour
-        a home in the theme.
-      </P>
+      <p>
+        <strong>Add a drawable object</strong> — a <Code>draw*</Code> function returning a string,
+        and its place in the layer order: <Code>SYSTEM_LAYERS</Code> or <Code>GALAXY_LAYERS</Code>,
+        and the <Code>SystemLayer</Code> or <Code>GalaxyLayer</Code> type. Order <em>is</em> the
+        composition. Give its group a <Code>data-kind</Code> and a <Code>data-id</Code> so an
+        application can find it, and its colour a home in the theme.
+      </p>
 
-      <P>
+      <p>
         The full checklists, with the tests and docs each change needs, are in{' '}
-        <A href={routes.page('starmap-render', 'contributing')}>Contributing</A>.
-      </P>
+        <Link href={routes.page('starmap-render', 'contributing')}>Contributing</Link>.
+      </p>
     </>
   )
 }

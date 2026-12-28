@@ -1,8 +1,8 @@
 import { Box, List, ListRow, Tag } from '@industrieh/ui-react'
+import { CodeBlock } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
 import { flattenPages, LIBRARIES } from '../libraries'
-import { CodeBlock } from '../site/code'
 import { SITE } from '../site/links'
 import { routes } from '../site/route'
 import { versionOf } from '../site/versions'
@@ -74,7 +74,7 @@ export function Docs(): JSX.Element {
               />
             </List>
           </Box>
-          <CodeBlock lang="md" filename="AGENTS.md" className="" code={RULE} />
+          <CodeBlock title="AGENTS.md" code={RULE} />
         </div>
         <p className="max-w-[72ch] text-sm text-muted">
           In a chat, paste the address. Both files are written when the site is built, from the

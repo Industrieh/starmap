@@ -1,11 +1,9 @@
 import { renderSystem, type ThemeInput } from '@industrieh/starmap-render'
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
 import { RenderCompare } from '../../site/drawing'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 import { SOL } from './fixture'
@@ -46,56 +44,55 @@ const NO_BACKDROP_FIX = renderSystem(SOL, {
 })
 
 export const toc: readonly TocEntry[] = [
-  { id: 'why', title: 'Why colour lives here', depth: 2 },
-  { id: 'merging', title: 'How a theme merges', depth: 2 },
-  { id: 'flat', title: 'The flat colours', depth: 2 },
-  { id: 'ringed', title: 'Which planets wear a ring', depth: 3 },
-  { id: 'tables', title: 'The keyed tables', depth: 2 },
-  { id: 'default-entry', title: 'Every table needs a default', depth: 3 },
-  { id: 'routes', title: 'Route styles', depth: 3 },
-  { id: 'writing', title: 'Writing a light theme', depth: 2 },
-  { id: 'resolve', title: 'Resolving once', depth: 2 },
+  { id: 'why', title: 'Why colour lives here', level: 2 },
+  { id: 'merging', title: 'How a theme merges', level: 2 },
+  { id: 'flat', title: 'The flat colours', level: 2 },
+  { id: 'ringed', title: 'Which planets wear a ring', level: 3 },
+  { id: 'tables', title: 'The keyed tables', level: 2 },
+  { id: 'default-entry', title: 'Every table needs a default', level: 3 },
+  { id: 'routes', title: 'Route styles', level: 3 },
+  { id: 'writing', title: 'Writing a light theme', level: 2 },
+  { id: 'resolve', title: 'Resolving once', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         Every colour the renderer reads, where it comes from, and how to replace one without
         restating the other twenty.
-      </Lead>
+      </p>
 
-      <H2 id="why">Why colour lives here</H2>
-      <P>
-        The core carries no <C>color</C> and no display label. Mapping <C>planet.type</C> to an
-        appearance is a decision of the project that displays it — and a colour written into the
-        model stops being usable the day that project needs a light theme, a colourblind mode, or a
-        fixed brand palette.
-      </P>
+      <Heading id="why">Why colour lives here</Heading>
+      <p>
+        The core carries no <Code>color</Code> and no display label. Mapping{' '}
+        <Code>planet.type</Code> to an appearance is a decision of the project that displays it —
+        and a colour written into the model stops being usable the day that project needs a light
+        theme, a colourblind mode, or a fixed brand palette.
+      </p>
 
-      <Quote>
+      <blockquote>
         No colour in the core, and no world fact in the theme. That line is why the two packages are
         separate.
-      </Quote>
+      </blockquote>
 
-      <P>
+      <p>
         So the theme is a <strong>parameter</strong>. It enters at the call, and the same universe
         can be drawn three different ways on the same page.
-      </P>
+      </p>
 
-      <H2 id="merging">How a theme merges</H2>
-      <P>
-        There are two layers, exactly like the core&apos;s <C>GalaxyInput</C> and <C>Galaxy</C>:{' '}
-        <C>ThemeInput</C> is what you write and every field is optional; <C>Theme</C> is what the
-        drawing functions read and everything is filled in.
-      </P>
+      <Heading id="merging">How a theme merges</Heading>
+      <p>
+        There are two layers, exactly like the core&apos;s <Code>GalaxyInput</Code> and{' '}
+        <Code>Galaxy</Code>: <Code>ThemeInput</Code> is what you write and every field is optional;{' '}
+        <Code>Theme</Code> is what the drawing functions read and everything is filled in.
+      </p>
 
-      <P>
+      <p>
         Tables merge <strong>key by key</strong>, so overriding one colour keeps the rest:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`renderSystem(system, {
   theme: { background: '#000', planets: { terran: '#7ee787' } },
 })
@@ -117,116 +114,117 @@ export default function Content(): JSX.Element {
           alt: 'The same system with one colour changed: Vesper, the terran planet, is pink.',
           label: (
             <>
-              One key changed — <C>{`{ planets: { terran: '#f472b6' } }`}</C>. Vesper is pink;
+              One key changed — <Code>{`{ planets: { terran: '#f472b6' } }`}</Code>. Vesper is pink;
               Aurelia, the star, the belt and the gate are all still the default.
             </>
           ),
         }}
       />
 
-      <Callout tone="warning" title="A RouteStyle is replaced whole">
-        Merging stops at the table level. <C>{`{ routes: { mining: { … } } }`}</C> replaces the
-        whole mining style, because a dash pattern without its width is not a style. Give all three
-        fields.
+      <Callout tone="warn" title="A RouteStyle is replaced whole">
+        Merging stops at the table level. <Code>{`{ routes: { mining: { … } } }`}</Code> replaces
+        the whole mining style, because a dash pattern without its width is not a style. Give all
+        three fields.
       </Callout>
 
-      <Callout tone="note" title="Setting a field to undefined does not erase it">
-        <C>{`{ background: undefined }`}</C> falls back to the default rather than leaving a hole in
-        the drawing, and so does <C>{`{ planets: { terran: undefined } }`}</C>. That is deliberate —
-        a spread would otherwise let an optional variable blank out a colour, and a shape with no{' '}
-        <C>fill</C> comes out black.
+      <Callout title="Setting a field to undefined does not erase it">
+        <Code>{`{ background: undefined }`}</Code> falls back to the default rather than leaving a
+        hole in the drawing, and so does <Code>{`{ planets: { terran: undefined } }`}</Code>. That
+        is deliberate — a spread would otherwise let an optional variable blank out a colour, and a
+        shape with no <Code>fill</Code> comes out black.
       </Callout>
 
-      <H2 id="flat">The flat colours</H2>
-      <P>Fifteen single values. Every one of them is a string, passed straight into SVG.</P>
+      <Heading id="flat">The flat colours</Heading>
+      <p>Fifteen single values. Every one of them is a string, passed straight into SVG.</p>
 
       <PropsTable
+        label="The flat colours of a theme"
         rows={[
           {
             name: 'background',
             type: 'string',
-            defaultValue: '#070b16',
+            default: '#070b16',
             description: 'Fills the whole view.',
           },
           {
             name: 'backdropStar',
             type: 'string',
-            defaultValue: '#cdd9ff',
+            default: '#cdd9ff',
             description: 'The decorative star field behind everything.',
           },
-          { name: 'label', type: 'string', defaultValue: '#dbe4f5', description: 'Text colour.' },
+          { name: 'label', type: 'string', default: '#dbe4f5', description: 'Text colour.' },
           {
             name: 'font',
             type: 'string',
-            defaultValue: 'ui-sans-serif, system-ui, sans-serif',
+            default: 'ui-sans-serif, system-ui, sans-serif',
             description:
               'A font stack, written onto the label groups. Not a colour, but it belongs with them.',
           },
           {
             name: 'orbit',
             type: 'string',
-            defaultValue: '#2b3d63',
+            default: '#2b3d63',
             description: 'Planet orbit circles.',
           },
           {
             name: 'gateOrbit',
             type: 'string',
-            defaultValue: '#43356e',
+            default: '#43356e',
             description: 'Gate orbit circles, which are dashed.',
           },
           {
             name: 'lane',
             type: 'string',
-            defaultValue: '#39507a',
+            default: '#39507a',
             description: 'Hyperlanes, on the galaxy map.',
           },
           {
             name: 'highlight',
             type: 'string',
-            defaultValue: '#9a7bff',
+            default: '#9a7bff',
             description: (
               <>
-                Systems and lanes on the path passed as <C>highlight</C>.
+                Systems and lanes on the path passed as <Code>highlight</Code>.
               </>
             ),
           },
           {
             name: 'habitable',
             type: 'string',
-            defaultValue: '#4fd8a5',
+            default: '#4fd8a5',
             description: (
               <>
-                The ring around a planet whose <C>habitable</C> is true.
+                The ring around a planet whose <Code>habitable</Code> is true.
               </>
             ),
           },
-          { name: 'gate', type: 'string', defaultValue: '#9a7bff', description: 'The gate body.' },
+          { name: 'gate', type: 'string', default: '#9a7bff', description: 'The gate body.' },
           {
             name: 'gateUnstable',
             type: 'string',
-            defaultValue: '#ff6b81',
+            default: '#ff6b81',
             description: (
               <>
-                The ring around a gate whose <C>status</C> is <C>unstable</C>.
+                The ring around a gate whose <Code>status</Code> is <Code>unstable</Code>.
               </>
             ),
           },
           {
             name: 'field',
             type: 'string',
-            defaultValue: '#6b5a2a',
+            default: '#6b5a2a',
             description: 'Outline of an asteroid belt or cluster.',
           },
           {
             name: 'rock',
             type: 'string',
-            defaultValue: '#a89468',
+            default: '#a89468',
             description: 'The rocks inside a field.',
           },
           {
             name: 'light',
             type: 'string',
-            defaultValue: '#ffffff',
+            default: '#ffffff',
             description: (
               <>
                 The light of the drawing: the core of a star, the lit side of a planet, the centre
@@ -238,34 +236,34 @@ export default function Content(): JSX.Element {
           {
             name: 'shade',
             type: 'string',
-            defaultValue: '#000000',
+            default: '#000000',
             description: 'The dark side of a planet.',
           },
         ]}
       />
 
-      <H3 id="ringed">Which planets wear a ring</H3>
-      <P>
-        One value in the theme is not a colour: <C>ringed</C>, the planet types drawn with a ring —
-        for a planet with three <C>moons</C> or more, <C>moons</C> standing in for size, since moons
-        are never drawn. Your own types belong here as much as the core&apos;s suggestions do, and
-        the list you pass replaces the default whole.
-      </P>
+      <Heading level={3} id="ringed">
+        Which planets wear a ring
+      </Heading>
+      <p>
+        One value in the theme is not a colour: <Code>ringed</Code>, the planet types drawn with a
+        ring — for a planet with three <Code>moons</Code> or more, <Code>moons</Code> standing in
+        for size, since moons are never drawn. Your own types belong here as much as the core&apos;s
+        suggestions do, and the list you pass replaces the default whole.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`DEFAULT_THEME.ringed                                 // ['gas', 'ice-giant']
 
 renderSystem(system, { theme: { ringed: ['gas', 'ice-giant', 'gas-dwarf'] } })`}
       />
 
-      <H2 id="tables">The keyed tables</H2>
-      <P>
+      <Heading id="tables">The keyed tables</Heading>
+      <p>
         Four colour tables, each keyed by a value from the model. Here they are with their defaults:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`stars: {          // by star.class
   O: '#9bb0ff',  B: '#aabfff',  A: '#cad7ff',  F: '#f8f7ff',
   G: '#ffe9a8',  K: '#ffc16f',  M: '#ff8f5a',
@@ -293,16 +291,17 @@ factions: {       // by faction.id — drawn as the ring around a system
 }`}
       />
 
-      <H3 id="default-entry">Every table needs a default</H3>
-      <P>
+      <Heading level={3} id="default-entry">
+        Every table needs a default
+      </Heading>
+      <p>
         This is the part people trip on. The core&apos;s vocabularies are{' '}
-        <A href={routes.page('starmap', 'data-model', 'open-unions')}>open unions</A>: a project can
-        invent <C>type: &apos;shattered&apos;</C> and the model accepts it. A colour table therefore{' '}
-        <strong>cannot be exhaustive</strong>.
-      </P>
+        <Link href={routes.page('starmap', 'data-model', 'open-unions')}>open unions</Link>: a
+        project can invent <Code>type: &apos;shattered&apos;</Code> and the model accepts it. A
+        colour table therefore <strong>cannot be exhaustive</strong>.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import { pickColor, resolveTheme } from '@industrieh/starmap-render'
 
 const theme = resolveTheme({ planets: { terran: '#7ee787' } })
@@ -313,21 +312,22 @@ pickColor(theme.planets, undefined)       // '#8b8377' — the default too
 pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
       />
 
-      <P>
-        <C>default</C> is required by the type, so a table you build by hand cannot forget it. That
-        is what guarantees a drawing is never missing a colour. And only a table&apos;s own keys
-        count: a type you happened to call <C>constructor</C> or <C>toString</C> gets the default,
-        not something inherited from <C>Object.prototype</C>.
-      </P>
+      <p>
+        <Code>default</Code> is required by the type, so a table you build by hand cannot forget it.
+        That is what guarantees a drawing is never missing a colour. And only a table&apos;s own
+        keys count: a type you happened to call <Code>constructor</Code> or <Code>toString</Code>{' '}
+        gets the default, not something inherited from <Code>Object.prototype</Code>.
+      </p>
 
-      <H3 id="routes">Route styles</H3>
-      <P>
+      <Heading level={3} id="routes">
+        Route styles
+      </Heading>
+      <p>
         Local routes are the one table whose values are objects rather than strings — a route needs
         a stroke, a dash pattern and a width.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`routes: {         // by localRoute.type
   orbital:     { stroke: '#5f7fa8', dash: '6 8',  width: 1.1 },
   shortcut:    { stroke: '#43607f', dash: '2 10', width: 0.9 },
@@ -338,28 +338,28 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
 }`}
       />
 
-      <P>
-        <C>dash</C> is a <C>stroke-dasharray</C> value, in that syntax: lengths separated by spaces
-        and/or commas — <C>&apos;6 8&apos;</C>, <C>&apos;6,8&apos;</C> and <C>&apos;6, 8&apos;</C>{' '}
-        are the same pattern. An empty string, <C>&apos;none&apos;</C>, or anything that does not
-        read as numbers draws a solid line.
-      </P>
+      <p>
+        <Code>dash</Code> is a <Code>stroke-dasharray</Code> value, in that syntax: lengths
+        separated by spaces and/or commas — <Code>&apos;6 8&apos;</Code>,{' '}
+        <Code>&apos;6,8&apos;</Code> and <Code>&apos;6, 8&apos;</Code> are the same pattern. An
+        empty string, <Code>&apos;none&apos;</Code>, or anything that does not read as numbers draws
+        a solid line.
+      </p>
 
-      <Callout tone="tip" title="The dash patterns are an accessibility decision">
+      <Callout title="The dash patterns are an accessibility decision">
         Each route type gets a <em>distinct</em> pattern, not just a distinct colour — so the map
         stays readable in greyscale, and to a reader who cannot tell two of the colours apart.
         Changing a colour is safe; collapsing two patterns into one costs that.
       </Callout>
 
-      <H2 id="writing">Writing a light theme</H2>
-      <P>
+      <Heading id="writing">Writing a light theme</Heading>
+      <p>
         The default theme is dark. Nothing in the renderer assumes that — a light theme is the same
         object with different values.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
-        filename="theme-light.ts"
+        title="theme-light.ts"
         code={`import type { ThemeInput } from '@industrieh/starmap-render'
 
 export const LIGHT: ThemeInput = {
@@ -395,10 +395,10 @@ renderSystem(system, { theme: LIGHT })`}
         }}
       />
 
-      <Callout tone="warning" title="Check the backdrop when you go light">
-        <C>backdropStar</C> is the one that catches people out. Left at its default it is a pale
-        blue, which all but disappears on a pale background — and you get a drawing that looks oddly
-        empty for no obvious reason.
+      <Callout tone="warn" title="Check the backdrop when you go light">
+        <Code>backdropStar</Code> is the one that catches people out. Left at its default it is a
+        pale blue, which all but disappears on a pale background — and you get a drawing that looks
+        oddly empty for no obvious reason.
       </Callout>
 
       <RenderCompare
@@ -407,8 +407,9 @@ renderSystem(system, { theme: LIGHT })`}
           alt: 'The Sol system on a pale background with the default pale-blue backdrop stars, which are barely visible.',
           label: (
             <>
-              <strong>The trap.</strong> Background, label and orbit changed — <C>backdropStar</C>{' '}
-              forgotten. The star field is still there, and you can barely see it.
+              <strong>The trap.</strong> Background, label and orbit changed —{' '}
+              <Code>backdropStar</Code> forgotten. The star field is still there, and you can barely
+              see it.
             </>
           ),
         }}
@@ -417,22 +418,22 @@ renderSystem(system, { theme: LIGHT })`}
           alt: 'The same system in the full light theme, its grey backdrop stars clearly visible.',
           label: (
             <>
-              <strong>Fixed.</strong> One more line, <C>backdropStar: &apos;#94a3b8&apos;</C>, and
-              the sky comes back.
+              <strong>Fixed.</strong> One more line, <Code>backdropStar: &apos;#94a3b8&apos;</Code>,
+              and the sky comes back.
             </>
           ),
         }}
       />
 
-      <H2 id="resolve">Resolving once</H2>
-      <P>
-        <C>resolveTheme()</C> is cheap but not free — it builds five merged tables. If you render
-        every frame, resolve once outside the loop and pass the result: a theme{' '}
-        <C>resolveTheme()</C> returned is recognised and used as is, so no frame merges anything.
-      </P>
+      <Heading id="resolve">Resolving once</Heading>
+      <p>
+        <Code>resolveTheme()</Code> is cheap but not free — it builds five merged tables. If you
+        render every frame, resolve once outside the loop and pass the result: a theme{' '}
+        <Code>resolveTheme()</Code> returned is recognised and used as is, so no frame merges
+        anything.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import { resolveTheme } from '@industrieh/starmap-render'
 
 // Once.
@@ -444,15 +445,15 @@ function frame(t: number) {
 }`}
       />
 
-      <UL>
-        <LI>
-          <C>DEFAULT_THEME</C> is exported, so you can read a value or spread from it.
-        </LI>
-        <LI>
-          <C>pickColor(table, key)</C> and <C>pickRouteStyle(table, key)</C> are exported too —
-          useful when you draw your own overlay and want it to match.
-        </LI>
-      </UL>
+      <ul>
+        <li>
+          <Code>DEFAULT_THEME</Code> is exported, so you can read a value or spread from it.
+        </li>
+        <li>
+          <Code>pickColor(table, key)</Code> and <Code>pickRouteStyle(table, key)</Code> are
+          exported too — useful when you draw your own overlay and want it to match.
+        </li>
+      </ul>
     </>
   )
 }

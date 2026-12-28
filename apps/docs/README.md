@@ -38,7 +38,8 @@ src/content/            the prose, one module per page
 src/pages/              the home page, the lists of pages, the frame of an article
 src/site/route.ts       from an address to a page, and back
 src/site/navigation.ts  what follows the address: the title, the scroll, the focus
-src/site/               the rest is the toolkit the pages are written with
+src/site/search.tsx     what the search of the bar finds: pages, sections, functions
+src/site/               the rest is what the pages use on top of Industrieh UI
 ```
 
 ## Adding a page
@@ -46,8 +47,8 @@ src/site/               the rest is the toolkit the pages are written with
 Two files decide what a documentation page is:
 
 - [`src/libraries.ts`](src/libraries.ts) — **which pages exist**, how they are
-  grouped, and their one-line descriptions. The side menu, the lists of pages and
-  `llms.txt` all read it.
+  grouped, and their one-line descriptions. The side menu, the lists of pages, the
+  search and `llms.txt` all read it.
 - [`src/content/registry.ts`](src/content/registry.ts) — **what is in them**. A
   page is a module exporting a `toc` and a default component, under
   `src/content/<library>/<slug>.tsx`.
@@ -61,31 +62,37 @@ faster to write and anyone can edit it; TSX gives typechecked components
 component signature changes. For a reference site where most pages are structured
 tables rather than paragraphs, the second set of guarantees won.
 
-### The toolkit
+### What a page is written with
 
-Everything a page is built from lives in [`src/site/`](src/site/):
+The text is in **bare tags**, `<p>`, `<ul>`, `<blockquote>`: the `Prose` of
+Industrieh UI, around every page, gives them their look. It only does so for the
+tags it holds itself, so a page returns a fragment, not a `<div>`. The first
+paragraph is the lead.
 
-| component            | file            | what it is for                                               |
-| -------------------- | --------------- | ------------------------------------------------------------ |
-| `H2`, `P`, `C`, `A`… | `prose.tsx`     | the text — headings take an explicit `id`                    |
-| `CodeBlock`          | `code.tsx`      | code with its colors, and a button to copy it                |
-| `Callout`            | `callout.tsx`   | note / tip / warning / danger, four tones and no more        |
-| `Steps`, `Step`      | `steps.tsx`     | numbered walkthrough, counter in CSS so inserting renumbers  |
-| `PropsTable`         | `props.tsx`     | field, type, description — the shape of every reference page |
-| `ApiEntry`           | `api-entry.tsx` | signature, params, returns, throws, example                  |
-| `PackageManagerTabs` | `install.tsx`   | one command, four package managers, the npm tag added        |
-| `RenderPreview`      | `drawing.tsx`   | a drawing of the renderer, with the call that made it        |
-| `TableOfContents`    | `toc.tsx`       | "On this page", on the right or folded above the text        |
+The rest comes from `@industrieh/ui-react/docs`, and
+[its site](https://industrieh.github.io/ui/) shows each one: `Heading`, `Code`,
+`CodeBlock`, `Callout`, `Steps`, `PropsTable`. `Link` is in
+`@industrieh/ui-react`.
 
-Headings take their `id` as a required prop rather than deriving it from the
-text. The table of contents links to those ids, and a derived id breaks silently
-the day someone rewords a heading.
+[`src/site/`](src/site/) only holds what is about starmap:
+
+| component                        | file               | what it is for                                        |
+| -------------------------------- | ------------------ | ----------------------------------------------------- |
+| `SectionLink`                    | `section-link.tsx` | a link, in the text, to a section of the same page    |
+| `ApiEntry`                       | `api-entry.tsx`    | signature, params, returns, throws, example           |
+| `PackageManagerTabs`             | `install.tsx`      | one command, four package managers, the npm tag added |
+| `RenderPreview`, `RenderCompare` | `drawing.tsx`      | a drawing of the renderer, or two, in a `Preview`     |
+
+`Heading` takes its `id` as a required prop rather than deriving it from the
+text. The table of contents and the search link to those ids, and a derived id
+breaks silently the day someone rewords a heading.
 
 ## Links cannot break
 
 - **An address is never typed.** [`src/site/route.ts`](src/site/route.ts) makes
   them all: `routes.page('starmap', 'quickstart', 'build')` is the section `build`
-  of a page. Inside a page, `<A href="#build">` leads to one of its own sections.
+  of a page. Inside a page, `<SectionLink id="build">` leads to one of its own
+  sections.
 - **The tests follow every link.** [`tests/site.test.tsx`](../../tests/site.test.tsx)
   renders all the pages. A link to a page, or to a section, that does not exist
   fails `bun run test` and says which. So does a line of "On this page" that is not
@@ -107,13 +114,14 @@ you change how something looks.
 
 - **Use its components first.** A color is a variable (`text-muted`,
   `border-line`, `var(--ih-…)`), never a hex value: both themes then work.
-- **`src/site/` holds what it does not have yet** — a block of code, a props
-  table, a table of contents. When one of them arrives in Industrieh UI, the copy
-  here goes away.
-- **Look at both themes, and at 390px wide.** Dark is the default. The choice is
-  kept in the browser under `ih-site-theme`, the same key as the site of
+- **A component it does not have is made there**, not here. What was written here
+  first, the blocks of code, the props tables, the table of contents, is now in
+  its `0.1.0-beta.4`, and the copies are gone.
+- **Look at both themes, and at 390px wide.** Dark is the default. `ThemeSwitch`
+  keeps the choice in the browser under `ih-theme`, the same key as the site of
   Industrieh UI, which is on the same origin: it follows the reader from one to
-  the other.
+  the other. `index.html` reads it before the first paint, and still reads
+  `ih-site-theme`, its name before.
 
 ## The drawings are real
 

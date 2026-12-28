@@ -1,6 +1,6 @@
 import { findRoute, indexNetwork, indexSystems } from '@industrieh/starmap'
 import { renderGalaxy } from '@industrieh/starmap-render'
-import { Box, Figure, Select, Tag } from '@industrieh/ui-react'
+import { Box, Combobox, Figure, Tag } from '@industrieh/ui-react'
 import { type JSX, type MouseEvent, useMemo, useState } from 'react'
 
 import { heroGalaxy, longestRoute } from '../../../../../scripts/hero-galaxy'
@@ -46,10 +46,8 @@ export function RoutePlanner(): JSX.Element {
   return (
     <Box screen title="Plan a route" aside={<Tag>{heroGalaxy.meta.systemCount} systems</Tag>}>
       <div className="grid grid-cols-2 gap-3 px-4 pb-4">
-        {/* A list this long asks for a Combobox. The one of Industrieh UI 0.1.0-beta.3 closes as soon
-            as it opens, when the chosen row is further down than what the list shows. */}
-        <Select label="From" options={CHOICES} value={from} onChange={setFrom} />
-        <Select label="To" options={CHOICES} value={to} onChange={setTo} />
+        <Combobox label="From" options={CHOICES} value={from} onChange={setFrom} />
+        <Combobox label="To" options={CHOICES} value={to} onChange={setTo} />
       </div>
       <div aria-live="polite">
         {route ? (

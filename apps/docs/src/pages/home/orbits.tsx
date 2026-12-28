@@ -101,7 +101,7 @@ export function Orbits(): JSX.Element {
             }}
           />
           <Button
-            {...(playing ? { icon: 'pause' } : {})}
+            icon={playing ? 'pause' : 'play'}
             className="self-center"
             onClick={() => {
               if (!playing && t >= LAST) setT(0)

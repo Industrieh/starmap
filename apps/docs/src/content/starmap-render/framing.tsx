@@ -1,11 +1,9 @@
 import { renderSystem, renderSystemContent } from '@industrieh/starmap-render'
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
 import { RenderCompare, RenderPreview } from '../../site/drawing'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 import { SOL } from './fixture'
@@ -32,61 +30,65 @@ const ODD_ID = /id="([^"]+)"/.exec(
 )?.[1]
 
 export const toc: readonly TocEntry[] = [
-  { id: 'world-units', title: 'Nothing is ever a pixel', depth: 2 },
-  { id: 'viewbox', title: 'The two viewBoxes', depth: 2 },
-  { id: 'margins', title: 'Margins', depth: 3 },
-  { id: 'size', title: 'Giving it a size', depth: 2 },
-  { id: 'letterbox', title: 'Why the background is oversized', depth: 2 },
-  { id: 'embedding', title: 'Four ways to embed it', depth: 2 },
-  { id: 'ids', title: 'Two drawings on one page', depth: 2 },
-  { id: 'a11y', title: 'Accessibility', depth: 2 },
+  { id: 'world-units', title: 'Nothing is ever a pixel', level: 2 },
+  { id: 'viewbox', title: 'The two viewBoxes', level: 2 },
+  { id: 'margins', title: 'Margins', level: 3 },
+  { id: 'size', title: 'Giving it a size', level: 2 },
+  { id: 'letterbox', title: 'Why the background is oversized', level: 2 },
+  { id: 'embedding', title: 'Four ways to embed it', level: 2 },
+  { id: 'ids', title: 'Two drawings on one page', level: 2 },
+  { id: 'a11y', title: 'Accessibility', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         How a drawing decides what to show, how it scales to the space it is given, and the four
         places a string can go.
-      </Lead>
+      </p>
 
-      <H2 id="world-units">Nothing is ever a pixel</H2>
-      <P>
+      <Heading id="world-units">Nothing is ever a pixel</Heading>
+      <p>
         Every coordinate the renderer writes is in <strong>world units</strong> — the same units
-        your galaxy is described in. A planet at <C>orbit: 150</C> is drawn at 150.
-      </P>
+        your galaxy is described in. A planet at <Code>orbit: 150</Code> is drawn at 150.
+      </p>
 
-      <Quote>
+      <blockquote>
         The viewBox does the scaling. That is the whole reason one string is both a 32-pixel
         thumbnail and a full-screen map.
-      </Quote>
+      </blockquote>
 
-      <P>
+      <p>
         Which means resizing costs nothing: the same document, in a bigger box, is bigger. There is
         no re-render, no recalculation, no second string.
-      </P>
+      </p>
 
-      <H2 id="viewbox">The two viewBoxes</H2>
-      <P>Each renderer frames differently, because a system and a galaxy are shaped differently.</P>
+      <Heading id="viewbox">The two viewBoxes</Heading>
+      <p>Each renderer frames differently, because a system and a galaxy are shaped differently.</p>
 
-      <H3 id="margins">Margins</H3>
+      <Heading level={3} id="margins">
+        Margins
+      </Heading>
       <PropsTable
+        label="The default margins"
         rows={[
           {
             name: 'systemViewBox',
             type: '(system, margin?) => ViewBox',
-            defaultValue: 'SYSTEM_MARGIN = 0.45',
+            default: 'SYSTEM_MARGIN = 0.45',
             description: (
               <>
-                Square, centred on the origin — a system&apos;s star is always at <C>(0, 0)</C>. The
-                span is <C>outerLimit</C> plus the margin, as a fraction of it.
+                Square, centred on the origin — a system&apos;s star is always at{' '}
+                <Code>(0, 0)</Code>. The span is <Code>outerLimit</Code> plus the margin, as a
+                fraction of it.
               </>
             ),
           },
           {
             name: 'galaxyViewBox',
             type: '(galaxy, margin?) => ViewBox',
-            defaultValue: 'GALAXY_MARGIN = 0.12',
+            default: 'GALAXY_MARGIN = 0.12',
             description: (
               <>
                 The bounding box of the systems, plus a margin as a fraction of the largest
@@ -99,7 +101,6 @@ export default function Content(): JSX.Element {
       />
 
       <CodeBlock
-        lang="ts"
         code={`import { systemViewBox, galaxyViewBox, viewBoxAttr } from '@industrieh/starmap-render'
 
 // Sol's outerLimit is 300, and the default margin adds 45%.
@@ -116,11 +117,11 @@ galaxyViewBox(galaxy)
 viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
       />
 
-      <P>
-        <C>viewBoxAttr()</C> writes two decimals, and more in a view under 100 units across. A map
-        you zoom far into therefore keeps moving smoothly, instead of jumping by hundredths of a
+      <p>
+        <Code>viewBoxAttr()</Code> writes two decimals, and more in a view under 100 units across. A
+        map you zoom far into therefore keeps moving smoothly, instead of jumping by hundredths of a
         unit.
-      </P>
+      </p>
 
       <RenderCompare
         left={{
@@ -128,8 +129,8 @@ viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
           alt: 'The Sol system cropped tight to its gate orbit, with no margin around it.',
           label: (
             <>
-              <C>margin: 0</C> — cropped to the outermost object, which here is the gate&apos;s
-              orbit.
+              <Code>margin: 0</Code> — cropped to the outermost object, which here is the
+              gate&apos;s orbit.
             </>
           ),
         }}
@@ -138,13 +139,13 @@ viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
           alt: 'The Sol system with the default margin around it.',
           label: (
             <>
-              The default <C>0.45</C>. The same drawing, with room to breathe around it.
+              The default <Code>0.45</Code>. The same drawing, with room to breathe around it.
             </>
           ),
         }}
       />
 
-      <Callout tone="tip" title="A bigger margin is how you leave room for your own overlay">
+      <Callout title="A bigger margin is how you leave room for your own overlay">
         Ship names, range circles, a selection ring — anything you draw yourself needs somewhere to
         go. Raising the margin gives it space without touching the model.
       </Callout>
@@ -157,58 +158,59 @@ viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
         caption="margin: 1.2 — the system now occupies less than half the frame, and everything outside it is yours."
       />
 
-      <P>Two degenerate cases are handled rather than left to break:</P>
+      <p>Two degenerate cases are handled rather than left to break:</p>
 
-      <UL>
-        <LI>
-          a system whose <C>outerLimit</C> is <C>0</C> or nonsense frames at <C>100</C>;
-        </LI>
-        <LI>
+      <ul>
+        <li>
+          a system whose <Code>outerLimit</Code> is <Code>0</Code> or nonsense frames at{' '}
+          <Code>100</Code>;
+        </li>
+        <li>
           a galaxy with one system has no size to frame: it gets a view 200 units across, centred on
           that system. Several systems in a straight line would give a box with no width or no
           height, which renders as nothing, so the thin side is widened.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <H2 id="size">Giving it a size</H2>
-      <P>
-        By default the root <C>&lt;svg&gt;</C> carries no <C>width</C> and no <C>height</C>, so it
-        fills whatever container it is put in. Pass them when you want a fixed size:
-      </P>
+      <Heading id="size">Giving it a size</Heading>
+      <p>
+        By default the root <Code>&lt;svg&gt;</Code> carries no <Code>width</Code> and no{' '}
+        <Code>height</Code>, so it fills whatever container it is put in. Pass them when you want a
+        fixed size:
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`renderSystem(system)                              // fills its box
 renderSystem(system, { width: 700, height: 700 }) // exactly 700×700 pixels`}
       />
 
-      <P>
-        The document is always <C>preserveAspectRatio=&quot;xMidYMid meet&quot;</C>: the drawing is
-        centred, and scaled until it fits entirely. It is never cropped and never stretched.
-      </P>
+      <p>
+        The document is always <Code>preserveAspectRatio=&quot;xMidYMid meet&quot;</Code>: the
+        drawing is centred, and scaled until it fits entirely. It is never cropped and never
+        stretched.
+      </p>
 
-      <H2 id="letterbox">Why the background is oversized</H2>
-      <P>
+      <Heading id="letterbox">Why the background is oversized</Heading>
+      <p>
         This is the one piece of the output that looks like a mistake and is not. The background
         rectangle is <strong>three times the viewBox</strong>, centred on it:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
-        noCopy
+        copy={false}
         code={`viewBox="-435 -435 870 870"
 <rect x="-1305" y="-1305" width="2610" height="2610" fill="#070b16"/>
        ↑ three times as wide, and offset by one viewBox`}
       />
 
-      <P>
-        The reason is <C>preserveAspectRatio</C>. When the box you give a drawing does not have the
-        same shape as its <C>viewBox</C>, the renderer letterboxes it — and{' '}
+      <p>
+        The reason is <Code>preserveAspectRatio</Code>. When the box you give a drawing does not
+        have the same shape as its <Code>viewBox</Code>, the renderer letterboxes it — and{' '}
         <strong>those bands sit outside the viewBox</strong>. A rectangle of exactly the right size
         would leave them transparent, showing the page through them.
-      </P>
+      </p>
 
-      <Callout tone="note" title="What you would see without it">
+      <Callout title="What you would see without it">
         A square system drawn in a wide container would have two vertical strips of your page&apos;s
         own background down the sides. It reads as a rendering bug, and it is the first thing you
         notice on a non-square container — which is why it is worth testing one.
@@ -221,11 +223,10 @@ renderSystem(system, { width: 700, height: 700 }) // exactly 700×700 pixels`}
         caption="This frame is wider than it is tall, and the system inside it is square — so it is letterboxed. The reason you cannot tell is the oversized rectangle: the dark background runs edge to edge instead of stopping at the viewBox."
       />
 
-      <H2 id="embedding">Four ways to embed it</H2>
-      <P>It is a string, so there is no single right answer.</P>
+      <Heading id="embedding">Four ways to embed it</Heading>
+      <p>It is a string, so there is no single right answer.</p>
 
       <CodeBlock
-        lang="ts"
         code={`// 1. A file — the drawing is standalone, xmlns and all.
 await Bun.write('sol.svg', renderSystem(system))
 
@@ -244,6 +245,7 @@ return new Response(renderSystem(system), {
       />
 
       <PropsTable
+        label="The ways to embed a drawing"
         rows={[
           {
             name: 'File',
@@ -255,7 +257,7 @@ return new Response(renderSystem(system), {
             type: 'in the DOM',
             description: (
               <>
-                The only one where <C>data-id</C> is reachable. Costs a parse per render.
+                The only one where <Code>data-id</Code> is reachable. Costs a parse per render.
               </>
             ),
           },
@@ -273,28 +275,27 @@ return new Response(renderSystem(system), {
         ]}
       />
 
-      <Callout tone="warning" title="encodeURIComponent, not raw">
-        A raw SVG in a <C>data:</C> URI breaks on the first <C>#</C> — which every hex colour in the
-        theme contains. Encode it, always.
+      <Callout tone="warn" title="encodeURIComponent, not raw">
+        A raw SVG in a <Code>data:</Code> URI breaks on the first <Code>#</Code> — which every hex
+        colour in the theme contains. Encode it, always.
       </Callout>
 
-      <H2 id="ids">Two drawings on one page</H2>
-      <P>
-        A drawing declares gradients in <C>&lt;defs&gt;</C>, and{' '}
+      <Heading id="ids">Two drawings on one page</Heading>
+      <p>
+        A drawing declares gradients in <Code>&lt;defs&gt;</Code>, and{' '}
         <strong>SVG ids are global to the page</strong>. Two drawings inlined side by side with the
         same prefix would both reference the first one&apos;s gradients — and the gradients carry
         the star&apos;s colour, so the second would wear the first one&apos;s.
-      </P>
+      </p>
 
-      <P>
-        That is why a system&apos;s prefix defaults to <C>starmap-</C> followed by its own id: two
-        different systems never collide, with nothing to pass. The one case left is the{' '}
+      <p>
+        That is why a system&apos;s prefix defaults to <Code>starmap-</Code> followed by its own id:
+        two different systems never collide, with nothing to pass. The one case left is the{' '}
         <em>same</em> system drawn twice, in themes that change its gradients — its star colours, or{' '}
-        <C>light</C> and <C>shade</C>.
-      </P>
+        <Code>light</Code> and <Code>shade</Code>.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`// Two systems: nothing to do.
 container.innerHTML = renderSystem(sol) + renderSystem(vega)
 // → #starmap-sol-glow and #starmap-vega-glow
@@ -305,29 +306,29 @@ container.innerHTML =
   renderSystem(sol, { theme: { stars: { G: '#ff9d5c' } }, idPrefix: 'sol-warm' })`}
       />
 
-      <P>
-        A prefix is cleaned up on the way in: anything but ASCII letters, digits, <C>-</C> and{' '}
-        <C>_</C> becomes <C>_</C>, a leading non-letter gets one in front, and a short hash of the
-        original follows — a system called <C>alpha centauri</C> declares <C>#{ODD_ID}</C>, not a
-        broken reference, and two ids written in Cyrillic or in Chinese do not end up as the same
-        run of <C>_</C>. The galaxy map keeps a fixed default, <C>starmap</C>; two maps on one page
-        need prefixes of their own only if their themes differ.
-      </P>
+      <p>
+        A prefix is cleaned up on the way in: anything but ASCII letters, digits, <Code>-</Code> and{' '}
+        <Code>_</Code> becomes <Code>_</Code>, a leading non-letter gets one in front, and a short
+        hash of the original follows — a system called <Code>alpha centauri</Code> declares{' '}
+        <Code>#{ODD_ID}</Code>, not a broken reference, and two ids written in Cyrillic or in
+        Chinese do not end up as the same run of <Code>_</Code>. The galaxy map keeps a fixed
+        default, <Code>starmap</Code>; two maps on one page need prefixes of their own only if their
+        themes differ.
+      </p>
 
-      <Callout tone="tip" title="It only matters when inlining">
-        A <C>data:</C> URI and an <C>&lt;img&gt;</C> each get their own document, so ids cannot
-        collide. This is an inline-SVG problem exclusively.
+      <Callout title="It only matters when inlining">
+        A <Code>data:</Code> URI and an <Code>&lt;img&gt;</Code> each get their own document, so ids
+        cannot collide. This is an inline-SVG problem exclusively.
       </Callout>
 
-      <H2 id="a11y">Accessibility</H2>
-      <P>
-        Pass <C>title</C> and the document gains a <C>&lt;title&gt;</C> child and{' '}
-        <C>role=&quot;img&quot;</C> — which is what makes a screen reader announce it instead of
-        skipping it.
-      </P>
+      <Heading id="a11y">Accessibility</Heading>
+      <p>
+        Pass <Code>title</Code> and the document gains a <Code>&lt;title&gt;</Code> child and{' '}
+        <Code>role=&quot;img&quot;</Code> — which is what makes a screen reader announce it instead
+        of skipping it.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`renderSystem(system, { title: \`\${system.name} — \${system.planets.length} planets\` })
 
 // <svg … role="img">
@@ -341,29 +342,28 @@ container.innerHTML =
         caption="Visually identical, and announced as “Sol — 2 planets” instead of skipped. Hover it and your browser will show the title too."
       />
 
-      <P>
-        Without it there is no <C>role</C> and no title, which is the right default for a purely
-        decorative drawing. Say something useful, or say nothing.
-      </P>
+      <p>
+        Without it there is no <Code>role</Code> and no title, which is the right default for a
+        purely decorative drawing. Say something useful, or say nothing.
+      </p>
 
-      <P>
-        An interactive drawing wants something else again. <C>role=&quot;img&quot;</C> presents the
-        drawing as one picture and hides everything inside it from assistive technology — the right
-        call for an illustration, the wrong one for a map whose systems can be selected. Pass{' '}
-        <C>role: false</C> to keep the title and drop the role, then make the objects reachable
-        yourself:
-      </P>
+      <p>
+        An interactive drawing wants something else again. <Code>role=&quot;img&quot;</Code>{' '}
+        presents the drawing as one picture and hides everything inside it from assistive technology
+        — the right call for an illustration, the wrong one for a map whose systems can be selected.
+        Pass <Code>role: false</Code> to keep the title and drop the role, then make the objects
+        reachable yourself:
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`renderSystem(system, { title: 'Sol', role: false })   // a <title>, no role="img"`}
       />
 
-      <P>
+      <p>
         Colour is not the only channel:{' '}
-        <A href={routes.page('starmap-render', 'theming', 'routes')}>route styles</A> carry distinct
-        dash patterns for the same reason.
-      </P>
+        <Link href={routes.page('starmap-render', 'theming', 'routes')}>route styles</Link> carry
+        distinct dash patterns for the same reason.
+      </p>
     </>
   )
 }

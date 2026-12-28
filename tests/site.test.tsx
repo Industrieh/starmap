@@ -78,15 +78,14 @@ test('every line of "On this page" leads to a title of the page, of the same lev
   for (const [key, { toc }] of Object.entries(CONTENT)) {
     const [library, slug] = key.split('/') as [string, string]
     const html = pages.get(routes.page(library, slug))!
-    // An entry of the API is a section, and its title an `h3`.
     const levels = new Map(
-      [...html.matchAll(/<(h[23]|section)\b[^>]*?\sid="([^"]+)"/g)].map(([, tag, id]) => [
+      [...html.matchAll(/<h([23])\b[^>]*?\sid="([^"]+)"/g)].map(([, level, id]) => [
         id!,
-        tag === 'h2' ? 2 : 3,
+        Number(level),
       ]),
     )
     expect(toc.map(({ id }) => `${key}#${id}, level ${levels.get(id)}`)).toEqual(
-      toc.map(({ id, depth }) => `${key}#${id}, level ${depth}`),
+      toc.map(({ id, level }) => `${key}#${id}, level ${level}`),
     )
   }
 })

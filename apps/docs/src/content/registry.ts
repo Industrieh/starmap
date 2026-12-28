@@ -34,13 +34,14 @@ import * as modelRandomness from './starmap/randomness'
 import * as modelRecipes from './starmap/recipes'
 
 /**
- * One line of the "On this page" menu. `depth` is `2` for a section and `3` for
- * a subsection — the only two levels a reader can hold in their head at once.
+ * One line of the "On this page" menu, which the search reads too. `level` is `2`
+ * for a section and `3` for a subsection — the only two levels a reader can hold
+ * in their head at once.
  */
 export interface TocEntry {
   id: string
   title: string
-  depth: 2 | 3
+  level: 2 | 3
 }
 
 export interface DocContent {

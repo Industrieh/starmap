@@ -1,80 +1,79 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
 import { PackageManagerTabs } from '../../site/install'
-import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import { installName, versionOf } from '../../site/versions'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'install', title: 'Install it', depth: 2 },
-  { id: 'requirements', title: 'What it needs from you', depth: 2 },
-  { id: 'imports', title: 'Importing', depth: 2 },
-  { id: 'no-bundler', title: 'Without a bundler', depth: 2 },
-  { id: 'next', title: 'Next step', depth: 2 },
+  { id: 'install', title: 'Install it', level: 2 },
+  { id: 'requirements', title: 'What it needs from you', level: 2 },
+  { id: 'imports', title: 'Importing', level: 2 },
+  { id: 'no-bundler', title: 'Without a bundler', level: 2 },
+  { id: 'next', title: 'Next step', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         One package, no dependencies. If your project already builds TypeScript or modern
         JavaScript, there is nothing else to set up.
-      </Lead>
+      </p>
 
-      <H2 id="install">Install it</H2>
+      <Heading id="install">Install it</Heading>
       <PackageManagerTabs packageName="@industrieh/starmap" />
 
-      <P>
+      <p>
         That is the whole installation. The package pulls nothing else in — you can check the
         lockfile afterwards and find it alone.
-      </P>
+      </p>
 
-      <H2 id="requirements">What it needs from you</H2>
-      <P>
+      <Heading id="requirements">What it needs from you</Heading>
+      <p>
         Very little, and deliberately so. The library is pure logic: it never touches the DOM, never
-        reaches for <C>window</C>, and never calls <C>Math.random()</C>.
-      </P>
+        reaches for <Code>window</Code>, and never calls <Code>Math.random()</Code>.
+      </p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>Any JavaScript runtime.</strong> Browser, Node 18 or later, Bun, Deno, a Web
           Worker, a server, React Native, or inside a game engine. The same code runs everywhere —
           it sticks to ES2022 built-ins, so nothing newer than Node 18 ships is ever called.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>ES modules.</strong> The package ships ESM only, with type declarations alongside.
           There is no CommonJS build.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>TypeScript 5 or later</strong>, if you use TypeScript. It is optional — the
           library is plain JavaScript at runtime — but the types are most of what makes it pleasant,
           so it would be a shame.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <Callout tone="note" title="“Object is possibly undefined”, on an example?">
-        A project made by <C>tsc --init</C> has <C>noUncheckedIndexedAccess</C> on, and{' '}
-        <C>galaxy.systems[0]</C> may then be <C>undefined</C>. The examples of this site leave that
-        check out. Write <C>galaxy.systems[0]!</C> where you know better, or look the system up by
-        its id with <A href={routes.page('starmap', 'api', 'indexSystems')}>indexSystems()</A>.
+      <Callout title="“Object is possibly undefined”, on an example?">
+        A project made by <Code>tsc --init</Code> has <Code>noUncheckedIndexedAccess</Code> on, and{' '}
+        <Code>galaxy.systems[0]</Code> may then be <Code>undefined</Code>. The examples of this site
+        leave that check out. Write <Code>galaxy.systems[0]!</Code> where you know better, or look
+        the system up by its id with{' '}
+        <Link href={routes.page('starmap', 'api', 'indexSystems')}>indexSystems()</Link>.
       </Callout>
 
-      <Callout tone="note" title="No build step of your own">
+      <Callout title="No build step of your own">
         The package ships pre-built. You do not need a compiler, a plugin, or a loader to consume
         it: your bundler treats it like any other ESM dependency.
       </Callout>
 
-      <H2 id="imports">Importing</H2>
-      <P>
+      <Heading id="imports">Importing</Heading>
+      <p>
         Everything comes from the package root. There are no sub-paths to remember, and the exports
         are named so your bundler can drop what you do not use.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import {
   createGalaxy,          // build a universe from a description
   validateGalaxy,        // check one you read back from disk
@@ -87,21 +86,20 @@ export default function Content(): JSX.Element {
 } from '@industrieh/starmap'`}
       />
 
-      <P>
-        Types are exported next to the functions, so <C>{`import type { Galaxy }`}</C> works the
-        same way. The two you will reach for most are <C>GalaxyInput</C>, which describes what you
-        write, and <C>Galaxy</C>, which describes what you get back.
-      </P>
+      <p>
+        Types are exported next to the functions, so <Code>{`import type { Galaxy }`}</Code> works
+        the same way. The two you will reach for most are <Code>GalaxyInput</Code>, which describes
+        what you write, and <Code>Galaxy</Code>, which describes what you get back.
+      </p>
 
-      <H2 id="no-bundler">Without a bundler</H2>
-      <P>
+      <Heading id="no-bundler">Without a bundler</Heading>
+      <p>
         Because it is dependency-free ESM, the library also loads straight from a CDN — handy for a
         sketch, a CodePen, or a quick check that an idea holds.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
-        filename="index.html"
+        title="index.html"
         code={`<script type="module">
   import { createGalaxy } from 'https://esm.sh/${installName('@industrieh/starmap')}'
 
@@ -113,18 +111,18 @@ export default function Content(): JSX.Element {
 </script>`}
       />
 
-      <Callout tone="tip" title="Pin the version in production">
+      <Callout title="Pin the version in production">
         This URL follows every new release, which is exactly what you do not want in something you
-        ship. Put the exact version in it — <C>@industrieh/starmap@{versionOf('starmap')}</C> — once
-        the sketch becomes real.
+        ship. Put the exact version in it — <Code>@industrieh/starmap@{versionOf('starmap')}</Code>{' '}
+        — once the sketch becomes real.
       </Callout>
 
-      <H2 id="next">Next step</H2>
-      <P>
-        Installed. The <A href={routes.page('starmap', 'quickstart')}>Quickstart</A> builds a small
-        universe from nothing, then queries it — about fifteen minutes, and you will have touched
-        every part of the library that matters.
-      </P>
+      <Heading id="next">Next step</Heading>
+      <p>
+        Installed. The <Link href={routes.page('starmap', 'quickstart')}>Quickstart</Link> builds a
+        small universe from nothing, then queries it — about fifteen minutes, and you will have
+        touched every part of the library that matters.
+      </p>
     </>
   )
 }

@@ -1,52 +1,53 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
 import { ApiEntry } from '../../site/api-entry'
-import { Callout } from '../../site/callout'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, Lead, P } from '../../site/prose'
 import { routes } from '../../site/route'
+import { SectionLink } from '../../site/section-link'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'rendering', title: 'Rendering', depth: 2 },
-  { id: 'renderSystem', title: 'renderSystem', depth: 3 },
-  { id: 'renderSystemContent', title: 'renderSystemContent', depth: 3 },
-  { id: 'renderGalaxy', title: 'renderGalaxy', depth: 3 },
-  { id: 'renderGalaxyContent', title: 'renderGalaxyContent', depth: 3 },
-  { id: 'layers', title: 'SYSTEM_LAYERS / GALAXY_LAYERS', depth: 3 },
-  { id: 'options', title: 'Options', depth: 2 },
-  { id: 'framing', title: 'Framing', depth: 2 },
-  { id: 'systemViewBox', title: 'systemViewBox', depth: 3 },
-  { id: 'galaxyViewBox', title: 'galaxyViewBox', depth: 3 },
-  { id: 'viewBoxAttr', title: 'viewBoxAttr', depth: 3 },
-  { id: 'svgDocument', title: 'svgDocument', depth: 3 },
-  { id: 'scales', title: 'systemScale / galaxyScale', depth: 3 },
-  { id: 'shapes', title: 'Shapes', depth: 2 },
-  { id: 'arcPath', title: 'arcPath', depth: 3 },
-  { id: 'backdropStars', title: 'backdropStars', depth: 3 },
-  { id: 'theme', title: 'Theme', depth: 2 },
-  { id: 'resolveTheme', title: 'resolveTheme', depth: 3 },
-  { id: 'pickColor', title: 'pickColor / pickRouteStyle', depth: 3 },
-  { id: 'primitives', title: 'String primitives', depth: 2 },
-  { id: 'svgPrimitives', title: 'svgPrimitives', depth: 3 },
-  { id: 'types', title: 'Types', depth: 2 },
+  { id: 'rendering', title: 'Rendering', level: 2 },
+  { id: 'renderSystem', title: 'renderSystem', level: 3 },
+  { id: 'renderSystemContent', title: 'renderSystemContent', level: 3 },
+  { id: 'renderGalaxy', title: 'renderGalaxy', level: 3 },
+  { id: 'renderGalaxyContent', title: 'renderGalaxyContent', level: 3 },
+  { id: 'layers', title: 'SYSTEM_LAYERS / GALAXY_LAYERS', level: 3 },
+  { id: 'options', title: 'Options', level: 2 },
+  { id: 'framing', title: 'Framing', level: 2 },
+  { id: 'systemViewBox', title: 'systemViewBox', level: 3 },
+  { id: 'galaxyViewBox', title: 'galaxyViewBox', level: 3 },
+  { id: 'viewBoxAttr', title: 'viewBoxAttr', level: 3 },
+  { id: 'svgDocument', title: 'svgDocument', level: 3 },
+  { id: 'scales', title: 'systemScale / galaxyScale', level: 3 },
+  { id: 'shapes', title: 'Shapes', level: 2 },
+  { id: 'arcPath', title: 'arcPath', level: 3 },
+  { id: 'backdropStars', title: 'backdropStars', level: 3 },
+  { id: 'theme', title: 'Theme', level: 2 },
+  { id: 'resolveTheme', title: 'resolveTheme', level: 3 },
+  { id: 'pickColor', title: 'pickColor / pickRouteStyle', level: 3 },
+  { id: 'primitives', title: 'String primitives', level: 2 },
+  { id: 'svgPrimitives', title: 'svgPrimitives', level: 3 },
+  { id: 'types', title: 'Types', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
-        Every export of <C>@industrieh/starmap-render</C>, with its signature. Everything comes from
-        the package root.
-      </Lead>
+      <p>
+        Every export of <Code>@industrieh/starmap-render</Code>, with its signature. Everything
+        comes from the package root.
+      </p>
 
-      <Callout tone="note" title="Looking for explanations rather than signatures?">
-        <A href={routes.page('starmap-render', 'drawing')}>Drawing</A> covers the layers,{' '}
-        <A href={routes.page('starmap-render', 'theming')}>Theming</A> the colours,{' '}
-        <A href={routes.page('starmap-render', 'framing')}>Framing</A> the viewBox and embedding.
+      <Callout title="Looking for explanations rather than signatures?">
+        <Link href={routes.page('starmap-render', 'drawing')}>Drawing</Link> covers the layers,{' '}
+        <Link href={routes.page('starmap-render', 'theming')}>Theming</Link> the colours,{' '}
+        <Link href={routes.page('starmap-render', 'framing')}>Framing</Link> the viewBox and
+        embedding.
       </Callout>
 
-      <H2 id="rendering">Rendering</H2>
+      <Heading id="rendering">Rendering</Heading>
 
       <ApiEntry
         id="renderSystem"
@@ -63,20 +64,20 @@ export default function Content(): JSX.Element {
             type: 'StarSystem',
             description: (
               <>
-                One system — <C>galaxy.systems[0]</C>, not the galaxy.
+                One system — <Code>galaxy.systems[0]</Code>, not the galaxy.
               </>
             ),
           },
           {
             name: 'options',
             type: 'RenderSystemOptions',
-            description: <A href="#options">See the table below.</A>,
+            description: <SectionLink id="options">See the table below.</SectionLink>,
           },
         ]}
         returns={
           <>
-            A complete <C>&lt;svg&gt;…&lt;/svg&gt;</C> string — write it to a file, inline it, or
-            put it in a <C>data:</C> URI.
+            A complete <Code>&lt;svg&gt;…&lt;/svg&gt;</Code> string — write it to a file, inline it,
+            or put it in a <Code>data:</Code> URI.
           </>
         }
         example={`const svg = renderSystem(galaxy.systems[0], { t: 12.5, width: 700, height: 700 })
@@ -93,9 +94,9 @@ await Bun.write('sol.svg', svg)`}
 ): string`}
         summary={
           <>
-            The same drawing, without the <C>&lt;svg&gt;</C> around it. This is what an interactive
-            application wants: it owns the root element, so it owns the <C>viewBox</C> — and pan and
-            zoom are then nothing more than changing it.
+            The same drawing, without the <Code>&lt;svg&gt;</Code> around it. This is what an
+            interactive application wants: it owns the root element, so it owns the{' '}
+            <Code>viewBox</Code> — and pan and zoom are then nothing more than changing it.
           </>
         }
         example={`const body = renderSystemContent(system, { t })
@@ -115,7 +116,7 @@ container.innerHTML = \`<svg viewBox="\${viewBoxAttr(box)}">\${body}</svg>\``}
           <>
             Draw the whole map: systems as points, hyperlanes as the network between them.{' '}
             <strong>Takes no </strong>
-            <C>t</C> — at galaxy scale a planet is smaller than a rounding error.
+            <Code>t</Code> — at galaxy scale a planet is smaller than a rounding error.
           </>
         }
         example={`const route = findRoute(galaxy, 'sol', 'vega')
@@ -132,7 +133,7 @@ const map = renderGalaxy(galaxy, { highlight: route?.systemIds })`}
 ): string`}
         summary={
           <>
-            The galaxy&apos;s layers alone. Pair it with <C>galaxyViewBox()</C> when your
+            The galaxy&apos;s layers alone. Pair it with <Code>galaxyViewBox()</Code> when your
             application owns the root element.
           </>
         }
@@ -150,7 +151,8 @@ const GALAXY_LAYERS: readonly GalaxyLayer[]
         summary={
           <>
             Every layer of each drawing, bottom to top — the order they are always drawn in. Pass a
-            subset as the <C>layers</C> option and only those are computed, still in this order.
+            subset as the <Code>layers</Code> option and only those are computed, still in this
+            order.
           </>
         }
         example={`// Only routes and planets depend on t: draw the rest once…
@@ -160,65 +162,67 @@ const still = renderSystemContent(system, {
 // …and redraw just what moves, every frame.
 const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })`}
       >
-        <Callout tone="note" title="Layers stack, so a split needs care">
-          The <C>star</C> and the <C>gates</C> sit above the routes, and the gates above the
-          planets. Splitting a drawing into a still part and a moving part therefore means three
+        <Callout title="Layers stack, so a split needs care">
+          The <Code>star</Code> and the <Code>gates</Code> sit above the routes, and the gates above
+          the planets. Splitting a drawing into a still part and a moving part therefore means three
           still groups around the two moving ones — or accepting that the routes pass over the star.
         </Callout>
       </ApiEntry>
 
-      <H2 id="options">Options</H2>
-      <P>
-        Both option types extend <C>DocumentOptions</C>, so <C>width</C>, <C>height</C>,{' '}
-        <C>title</C> and <C>role</C> are available on all four functions — the two <C>…Content</C>{' '}
-        ones ignore them, since they emit no root element.
-      </P>
+      <Heading id="options">Options</Heading>
+      <p>
+        Both option types extend <Code>DocumentOptions</Code>, so <Code>width</Code>,{' '}
+        <Code>height</Code>, <Code>title</Code> and <Code>role</Code> are available on all four
+        functions — the two <Code>…Content</Code> ones ignore them, since they emit no root element.
+      </p>
 
       <PropsTable
+        label="Options of the drawing functions"
         rows={[
           {
             name: 't',
             type: 'number',
-            defaultValue: '0',
+            default: '0',
             description: (
               <>
                 Simulation time, in seconds. <strong>System only</strong> — compared against each
-                object&apos;s <C>period</C>, the same way <C>systemPositions()</C> does it.
+                object&apos;s <Code>period</Code>, the same way <Code>systemPositions()</Code> does
+                it.
               </>
             ),
           },
           {
             name: 'theme',
             type: 'ThemeInput',
-            defaultValue: 'DEFAULT_THEME',
+            default: 'DEFAULT_THEME',
             description: (
               <>
                 Colours. Anything left out is merged from the default —{' '}
-                <A href={routes.page('starmap-render', 'theming')}>Theming</A>. A theme returned by{' '}
-                <C>resolveTheme()</C> is used as is, with no merge.
+                <Link href={routes.page('starmap-render', 'theming')}>Theming</Link>. A theme
+                returned by <Code>resolveTheme()</Code> is used as is, with no merge.
               </>
             ),
           },
           {
             name: 'margin',
             type: 'number',
-            defaultValue: '0.45 / 0.12',
+            default: '0.45 / 0.12',
             description:
               'Empty space around the drawing, as a fraction. 0.45 of outerLimit for a system; 0.12 of the largest dimension for a galaxy.',
           },
           {
             name: 'labels',
             type: 'boolean',
-            defaultValue: 'true',
+            default: 'true',
             description: 'Names of planets and gates, or of systems on the galaxy map.',
           },
           {
             name: 'backdrop',
             type: 'number',
-            defaultValue: '260 / 400',
+            default: '260 / 400',
             description: (
               <>
-                How many decorative background stars. <C>0</C> draws none — worth doing for a
+                How many decorative background stars. <Code>0</Code> draws none — worth doing for a
                 thumbnail or an animation.
               </>
             ),
@@ -226,16 +230,16 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
           {
             name: 'idPrefix',
             type: 'string',
-            defaultValue: "`starmap-<system id>` / 'starmap'",
+            default: "`starmap-<system id>` / 'starmap'",
             description: (
               <>
                 Prefix of the gradient ids this drawing declares. The system default is built from
                 the system&apos;s id, so two systems inlined on one page never collide; pass your
                 own only to draw the <em>same</em> system twice with different themes —{' '}
-                <A href={routes.page('starmap-render', 'framing', 'ids')}>why it matters</A>.
-                Characters other than <C>[A-Za-z0-9_-]</C> become <C>_</C>, a leading non-letter
-                gets a <C>_</C> in front, and a prefix that had to change also gets a short hash of
-                the original, so that two of them stay apart.
+                <Link href={routes.page('starmap-render', 'framing', 'ids')}>why it matters</Link>.
+                Characters other than <Code>[A-Za-z0-9_-]</Code> become <Code>_</Code>, a leading
+                non-letter gets a <Code>_</Code> in front, and a prefix that had to change also gets
+                a short hash of the original, so that two of them stay apart.
               </>
             ),
           },
@@ -244,8 +248,8 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
             type: 'SystemsById',
             description: (
               <>
-                <strong>System only.</strong> From <C>indexSystems(galaxy)</C>. When given, a gate
-                label names where it leads.
+                <strong>System only.</strong> From <Code>indexSystems(galaxy)</Code>. When given, a
+                gate label names where it leads.
               </>
             ),
           },
@@ -254,20 +258,22 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
             type: 'readonly string[]',
             description: (
               <>
-                <strong>Galaxy only.</strong> An ordered path — exactly what <C>findRoute()</C>{' '}
-                returns in <C>systemIds</C>. Consecutive entries light the lane between them.
+                <strong>Galaxy only.</strong> An ordered path — exactly what{' '}
+                <Code>findRoute()</Code> returns in <Code>systemIds</Code>. Consecutive entries
+                light the lane between them.
               </>
             ),
           },
           {
             name: 'layers',
             type: 'readonly SystemLayer[] / GalaxyLayer[]',
-            defaultValue: 'every layer',
+            default: 'every layer',
             description: (
               <>
-                Draw only these, always in their usual order — <A href="#layers">the lists</A>. The
-                others are not even computed, which is what lets an animation draw the still layers
-                once and redraw only <C>routes</C> and <C>planets</C>.
+                Draw only these, always in their usual order —{' '}
+                <SectionLink id="layers">the lists</SectionLink>. The others are not even computed,
+                which is what lets an animation draw the still layers once and redraw only{' '}
+                <Code>routes</Code> and <Code>planets</Code>.
               </>
             ),
           },
@@ -282,27 +288,28 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
             type: 'string',
             description: (
               <>
-                Adds a <C>&lt;title&gt;</C> child and <C>role=&quot;img&quot;</C>, so a screen
-                reader announces the drawing instead of skipping it.
+                Adds a <Code>&lt;title&gt;</Code> child and <Code>role=&quot;img&quot;</Code>, so a
+                screen reader announces the drawing instead of skipping it.
               </>
             ),
           },
           {
             name: 'role',
             type: 'string | false',
-            defaultValue: "'img' with a title",
+            default: "'img' with a title",
             description: (
               <>
-                The root element&apos;s <C>role</C>. Pass <C>false</C> for an interactive drawing
-                whose objects you make reachable yourself — <C>role=&quot;img&quot;</C> hides
-                everything inside it from assistive technology. Any other string is written as is.
+                The root element&apos;s <Code>role</Code>. Pass <Code>false</Code> for an
+                interactive drawing whose objects you make reachable yourself —{' '}
+                <Code>role=&quot;img&quot;</Code> hides everything inside it from assistive
+                technology. Any other string is written as is.
               </>
             ),
           },
         ]}
       />
 
-      <H2 id="framing">Framing</H2>
+      <Heading id="framing">Framing</Heading>
 
       <ApiEntry
         id="systemViewBox"
@@ -312,14 +319,14 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
 const SYSTEM_MARGIN = 0.45`}
         summary={
           <>
-            The framing <C>renderSystem()</C> would use. Square and centred on the origin, because a
-            system&apos;s star is always at <C>(0, 0)</C>.
+            The framing <Code>renderSystem()</Code> would use. Square and centred on the origin,
+            because a system&apos;s star is always at <Code>(0, 0)</Code>.
           </>
         }
         returns={
           <>
-            <C>{`{ x, y, w, h }`}</C> in world units. A system whose <C>outerLimit</C> is <C>0</C>{' '}
-            or nonsense falls back to <C>100</C>.
+            <Code>{`{ x, y, w, h }`}</Code> in world units. A system whose <Code>outerLimit</Code>{' '}
+            is <Code>0</Code> or nonsense falls back to <Code>100</Code>.
           </>
         }
         example={`systemViewBox(system)      // { x: -435, y: -435, w: 870, h: 870 }  — outerLimit 300 + 45%
@@ -340,9 +347,9 @@ const GALAXY_MARGIN = 0.12`}
         }
         returns={
           <>
-            An empty galaxy returns <C>-100 -100 200 200</C>, and one with a single system a box of
-            that size centred on it. Several systems in a straight line would give a box with no
-            width or no height: the thin side is widened, on both sides of the line.
+            An empty galaxy returns <Code>-100 -100 200 200</Code>, and one with a single system a
+            box of that size centred on it. Several systems in a straight line would give a box with
+            no width or no height: the thin side is widened, on both sides of the line.
           </>
         }
         example={`galaxyViewBox(galaxy)   // { x: -50.4, y: -50.4, w: 520.8, h: 260.8 }`}
@@ -368,10 +375,10 @@ const GALAXY_MARGIN = 0.12`}
 ): string`}
         summary={
           <>
-            Wrap finished layers in a standalone document. Writes <C>xmlns</C>, which is what makes
-            the string usable outside an HTML parser — a <C>.svg</C> file, a <C>data:</C> URI, an{' '}
-            <C>&lt;img src&gt;</C>. A <C>title</C> brings <C>role=&quot;img&quot;</C> with it,
-            unless <C>role</C> says otherwise.
+            Wrap finished layers in a standalone document. Writes <Code>xmlns</Code>, which is what
+            makes the string usable outside an HTML parser — a <Code>.svg</Code> file, a{' '}
+            <Code>data:</Code> URI, an <Code>&lt;img src&gt;</Code>. A <Code>title</Code> brings{' '}
+            <Code>role=&quot;img&quot;</Code> with it, unless <Code>role</Code> says otherwise.
           </>
         }
         example={`svgDocument({ x: 0, y: 0, w: 10, h: 10 }, '<circle r="1"/>', { title: 'T' })
@@ -401,17 +408,18 @@ function galaxyScale(view: ViewBox): GalaxyScale   // { dot, ring, glow, k, font
             type: 'ViewBox',
             description: (
               <>
-                The drawing&apos;s framing — <C>systemViewBox()</C> or <C>galaxyViewBox()</C>, with
-                the same margin you render with.
+                The drawing&apos;s framing — <Code>systemViewBox()</Code> or{' '}
+                <Code>galaxyViewBox()</Code>, with the same margin you render with.
               </>
             ),
           },
         ]}
         returns={
           <>
-            For a system: <C>u</C>, the spacing unit (a 200th of the view&apos;s width), <C>k</C>,
-            the stroke unit, and <C>font</C>. For a galaxy: the radii of a system&apos;s <C>dot</C>,{' '}
-            <C>ring</C> and <C>glow</C>, the stroke unit <C>k</C>, and <C>font</C>.
+            For a system: <Code>u</Code>, the spacing unit (a 200th of the view&apos;s width),{' '}
+            <Code>k</Code>, the stroke unit, and <Code>font</Code>. For a galaxy: the radii of a
+            system&apos;s <Code>dot</Code>, <Code>ring</Code> and <Code>glow</Code>, the stroke unit{' '}
+            <Code>k</Code>, and <Code>font</Code>.
           </>
         }
         example={`const view = galaxyViewBox(galaxy)
@@ -422,7 +430,7 @@ const sol = galaxy.systems[0]
 el('circle', { cx: sol.x, cy: sol.y, r: ring * 1.8, fill: 'none', stroke: '#fff', 'stroke-width': k * 3 })`}
       />
 
-      <H2 id="shapes">Shapes</H2>
+      <Heading id="shapes">Shapes</Heading>
 
       <ApiEntry
         id="arcPath"
@@ -431,9 +439,9 @@ el('circle', { cx: sol.x, cy: sol.y, r: ring * 1.8, fill: 'none', stroke: '#fff'
         signature={`function arcPath(r: number, startDeg: number, sweepDeg: number): string`}
         summary={
           <>
-            The <C>d</C> of a circular arc centred on the origin. Used for asteroid belts, which are
-            arcs rather than full rings. A positive sweep turns clockwise, a negative one the other
-            way.
+            The <Code>d</Code> of a circular arc centred on the origin. Used for asteroid belts,
+            which are arcs rather than full rings. A positive sweep turns clockwise, a negative one
+            the other way.
           </>
         }
         example={`arcPath(220, 0, 120)
@@ -442,7 +450,7 @@ el('circle', { cx: sol.x, cy: sol.y, r: ring * 1.8, fill: 'none', stroke: '#fff'
 arcPath(220, 0, 360)
 // 'M 220 0 A 220 220 0 1 1 -220 0 A 220 220 0 1 1 220 0'`}
       >
-        <Callout tone="note" title="Past 359.5° it becomes two arcs">
+        <Callout title="Past 359.5° it becomes two arcs">
           A single SVG arc cannot describe a complete circle — its end point would be its start
           point, and the arc would collapse to nothing.
         </Callout>
@@ -480,17 +488,17 @@ arcPath(220, 0, 360)
         ]}
         returns={
           <>
-            <C>{`{ x, y, r, o }[]`}</C> — position, radius, opacity.
+            <Code>{`{ x, y, r, o }[]`}</Code> — position, radius, opacity.
           </>
         }
       >
-        <Callout tone="tip" title="It runs on its own seed, not the galaxy's">
+        <Callout title="It runs on its own seed, not the galaxy's">
           A generator sharing one sequence with its backdrop would shift its whole universe by
           changing the number of background stars.
         </Callout>
       </ApiEntry>
 
-      <H2 id="theme">Theme</H2>
+      <Heading id="theme">Theme</Heading>
 
       <ApiEntry
         id="resolveTheme"
@@ -500,10 +508,10 @@ arcPath(220, 0, 360)
 const DEFAULT_THEME: Theme`}
         summary={
           <>
-            Fill a <C>ThemeInput</C> in from the default. Tables are merged key by key, so{' '}
-            <C>{`{ planets: { terran: '#7ee787' } }`}</C> keeps every other planet colour. A theme
-            it returned before is handed back as is: resolve once, pass the result to every frame,
-            and no frame merges anything.
+            Fill a <Code>ThemeInput</Code> in from the default. Tables are merged key by key, so{' '}
+            <Code>{`{ planets: { terran: '#7ee787' } }`}</Code> keeps every other planet colour. A
+            theme it returned before is handed back as is: resolve once, pass the result to every
+            frame, and no frame merges anything.
           </>
         }
         returns="A complete Theme — every field filled in, every table carrying its default entry."
@@ -513,10 +521,10 @@ theme.background      // '#000'      yours
 theme.planets.terran  // '#7ee787'   yours
 theme.planets.gas     // '#d8a06a'   still the default`}
       >
-        <Callout tone="warning" title="Nothing is merged deeper than a table">
-          A <C>RouteStyle</C> is replaced whole, because a dash pattern without its width is not a
-          style. And a field explicitly set to <C>undefined</C>, in the theme or in one of its
-          tables, falls back to the default rather than leaving a hole in the drawing.
+        <Callout tone="warn" title="Nothing is merged deeper than a table">
+          A <Code>RouteStyle</Code> is replaced whole, because a dash pattern without its width is
+          not a style. And a field explicitly set to <Code>undefined</Code>, in the theme or in one
+          of its tables, falls back to the default rather than leaving a hole in the drawing.
         </Callout>
       </ApiEntry>
 
@@ -528,11 +536,11 @@ theme.planets.gas     // '#d8a06a'   still the default`}
 function pickRouteStyle(table: RouteStyleMap, key: string | undefined): RouteStyle`}
         summary={
           <>
-            Look a key up, falling back to the table&apos;s <C>default</C>. The core&apos;s
+            Look a key up, falling back to the table&apos;s <Code>default</Code>. The core&apos;s
             vocabularies are open unions, so a table can never be exhaustive — which is why{' '}
-            <C>default</C> is required by the type. Only the table&apos;s own keys count: a planet
-            type named <C>constructor</C> gets the default, not something inherited from{' '}
-            <C>Object.prototype</C>.
+            <Code>default</Code> is required by the type. Only the table&apos;s own keys count: a
+            planet type named <Code>constructor</Code> gets the default, not something inherited
+            from <Code>Object.prototype</Code>.
           </>
         }
         example={`pickColor(theme.planets, 'terran')        // '#7ee787'
@@ -541,14 +549,18 @@ pickColor(theme.planets, undefined)       // '#8b8377' — the default too
 pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
       />
 
-      <H2 id="primitives">String primitives</H2>
-      <P>
+      <Heading id="primitives">String primitives</Heading>
+      <p>
         The functions the whole package writes its output through, exported so your own overlay gets
         the same escaping and number formatting. See{' '}
-        <A href={routes.page('starmap-render', 'recipes', 'overlay')}>Draw your own overlay</A>.
-      </P>
+        <Link href={routes.page('starmap-render', 'recipes', 'overlay')}>
+          Draw your own overlay
+        </Link>
+        .
+      </p>
 
       <PropsTable
+        label="The string primitives"
         rows={[
           {
             name: 'el(name, attrs, children?)',
@@ -556,10 +568,10 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             description: (
               <>
                 One element, self-closing when it has no children. An attribute that is{' '}
-                <C>undefined</C>, <C>null</C> or <C>false</C> is dropped.
+                <Code>undefined</Code>, <Code>null</Code> or <Code>false</Code> is dropped.
                 <br />
-                <C>el(&apos;circle&apos;, {`{ r: 4.005 }`})</C> →{' '}
-                <C>&lt;circle r=&quot;4&quot;/&gt;</C>
+                <Code>el(&apos;circle&apos;, {`{ r: 4.005 }`})</Code> →{' '}
+                <Code>&lt;circle r=&quot;4&quot;/&gt;</Code>
               </>
             ),
           },
@@ -568,9 +580,9 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             type: '=> string',
             description: (
               <>
-                A <C>&lt;g&gt;</C> around several parts. Empty parts are dropped, and a group left
-                with nothing returns <C>&apos;&apos;</C> — which is why an empty layer is never
-                emitted.
+                A <Code>&lt;g&gt;</Code> around several parts. Empty parts are dropped, and a group
+                left with nothing returns <Code>&apos;&apos;</Code> — which is why an empty layer is
+                never emitted.
               </>
             ),
           },
@@ -584,8 +596,9 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             type: '=> string',
             description: (
               <>
-                Two decimals, no trailing zeros. A non-finite value becomes <C>&apos;0&apos;</C>{' '}
-                rather than <C>&apos;NaN&apos;</C>, which no SVG reader accepts.
+                Two decimals, no trailing zeros. A non-finite value becomes{' '}
+                <Code>&apos;0&apos;</Code> rather than <Code>&apos;NaN&apos;</Code>, which no SVG
+                reader accepts.
               </>
             ),
           },
@@ -594,8 +607,8 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             type: '=> string',
             description: (
               <>
-                A <C>stroke-dasharray</C> value. Dash lengths are written into a string rather than
-                an attribute, so they would otherwise escape <C>num()</C>.
+                A <Code>stroke-dasharray</Code> value. Dash lengths are written into a string rather
+                than an attribute, so they would otherwise escape <Code>num()</Code>.
               </>
             ),
           },
@@ -604,9 +617,10 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             type: '=> string',
             description: (
               <>
-                Escapes <C>&amp;</C>, <C>&lt;</C>, <C>&gt;</C>, <C>&quot;</C> and <C>&apos;</C>, and
-                drops what XML cannot hold at all: control characters, and half an emoji, on which{' '}
-                <C>encodeURIComponent()</C> would throw. Every name in a galaxy is user data.
+                Escapes <Code>&amp;</Code>, <Code>&lt;</Code>, <Code>&gt;</Code>,{' '}
+                <Code>&quot;</Code> and <Code>&apos;</Code>, and drops what XML cannot hold at all:
+                control characters, and half an emoji, on which <Code>encodeURIComponent()</Code>{' '}
+                would throw. Every name in a galaxy is user data.
               </>
             ),
           },
@@ -616,7 +630,10 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             description: (
               <>
                 The oversized rectangle behind everything —{' '}
-                <A href={routes.page('starmap-render', 'framing', 'letterbox')}>why three times</A>.
+                <Link href={routes.page('starmap-render', 'framing', 'letterbox')}>
+                  why three times
+                </Link>
+                .
               </>
             ),
           },
@@ -650,15 +667,17 @@ const { el } = svgPrimitives(view)
 el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circle r="0.02"/>'`}
       />
 
-      <H2 id="types">Types</H2>
+      <Heading id="types">Types</Heading>
       <PropsTable
+        label="The exported types"
         rows={[
           {
             name: 'RenderSystemOptions, RenderGalaxyOptions',
             type: 'options',
             description: (
               <>
-                Both extend <C>DocumentOptions</C>. <A href="#options">The table above.</A>
+                Both extend <Code>DocumentOptions</Code>.{' '}
+                <SectionLink id="options">The table above.</SectionLink>
               </>
             ),
           },
@@ -667,7 +686,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'options',
             description: (
               <>
-                <C>{`{ width?, height?, title?, role? }`}</C> — the root element.
+                <Code>{`{ width?, height?, title?, role? }`}</Code> — the root element.
               </>
             ),
           },
@@ -676,7 +695,8 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'options',
             description: (
               <>
-                The layer names, for the <C>layers</C> option — <A href="#layers">the lists</A>.
+                The layer names, for the <Code>layers</Code> option —{' '}
+                <SectionLink id="layers">the lists</SectionLink>.
               </>
             ),
           },
@@ -685,7 +705,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'geometry',
             description: (
               <>
-                What <C>systemScale()</C> and <C>galaxyScale()</C> return.
+                What <Code>systemScale()</Code> and <Code>galaxyScale()</Code> return.
               </>
             ),
           },
@@ -694,7 +714,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'geometry',
             description: (
               <>
-                <C>{`{ x, y, w, h }`}</C>, in SVG <C>viewBox</C> order.
+                <Code>{`{ x, y, w, h }`}</Code>, in SVG <Code>viewBox</Code> order.
               </>
             ),
           },
@@ -703,7 +723,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'geometry',
             description: (
               <>
-                <C>{`{ x, y, r, o }`}</C>.
+                <Code>{`{ x, y, r, o }`}</Code>.
               </>
             ),
           },
@@ -718,7 +738,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'theme',
             description: (
               <>
-                A colour per key, plus a required <C>default</C>.
+                A colour per key, plus a required <Code>default</Code>.
               </>
             ),
           },
@@ -727,9 +747,9 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'theme',
             description: (
               <>
-                <C>{`{ stroke, dash, width }`}</C>, and a table of them. <C>dash</C> follows{' '}
-                <C>stroke-dasharray</C> syntax — lengths separated by spaces and/or commas; empty,{' '}
-                <C>none</C> or anything unreadable draws a solid line.
+                <Code>{`{ stroke, dash, width }`}</Code>, and a table of them. <Code>dash</Code>{' '}
+                follows <Code>stroke-dasharray</Code> syntax — lengths separated by spaces and/or
+                commas; empty, <Code>none</Code> or anything unreadable draws a solid line.
               </>
             ),
           },
@@ -738,7 +758,7 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'primitives',
             description: (
               <>
-                What <A href="#svgPrimitives">svgPrimitives()</A> returns.
+                What <SectionLink id="svgPrimitives">svgPrimitives()</SectionLink> returns.
               </>
             ),
           },
@@ -747,8 +767,9 @@ el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circ
             type: 'primitives',
             description: (
               <>
-                What <C>el()</C> accepts. <C>AttrValue</C> includes <C>undefined</C>, <C>null</C>{' '}
-                and <C>false</C>, all of which drop the attribute.
+                What <Code>el()</Code> accepts. <Code>AttrValue</Code> includes{' '}
+                <Code>undefined</Code>, <Code>null</Code> and <Code>false</Code>, all of which drop
+                the attribute.
               </>
             ),
           },
