@@ -396,7 +396,8 @@ function checkStation(station: Station, p: string, planet: Planet, add: Add): vo
   number(`${p}.angle`, station.angle, add)
   number(`${p}.period`, station.period, add, { min: 0 })
   optionalNumber(`${p}.docks`, station.docks, add, { min: 0 })
-  if (station.planetId !== planet.id) {
+  // A planet whose own id is broken has been reported for it.
+  if (isId(planet.id) && station.planetId !== planet.id) {
     add(`${p}.planetId`, `must point at its parent planet (${show(planet.id)})`)
   }
 }

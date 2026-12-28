@@ -25,9 +25,10 @@
  * the normalization would have tripped on.
  *
  * What is derived from a broken value must not add a problem of its own. A lane
- * between two systems whose positions make no sense gets a length of `0`, and an
- * object whose parent has no id gets one from its place in the arrays: the only
- * thing reported is the position, or the missing id.
+ * between two systems whose positions make no sense gets a length of `0`, an
+ * object whose parent has no id gets one from its place in the arrays, and the
+ * star of a system with no name is called by the id: the only thing reported is
+ * the position, the missing id or the missing name.
  *
  * @example A minimal universe
  * ```ts
@@ -166,7 +167,7 @@ function normalizeSystem(input: SystemInput, index: number): StarSystem {
     star: isObject(star)
       ? {
           id: star.id ?? `${base}-star`,
-          name: star.name ?? input.name,
+          name: star.name ?? (isId(input.name) ? input.name : base),
           class: star.class ?? undefined,
           radius: star.radius,
         }

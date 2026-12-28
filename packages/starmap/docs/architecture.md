@@ -109,7 +109,8 @@ What it derives from a broken value must not become a second problem, though.
 `numberOf()` keeps a malformed field out of every computation, and `isId()` keeps
 a missing id out of the ids built on it: the contents of a system with no id are
 named after its place, `systems[1]-p0`, where `undefined-p0` twice would read as
-a duplicate.
+a duplicate. `tests/robustness.test.ts` breaks every field of a description in
+turn, and expects nothing to be reported elsewhere.
 
 The same goes for shapes. `normalizeList()` maps an optional collection entry by
 entry, but a collection that is not an array, or an entry that is not an object,

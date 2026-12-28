@@ -2,17 +2,18 @@
  * Robustness: input that is not what the types say it is.
  *
  * Both entry points meet data TypeScript never saw — a content file edited by
- * hand, a save from an older build, a server response. Two promises are pinned
+ * hand, a save from an older build, a server response. Three promises are pinned
  * down here:
  *
  * - `validateGalaxy()` never throws, whatever it is given;
  * - `createGalaxy()` answers a malformed description with a
  *   `GalaxyValidationError` that names the problems — never with a `TypeError`
- *   from its own internals.
+ *   from its own internals;
+ * - it names the field that is broken, and no other.
  *
- * Two tests fuzz both promises deterministically: a few nodes of a valid
+ * Two tests fuzz the first two deterministically: a few nodes of a valid
  * structure, picked at random, are replaced by a value of the wrong type,
- * thousands of times over.
+ * thousands of times over. A third one breaks every field in turn.
  */
 
 import { describe, expect, test } from 'vitest'
@@ -201,6 +202,34 @@ describe('createGalaxy throws nothing but GalaxyValidationError', () => {
   })
 })
 
+describe('createGalaxy reports what is broken, and nothing that follows from it', () => {
+  test('whichever field it is, and whatever stands there instead', () => {
+    const base = JSON.stringify(universe)
+    const paths = slotsOf(universe).map((slot) => slot.path)
+    for (const [n, path] of paths.entries()) {
+      // Without its list of systems, the root is a `TypeError`: see above.
+      if (path === 'systems') continue
+      for (const garbage of GARBAGE) {
+        const input = JSON.parse(base)
+        const { parent, key } = slotsOf(input)[n]!
+        parent[key] = structuredClone(garbage)
+
+        const elsewhere = validateGalaxy(createGalaxy(input, { validate: false })).filter(
+          (issue) => {
+            // `seed` and `generatedAt` end up in the metadata.
+            const at = issue.path.replace('meta.', '')
+            // Inside what was broken, or on what holds it: a rock is reported whole.
+            if (at.startsWith(path) || path.startsWith(at)) return false
+            // Written by hand, a reference to what is no longer there is a problem of its own.
+            return !/^unknown (system|object): /.test(issue.message)
+          },
+        )
+        expect(elsewhere, `${path} = ${JSON.stringify(garbage)}`).toEqual([])
+      }
+    }
+  })
+})
+
 // ---------------------------------------------------------------- the fuzzer
 
 /** Values of every wrong type, including two JSON cannot carry. */
@@ -220,20 +249,35 @@ const GARBAGE: unknown[] = [
   unprintable(),
 ]
 
+/** Where a value stands in a structure, and the path that an issue would give it. */
+interface Slot {
+  parent: Record<string, unknown>
+  key: string
+  path: string
+}
+
+/** Every place of a structure, the containers before what they hold. */
+function slotsOf(root: object): Slot[] {
+  const slots: Slot[] = []
+  const walk = (node: unknown, inside: string): void => {
+    if (node === null || typeof node !== 'object') return
+    const parent = node as Record<string, unknown>
+    for (const key of Object.keys(parent)) {
+      const path = Array.isArray(node) ? `${inside}[${key}]` : `${inside}.${key}`.replace(/^\./, '')
+      slots.push({ parent, key, path })
+      walk(parent[key], path)
+    }
+  }
+  walk(root, '')
+  return slots
+}
+
 /** Replace one to three nodes, picked anywhere in the tree, by a value of the wrong type. */
 function corrupt(root: object, rng: Rng): void {
   for (let n = rng.randInt(1, 3); n > 0; n--) {
-    const slots: [parent: Record<string, unknown>, key: string][] = []
-    const walk = (node: unknown): void => {
-      if (node === null || typeof node !== 'object') return
-      for (const key of Object.keys(node)) {
-        slots.push([node as Record<string, unknown>, key])
-        walk((node as Record<string, unknown>)[key])
-      }
-    }
-    walk(root)
+    const slots = slotsOf(root)
     if (slots.length === 0) return
-    const [parent, key] = rng.pick(slots)
+    const { parent, key } = rng.pick(slots)
     // A fresh copy every time: a shared object could end up inside itself.
     parent[key] = structuredClone(rng.pick(GARBAGE))
   }

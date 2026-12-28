@@ -18,9 +18,9 @@ units are written with more digits, so they differ from the ones in an old save.
   `richness`, `localRoute.type`, `meta.seed` and `meta.generatedAt`. A gate with no
   status used to come out of `assertValidGalaxy()` typed as having one. The radius
   of a rock has to be strictly positive, like every other radius.
-- **One mistake gives one issue.** A system with no id, a position that is not a
-  number or a lane with no ends no longer drag along a duplicate id, a broken
-  length or a loop that was never written. A number where an id was expected is
+- **One mistake gives one issue.** A system with no id or no name, a position that
+  is not a number or a lane with no ends no longer drag along a duplicate id, a
+  star with no name, a broken length or a loop that was never written. A number where an id was expected is
   quoted as a number: `unknown system: 12`, not `"12"`.
 - `null` counts as left out on **every** optional field of the input. It already
   did on some; on others it was an error, or it ended up in the galaxy.
