@@ -17,6 +17,7 @@ const T = 4
 // drawings could share gradient ids.
 
 const DEFAULT_MARGIN = renderSystem(SOL, { t: T, idPrefix: 'fr-default' })
+const LETTERBOXED = renderSystem(SOL, { t: T, idPrefix: 'fr-letterbox' })
 const NO_MARGIN = renderSystem(SOL, { t: T, idPrefix: 'fr-crop', margin: 0 })
 const BIG_MARGIN = renderSystem(SOL, { t: T, idPrefix: 'fr-room', margin: 1.2 })
 const TITLED = renderSystem(SOL, {
@@ -214,7 +215,7 @@ renderSystem(system, { width: 700, height: 700 }) // exactly 700×700 pixels`}
       </Callout>
 
       <RenderPreview
-        svg={DEFAULT_MARGIN}
+        svg={LETTERBOXED}
         alt="The Sol system in a frame wider than it is tall, its dark background running edge to edge."
         height="sm"
         caption="This frame is wider than it is tall, and the system inside it is square — so it is letterboxed. The reason you cannot tell is the oversized rectangle: the dark background runs edge to edge instead of stopping at the viewBox."

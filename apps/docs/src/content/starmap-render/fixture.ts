@@ -17,7 +17,7 @@
  * draw yesterday's renderer.
  *
  * `FIXTURE_SOURCE` and `GALAXY` are the same universe written twice — once as
- * text to print, once as code to run — so `tests/site.test.ts` checks that the
+ * text to print, once as code to run — so `tests/site.test.tsx` checks that the
  * text still builds exactly that galaxy. Edit one without the other and the test
  * fails, instead of a page printing a source that is not the one its drawings
  * came from.

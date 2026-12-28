@@ -21,12 +21,15 @@ import { FIXTURE_SOURCE, GALAXY, SOL } from './fixture'
 /**
  * Every drawing on this page, rendered at build time.
  *
- * Each names its own `idPrefix`. A system's default prefix comes from its id, so
- * two *different* systems never collide — but these all draw the same Sol, one of
- * them recoloured, and the same system twice on a page is exactly the case where
- * two drawings would share gradient ids (see the Framing page).
+ * Each names its own `idPrefix`, and is shown once. A system's default prefix
+ * comes from its id, so two *different* systems never collide — but these all draw
+ * the same Sol, one of them recoloured, and the same system twice on a page is
+ * exactly the case where two drawings would share gradient ids (see the Framing
+ * page).
  */
 const FIRST = renderSystem(SOL, { t: 3, idPrefix: 'qs-first' })
+const BEFORE = renderSystem(SOL, { t: 3, idPrefix: 'qs-before' })
+const DEFAULT_LOOK = renderSystem(SOL, { t: 3, idPrefix: 'qs-default' })
 const MOVED = renderSystem(SOL, { t: 16, idPrefix: 'qs-moved' })
 const MAP = renderGalaxy(GALAXY, {
   highlight: findRoute(GALAXY, 'altair', 'lyra')?.systemIds,
@@ -214,7 +217,7 @@ requestAnimationFrame(frame)`}
 
       <RenderCompare
         left={{
-          svg: FIRST,
+          svg: BEFORE,
           alt: 'The Sol system at t = 3.',
           label: <>The same system at t = 3.</>,
         }}
@@ -306,7 +309,7 @@ const map = renderGalaxy(galaxy, {
 
       <RenderCompare
         left={{
-          svg: FIRST,
+          svg: DEFAULT_LOOK,
           alt: 'The Sol system in the default theme.',
           label: <>The default theme.</>,
         }}

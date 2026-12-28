@@ -6,7 +6,7 @@
  * exports: a `toc`, and a default component.
  *
  * **Adding a page** takes two edits: an entry in `LIBRARIES`, and an entry here.
- * `tests/site.test.ts` fails when there is one without the other.
+ * `tests/site.test.tsx` fails when there is one without the other.
  */
 
 import type { ComponentType } from 'react'
