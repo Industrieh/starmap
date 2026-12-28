@@ -28,7 +28,8 @@
  * ```
  *
  * It checks that things work, not how they look: no exact colour, id prefix or
- * coordinate is asserted — the unit tests pin those down.
+ * coordinate is asserted — the unit tests pin those down. The types of the same
+ * tarballs are checked by `smoke-types.mts`.
  */
 
 import assert from 'node:assert/strict'
