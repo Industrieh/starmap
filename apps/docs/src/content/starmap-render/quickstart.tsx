@@ -6,14 +6,12 @@ import {
   systemViewBox,
   viewBoxAttr,
 } from '@industrieh/starmap-render'
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, Step, Steps } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
 import { RenderCompare, RenderPreview } from '../../site/drawing'
-import { A, C, H2, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
-import { Step, Steps } from '../../site/steps'
 import { outlineSvg } from '../../site/svg-outline'
 import type { TocEntry } from '../registry'
 import { FIXTURE_SOURCE, GALAXY, SOL } from './fixture'
@@ -51,70 +49,69 @@ const LISTING = outlineSvg(renderSystem(SOL, { t: 3 }), (tag) =>
 )
 
 export const toc: readonly TocEntry[] = [
-  { id: 'mental-model', title: 'The mental model', depth: 2 },
-  { id: 'first', title: 'Your first drawing', depth: 2 },
-  { id: 'inside', title: 'What came out', depth: 2 },
-  { id: 'move', title: 'Make it move', depth: 2 },
-  { id: 'galaxy', title: 'Draw the whole map', depth: 2 },
-  { id: 'colours', title: 'Change a colour', depth: 2 },
-  { id: 'recap', title: 'What you just learned', depth: 2 },
+  { id: 'mental-model', title: 'The mental model', level: 2 },
+  { id: 'first', title: 'Your first drawing', level: 2 },
+  { id: 'inside', title: 'What came out', level: 2 },
+  { id: 'move', title: 'Make it move', level: 2 },
+  { id: 'galaxy', title: 'Draw the whole map', level: 2 },
+  { id: 'colours', title: 'Change a colour', level: 2 },
+  { id: 'recap', title: 'What you just learned', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         Ten minutes from a galaxy to a picture that moves. Every string and number on this page is
         real — it came from running the code.
-      </Lead>
+      </p>
 
-      <H2 id="mental-model">The mental model</H2>
-      <P>One idea, and it explains every decision in this package:</P>
+      <Heading id="mental-model">The mental model</Heading>
+      <p>One idea, and it explains every decision in this package:</p>
 
-      <Quote>
+      <blockquote>
         It is a function from data to a string. It draws one frame, for one moment, and hands it
         back. What happens to that string is entirely yours.
-      </Quote>
+      </blockquote>
 
-      <P>Three consequences worth having in mind before you start:</P>
+      <p>Three consequences worth having in mind before you start:</p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>No components.</strong> A component would pick a framework for you. A string goes
-          in a file, a page, a <C>data:</C> URI, a server response, a worker message.
-        </LI>
-        <LI>
+          in a file, a page, a <Code>data:</Code> URI, a server response, a worker message.
+        </li>
+        <li>
           <strong>No interaction.</strong> Pan, zoom, hover, selection and the clock are application
           state. The package gives you the hooks —{' '}
-          <A href={routes.page('starmap-render', 'interactivity')}>
-            <C>data-id</C>, <C>data-kind</C>, <C>data-layer</C>
-          </A>{' '}
+          <Link href={routes.page('starmap-render', 'interactivity')}>
+            <Code>data-id</Code>, <Code>data-kind</Code>, <Code>data-layer</Code>
+          </Link>{' '}
           — and stays out of the way.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>Same input, same bytes.</strong> No clock, no unseeded randomness. Which means you
           can cache it, diff it, or snapshot-test it.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <H2 id="first">Your first drawing</H2>
+      <Heading id="first">Your first drawing</Heading>
 
       <Steps>
         <Step title="Build a universe">
-          <P>
-            The renderer draws what the core produces, so everything starts with a <C>Galaxy</C>. If
-            this part is unfamiliar, the{' '}
-            <A href={routes.page('starmap', 'quickstart')}>core Quickstart</A> covers it.
-          </P>
+          <p>
+            The renderer draws what the core produces, so everything starts with a{' '}
+            <Code>Galaxy</Code>. If this part is unfamiliar, the{' '}
+            <Link href={routes.page('starmap', 'quickstart')}>core Quickstart</Link> covers it.
+          </p>
           {/* FIXTURE_SOURCE rather than a literal: this is the universe every
               drawing below is actually made from, so the two cannot drift. */}
-          <CodeBlock lang="ts" filename="universe.ts" code={FIXTURE_SOURCE} />
+          <CodeBlock title="universe.ts" code={FIXTURE_SOURCE} />
         </Step>
 
         <Step title="Draw one system">
-          <P>One call. It returns a complete, standalone SVG document.</P>
+          <p>One call. It returns a complete, standalone SVG document.</p>
           <CodeBlock
-            lang="ts"
             code={`import { renderSystem } from '@industrieh/starmap-render'
 
 const svg = renderSystem(galaxy.systems[0], { t: 3 })`}
@@ -128,12 +125,11 @@ const svg = renderSystem(galaxy.systems[0], { t: 3 })`}
         </Step>
 
         <Step title="Put it somewhere">
-          <P>
+          <p>
             Because it is a string, there is no single right answer — pick whichever fits where you
             are:
-          </P>
+          </p>
           <CodeBlock
-            lang="ts"
             code={`// A file
 await Bun.write('sol.svg', svg)
 
@@ -146,57 +142,57 @@ img.src = \`data:image/svg+xml,\${encodeURIComponent(svg)}\`
 // A server response
 return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } })`}
           />
-          <Callout tone="tip" title="Give it a size, or let it fill its box">
-            By default the drawing carries no <C>width</C> or <C>height</C>, so it fills whatever
-            container it is put in. Pass them when you need a fixed size —{' '}
-            <C>{`renderSystem(system, { width: 700, height: 700 })`}</C>.
+          <Callout title="Give it a size, or let it fill its box">
+            By default the drawing carries no <Code>width</Code> or <Code>height</Code>, so it fills
+            whatever container it is put in. Pass them when you need a fixed size —{' '}
+            <Code>{`renderSystem(system, { width: 700, height: 700 })`}</Code>.
           </Callout>
         </Step>
       </Steps>
 
-      <H2 id="inside">What came out</H2>
-      <P>
+      <Heading id="inside">What came out</Heading>
+      <p>
         Open the string and it is readable. Here it is, with the content of each layer folded away —
         the real output of the call above, not a retyped copy:
-      </P>
+      </p>
 
-      <CodeBlock lang="xml" noCopy code={LISTING} />
+      <CodeBlock language="html" copy={false} code={LISTING} />
 
-      <P>Three things in there are worth noticing right away.</P>
+      <p>Three things in there are worth noticing right away.</p>
 
-      <P>
+      <p>
         <strong>
-          The <C>viewBox</C> is in world units, not pixels.
+          The <Code>viewBox</Code> is in world units, not pixels.
         </strong>{' '}
-        Sol&apos;s <C>outerLimit</C> is <C>{SOL.outerLimit}</C>, and the default margin adds{' '}
-        {Math.round(SYSTEM_MARGIN * 100)}% — hence <C>{viewBoxAttr(systemViewBox(SOL))}</C>. Nothing
-        in this package is ever converted to pixels, which is exactly why the same string works as a
-        32-pixel thumbnail and as a full-screen map.
-      </P>
+        Sol&apos;s <Code>outerLimit</Code> is <Code>{SOL.outerLimit}</Code>, and the default margin
+        adds {Math.round(SYSTEM_MARGIN * 100)}% — hence{' '}
+        <Code>{viewBoxAttr(systemViewBox(SOL))}</Code>. Nothing in this package is ever converted to
+        pixels, which is exactly why the same string works as a 32-pixel thumbnail and as a
+        full-screen map.
+      </p>
 
-      <P>
-        <strong>Every layer and every object is labelled.</strong> <C>data-layer</C> on the groups,{' '}
-        <C>data-kind</C> and <C>data-id</C> on the objects. That is the entire interaction API — one{' '}
-        <C>querySelector</C> and you have your planet.
-      </P>
+      <p>
+        <strong>Every layer and every object is labelled.</strong> <Code>data-layer</Code> on the
+        groups, <Code>data-kind</Code> and <Code>data-id</Code> on the objects. That is the entire
+        interaction API — one <Code>querySelector</Code> and you have your planet.
+      </p>
 
-      <P>
+      <p>
         <strong>Empty layers do not exist.</strong> A system with no asteroid fields produces no{' '}
-        <C>fields</C> group at all, rather than an empty one. Sol has something in every layer, so
-        all of them are above; Rigel, which has nothing but its star, comes out as the gradients,
-        the background, the backdrop and the star — and nothing else.
-      </P>
+        <Code>fields</Code> group at all, rather than an empty one. Sol has something in every
+        layer, so all of them are above; Rigel, which has nothing but its star, comes out as the
+        gradients, the background, the backdrop and the star — and nothing else.
+      </p>
 
-      <H2 id="move">Make it move</H2>
-      <P>
-        <C>t</C> is simulation time in seconds, and it is the only thing that changes between
-        frames. Nothing is stored — render at <C>t</C>, render again at <C>t + dt</C>, and the
-        planets have moved.
-      </P>
+      <Heading id="move">Make it move</Heading>
+      <p>
+        <Code>t</Code> is simulation time in seconds, and it is the only thing that changes between
+        frames. Nothing is stored — render at <Code>t</Code>, render again at <Code>t + dt</Code>,
+        and the planets have moved.
+      </p>
 
       <CodeBlock
-        lang="ts"
-        filename="animate.ts"
+        title="animate.ts"
         code={`import { renderSystemContent, systemViewBox, viewBoxAttr } from '@industrieh/starmap-render'
 
 // The framing does not change, so compute it once.
@@ -233,31 +229,32 @@ requestAnimationFrame(frame)`}
         }}
       />
 
-      <Callout tone="note" title="Content, or document?">
-        <C>renderSystem()</C> gives you a whole <C>&lt;svg&gt;</C> — right for a file or an{' '}
-        <C>&lt;img&gt;</C>. <C>renderSystemContent()</C> gives you the layers alone, so <em>you</em>{' '}
-        own the root element and its <C>viewBox</C> — which is what pan and zoom need. Same drawing,
-        two wrappings.
+      <Callout title="Content, or document?">
+        <Code>renderSystem()</Code> gives you a whole <Code>&lt;svg&gt;</Code> — right for a file or
+        an <Code>&lt;img&gt;</Code>. <Code>renderSystemContent()</Code> gives you the layers alone,
+        so <em>you</em> own the root element and its <Code>viewBox</Code> — which is what pan and
+        zoom need. Same drawing, two wrappings.
       </Callout>
 
-      <Callout tone="warning" title="Rebuilding a string every frame is not free">
+      <Callout tone="warn" title="Rebuilding a string every frame is not free">
         It is fine for one system at sixty frames a second, and it is not fine for a dozen. If you
-        get there, redraw only what moves — the <C>layers</C> option draws just <C>routes</C> and{' '}
-        <C>planets</C>, the only two that depend on <C>t</C> — or keep the SVG in the DOM and move
-        the groups by their <C>data-id</C>.{' '}
-        <A href={routes.page('starmap-render', 'interactivity', 'perf')}>Making it interactive</A>{' '}
+        get there, redraw only what moves — the <Code>layers</Code> option draws just{' '}
+        <Code>routes</Code> and <Code>planets</Code>, the only two that depend on <Code>t</Code> —
+        or keep the SVG in the DOM and move the groups by their <Code>data-id</Code>.{' '}
+        <Link href={routes.page('starmap-render', 'interactivity', 'perf')}>
+          Making it interactive
+        </Link>{' '}
         shows both.
       </Callout>
 
-      <H2 id="galaxy">Draw the whole map</H2>
-      <P>
+      <Heading id="galaxy">Draw the whole map</Heading>
+      <p>
         The other renderer. Systems become dots, hyperlanes become the network between them, and{' '}
         <strong>nothing moves</strong> — at galaxy scale a planet is smaller than a rounding error,
-        so this drawing takes no <C>t</C> at all.
-      </P>
+        so this drawing takes no <Code>t</Code> at all.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import { findRoute } from '@industrieh/starmap'
 import { renderGalaxy } from '@industrieh/starmap-render'
 
@@ -281,21 +278,20 @@ const map = renderGalaxy(galaxy, {
         }
       />
 
-      <P>
-        <C>highlight</C> takes an ordered list of system ids. Every listed system is brought
+      <p>
+        <Code>highlight</Code> takes an ordered list of system ids. Every listed system is brought
         forward, and so is every lane between two <em>consecutive</em> entries — which is why the
-        order matters: <C>[&apos;a&apos;, &apos;b&apos;]</C> lights the lane between them,{' '}
-        <C>[&apos;a&apos;, &apos;z&apos;]</C> lights nothing if they are not neighbours.
-      </P>
+        order matters: <Code>[&apos;a&apos;, &apos;b&apos;]</Code> lights the lane between them,{' '}
+        <Code>[&apos;a&apos;, &apos;z&apos;]</Code> lights nothing if they are not neighbours.
+      </p>
 
-      <H2 id="colours">Change a colour</H2>
-      <P>
+      <Heading id="colours">Change a colour</Heading>
+      <p>
         The theme is a parameter, and it is <strong>merged</strong> over the default one. Changing
         one colour does not mean restating the other twenty.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`const svg = renderSystem(system, {
   t: 3,
   theme: { background: '#0b0f0d', planets: { terran: '#7ee787', rocky: '#8b949e' } },
@@ -325,46 +321,47 @@ const map = renderGalaxy(galaxy, {
         }}
       />
 
-      <Callout tone="tip" title="Every table has a default entry">
+      <Callout title="Every table has a default entry">
         The core&apos;s vocabularies are open unions: a project can invent{' '}
-        <C>type: &apos;shattered&apos;</C> and the model accepts it. A colour table therefore cannot
-        be exhaustive, and every one of them carries a <C>default</C> used for any key it does not
-        list. That is why a drawing is never missing a colour.
+        <Code>type: &apos;shattered&apos;</Code> and the model accepts it. A colour table therefore
+        cannot be exhaustive, and every one of them carries a <Code>default</Code> used for any key
+        it does not list. That is why a drawing is never missing a colour.
       </Callout>
 
-      <H2 id="recap">What you just learned</H2>
-      <UL>
-        <LI>
-          <C>renderSystem()</C> and <C>renderGalaxy()</C> return complete SVG documents;
-        </LI>
-        <LI>
-          the <C>…Content()</C> pair returns the layers alone, for when you own the root element;
-        </LI>
-        <LI>
-          <C>t</C> is the only thing that changes between frames, and nothing is stored;
-        </LI>
-        <LI>
-          <C>data-layer</C>, <C>data-kind</C> and <C>data-id</C> are how an application finds
-          anything;
-        </LI>
-        <LI>the theme merges over the default, table by table, key by key.</LI>
-      </UL>
+      <Heading id="recap">What you just learned</Heading>
+      <ul>
+        <li>
+          <Code>renderSystem()</Code> and <Code>renderGalaxy()</Code> return complete SVG documents;
+        </li>
+        <li>
+          the <Code>…Content()</Code> pair returns the layers alone, for when you own the root
+          element;
+        </li>
+        <li>
+          <Code>t</Code> is the only thing that changes between frames, and nothing is stored;
+        </li>
+        <li>
+          <Code>data-layer</Code>, <Code>data-kind</Code> and <Code>data-id</Code> are how an
+          application finds anything;
+        </li>
+        <li>the theme merges over the default, table by table, key by key.</li>
+      </ul>
 
-      <P>Where to go next:</P>
-      <UL>
-        <LI>
-          <A href={routes.page('starmap-render', 'drawing')}>Drawing</A> — the layers, and how each
-          object is constructed.
-        </LI>
-        <LI>
-          <A href={routes.page('starmap-render', 'theming')}>Theming</A> — every colour, with its
-          default.
-        </LI>
-        <LI>
-          <A href={routes.page('starmap-render', 'interactivity')}>Making it interactive</A> —
+      <p>Where to go next:</p>
+      <ul>
+        <li>
+          <Link href={routes.page('starmap-render', 'drawing')}>Drawing</Link> — the layers, and how
+          each object is constructed.
+        </li>
+        <li>
+          <Link href={routes.page('starmap-render', 'theming')}>Theming</Link> — every colour, with
+          its default.
+        </li>
+        <li>
+          <Link href={routes.page('starmap-render', 'interactivity')}>Making it interactive</Link> —
           click, hover, pan and zoom.
-        </LI>
-      </UL>
+        </li>
+      </ul>
     </>
   )
 }

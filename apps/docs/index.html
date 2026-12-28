@@ -20,9 +20,10 @@
     </style>
     <script>
       // The theme of the last visit, before the first paint: without it, the light theme
-      // shows dark for a moment. `site/settings.tsx` keeps it.
+      // shows dark for a moment. `ThemeSwitch` keeps it.
       try {
-        const theme = localStorage.getItem('ih-site-theme')
+        // The second name is the one of the first versions of the site.
+        const theme = localStorage.getItem('ih-theme') || localStorage.getItem('ih-site-theme')
         if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
       } catch {}
     </script>

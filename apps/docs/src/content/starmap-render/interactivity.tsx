@@ -1,59 +1,59 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
+import { SectionLink } from '../../site/section-link'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'not-here', title: 'None of it is in the package', depth: 2 },
-  { id: 'hooks', title: 'The three hooks', depth: 2 },
-  { id: 'click', title: 'Click and hover', depth: 2 },
-  { id: 'selection', title: 'Showing a selection', depth: 2 },
-  { id: 'pan-zoom', title: 'Pan and zoom', depth: 2 },
-  { id: 'layers', title: 'Toggling a layer', depth: 2 },
-  { id: 'perf', title: 'When re-rendering gets expensive', depth: 2 },
+  { id: 'not-here', title: 'None of it is in the package', level: 2 },
+  { id: 'hooks', title: 'The three hooks', level: 2 },
+  { id: 'click', title: 'Click and hover', level: 2 },
+  { id: 'selection', title: 'Showing a selection', level: 2 },
+  { id: 'pan-zoom', title: 'Pan and zoom', level: 2 },
+  { id: 'layers', title: 'Toggling a layer', level: 2 },
+  { id: 'perf', title: 'When re-rendering gets expensive', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         The package has no click handler, no hover state, no pan and no zoom. This page is how you
         build all four on top of it — which is easier than it sounds, because the drawing tells you
         what everything is.
-      </Lead>
+      </p>
 
-      <H2 id="not-here">None of it is in the package</H2>
-      <P>
+      <Heading id="not-here">None of it is in the package</Heading>
+      <p>
         That is a decision, not an omission. Selection, hover, the camera and the clock are{' '}
         <strong>application state</strong>, and every project holds them differently — in React
         state, in a store, in a game loop, on a server.
-      </P>
+      </p>
 
-      <Quote>
+      <blockquote>
         The package draws one frame for one moment. What is selected, where the camera is and what
         time it is are yours.
-      </Quote>
+      </blockquote>
 
-      <P>
+      <p>
         What it does instead is label everything it draws, so your code can find any object without
         knowing how the drawing is built.
-      </P>
+      </p>
 
-      <H2 id="hooks">The three hooks</H2>
+      <Heading id="hooks">The three hooks</Heading>
       <PropsTable
+        label="The three hooks"
         rows={[
           {
             name: 'data-layer',
             type: 'on each <g>',
             description: (
               <>
-                <C>backdrop</C>, <C>orbits</C>, <C>fields</C>, <C>routes</C>, <C>star</C>,{' '}
-                <C>planets</C>, <C>gates</C> for a system; <C>backdrop</C>, <C>lanes</C>,{' '}
-                <C>systems</C> for a galaxy.
+                <Code>backdrop</Code>, <Code>orbits</Code>, <Code>fields</Code>, <Code>routes</Code>
+                , <Code>star</Code>, <Code>planets</Code>, <Code>gates</Code> for a system;{' '}
+                <Code>backdrop</Code>, <Code>lanes</Code>, <Code>systems</Code> for a galaxy.
               </>
             ),
           },
@@ -62,8 +62,9 @@ export default function Content(): JSX.Element {
             type: 'on each object',
             description: (
               <>
-                <C>star</C>, <C>planet</C>, <C>station</C>, <C>gate</C>, <C>field</C>, <C>route</C>{' '}
-                in a system; <C>system</C> and <C>lane</C> on the galaxy map.
+                <Code>star</Code>, <Code>planet</Code>, <Code>station</Code>, <Code>gate</Code>,{' '}
+                <Code>field</Code>, <Code>route</Code> in a system; <Code>system</Code> and{' '}
+                <Code>lane</Code> on the galaxy map.
               </>
             ),
           },
@@ -72,8 +73,8 @@ export default function Content(): JSX.Element {
             type: 'on each object',
             description: (
               <>
-                The model&apos;s own id — the same string you would pass to <C>indexGalaxy()</C>.
-                That is what makes the two libraries line up.
+                The model&apos;s own id — the same string you would pass to{' '}
+                <Code>indexGalaxy()</Code>. That is what makes the two libraries line up.
               </>
             ),
           },
@@ -81,8 +82,7 @@ export default function Content(): JSX.Element {
       />
 
       <CodeBlock
-        lang="ts"
-        noCopy
+        copy={false}
         code={`<g data-layer="planets">
   <g data-kind="planet" data-id="sol-p1">
     …
@@ -91,26 +91,26 @@ export default function Content(): JSX.Element {
 </g>`}
       />
 
-      <Callout tone="tip" title="The id is the join between the two packages">
-        A click gives you <C>sol-p1</C>. <C>indexGalaxy(galaxy).get(&apos;sol-p1&apos;)</C> gives
-        you the object, its kind and its system. You never have to thread anything through the
-        drawing. Lanes and local routes are the two exceptions: they are not objects of the index,
-        so read their <C>data-kind</C> first and look them up in <C>galaxy.lanes</C> or the
-        system&apos;s <C>localRoutes</C>.
+      <Callout title="The id is the join between the two packages">
+        A click gives you <Code>sol-p1</Code>.{' '}
+        <Code>indexGalaxy(galaxy).get(&apos;sol-p1&apos;)</Code> gives you the object, its kind and
+        its system. You never have to thread anything through the drawing. Lanes and local routes
+        are the two exceptions: they are not objects of the index, so read their{' '}
+        <Code>data-kind</Code> first and look them up in <Code>galaxy.lanes</Code> or the
+        system&apos;s <Code>localRoutes</Code>.
       </Callout>
 
-      <H2 id="click">Click and hover</H2>
-      <P>
-        One listener on the container, and <C>closest()</C> to find which object was hit. No
+      <Heading id="click">Click and hover</Heading>
+      <p>
+        One listener on the container, and <Code>closest()</Code> to find which object was hit. No
         listener per element, and nothing to re-attach when you re-render. Listen for{' '}
-        <C>pointerdown</C> rather than <C>click</C>: a click needs the press and the release to land
-        on the same element, and a drawing re-rendered between the two has replaced that element —
-        at sixty frames a second, an ordinary click is often simply lost.
-      </P>
+        <Code>pointerdown</Code> rather than <Code>click</Code>: a click needs the press and the
+        release to land on the same element, and a drawing re-rendered between the two has replaced
+        that element — at sixty frames a second, an ordinary click is often simply lost.
+      </p>
 
       <CodeBlock
-        lang="ts"
-        filename="interaction.ts"
+        title="interaction.ts"
         code={`import { indexGalaxy } from '@industrieh/starmap'
 import { renderSystem } from '@industrieh/starmap-render'
 
@@ -133,33 +133,32 @@ container.addEventListener('pointerdown', (event) => {
 })`}
       />
 
-      <P>
-        Hover is the same shape with <C>pointerover</C>. Because the handler sits on the container,
-        it keeps working after every re-render. For a drawing you render once and never replace,{' '}
-        <C>click</C> is fine — it is the replacing that loses it. The other way out is to stop
-        replacing what is under the pointer: draw the still layers once and redraw only the ones
-        that move, <A href="#perf">below</A>.
-      </P>
+      <p>
+        Hover is the same shape with <Code>pointerover</Code>. Because the handler sits on the
+        container, it keeps working after every re-render. For a drawing you render once and never
+        replace, <Code>click</Code> is fine — it is the replacing that loses it. The other way out
+        is to stop replacing what is under the pointer: draw the still layers once and redraw only
+        the ones that move, <SectionLink id="perf">below</SectionLink>.
+      </p>
 
-      <Callout tone="warning" title="An &lt;img&gt; is not clickable">
-        A drawing embedded as a <C>data:</C> URI or an <C>&lt;img src&gt;</C> is a sealed document —
-        the browser never puts its contents in your DOM, so there is nothing to click. Inline it if
-        you want interaction.
+      <Callout tone="warn" title="An &lt;img&gt; is not clickable">
+        A drawing embedded as a <Code>data:</Code> URI or an <Code>&lt;img src&gt;</Code> is a
+        sealed document — the browser never puts its contents in your DOM, so there is nothing to
+        click. Inline it if you want interaction.
       </Callout>
 
-      <H2 id="selection">Showing a selection</H2>
-      <P>
+      <Heading id="selection">Showing a selection</Heading>
+      <p>
         Two ways, and the difference is worth understanding because it decides how much work a
         selection costs.
-      </P>
+      </p>
 
-      <P>
+      <p>
         <strong>With CSS</strong> — nothing is re-rendered. The drawing is already in the DOM, so a
         stylesheet reaches it:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`/* Your stylesheet, not the package's — it ships none. */
 [data-kind='planet'][data-selected] circle {
   stroke: #fff;
@@ -168,7 +167,6 @@ container.addEventListener('pointerdown', (event) => {
       />
 
       <CodeBlock
-        lang="ts"
         code={`// Then just move an attribute around.
 function select(id: string) {
   container.querySelector('[data-selected]')?.removeAttribute('data-selected')
@@ -176,13 +174,12 @@ function select(id: string) {
 }`}
       />
 
-      <P>
+      <p>
         <strong>By drawing it yourself</strong> — when the highlight is a shape rather than a style.
         The string primitives are exported for exactly this:
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import { systemPositions } from '@industrieh/starmap'
 import {
   el,
@@ -210,28 +207,27 @@ container.innerHTML =
   '</svg>'`}
       />
 
-      <Callout tone="note" title="Your overlay is in world units too">
+      <Callout title="Your overlay is in world units too">
         The positions come from the core, in the same units the drawing uses, and{' '}
-        <C>systemScale()</C> gives you the sizes the drawing derives from its view — so a ring sized
-        in <C>u</C> stays in proportion in a system of any size. There is no conversion step, which
-        is the point of never using pixels internally. In a view under 100 units across, take{' '}
-        <C>el</C> from{' '}
-        <A href={routes.page('starmap-render', 'api', 'svgPrimitives')}>
-          <C>svgPrimitives(view)</C>
-        </A>
+        <Code>systemScale()</Code> gives you the sizes the drawing derives from its view — so a ring
+        sized in <Code>u</Code> stays in proportion in a system of any size. There is no conversion
+        step, which is the point of never using pixels internally. In a view under 100 units across,
+        take <Code>el</Code> from{' '}
+        <Link href={routes.page('starmap-render', 'api', 'svgPrimitives')}>
+          <Code>svgPrimitives(view)</Code>
+        </Link>
         : it writes as many decimals as the drawing does.
       </Callout>
 
-      <H2 id="pan-zoom">Pan and zoom</H2>
-      <P>
-        This is where <C>renderSystemContent()</C> earns its place. Pan and zoom are{' '}
+      <Heading id="pan-zoom">Pan and zoom</Heading>
+      <p>
+        This is where <Code>renderSystemContent()</Code> earns its place. Pan and zoom are{' '}
         <strong>nothing but a different viewBox</strong> — so the application owns the root element,
         and the drawing inside it never changes.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
-        filename="camera.ts"
+        title="camera.ts"
         code={`import { galaxyViewBox, renderGalaxyContent, viewBoxAttr } from '@industrieh/starmap-render'
 
 const base = galaxyViewBox(galaxy)
@@ -262,24 +258,23 @@ function pan(dx: number, dy: number) {
 apply()`}
       />
 
-      <P>
+      <p>
         Zooming costs one attribute write. Nothing is re-rendered, no string is rebuilt, and the
         browser scales vector geometry it already has — which is why this stays smooth on a large
         galaxy.
-      </P>
+      </p>
 
-      <Callout tone="tip" title="Screen pixels to world units">
-        A drag gives you pixels. Multiply by <C>camera.w / svg.clientWidth</C> to get world units,
-        and pan by that. The ratio is also your current zoom level.
+      <Callout title="Screen pixels to world units">
+        A drag gives you pixels. Multiply by <Code>camera.w / svg.clientWidth</Code> to get world
+        units, and pan by that. The ratio is also your current zoom level.
       </Callout>
 
-      <H2 id="layers">Toggling a layer</H2>
-      <P>
-        <C>data-layer</C> makes this a one-liner, and it needs no re-render either:
-      </P>
+      <Heading id="layers">Toggling a layer</Heading>
+      <p>
+        <Code>data-layer</Code> makes this a one-liner, and it needs no re-render either:
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`function setLayer(name: string, visible: boolean) {
   const layer = container.querySelector(\`[data-layer="\${name}"]\`)
   if (layer instanceof SVGElement) layer.style.display = visible ? '' : 'none'
@@ -289,43 +284,42 @@ setLayer('backdrop', false)   // a cleaner map for a screenshot
 setLayer('orbits', false)     // just the bodies`}
       />
 
-      <P>
-        Or skip it at render time — <C>{`{ backdrop: 0 }`}</C> and <C>{`{ labels: false }`}</C>{' '}
-        produce a smaller string in the first place.
-      </P>
+      <p>
+        Or skip it at render time — <Code>{`{ backdrop: 0 }`}</Code> and{' '}
+        <Code>{`{ labels: false }`}</Code> produce a smaller string in the first place.
+      </p>
 
-      <H2 id="perf">When re-rendering gets expensive</H2>
-      <P>
+      <Heading id="perf">When re-rendering gets expensive</Heading>
+      <p>
         Rebuilding the string every frame is fine for one system. It stops being fine when you have
         several on screen, or a galaxy with thousands of systems. In order of how much they buy you:
-      </P>
+      </p>
 
-      <UL>
-        <LI>
-          <strong>Do not re-render what did not change.</strong> The galaxy map takes no <C>t</C> —
-          render it once and only touch its <C>viewBox</C>.
-        </LI>
-        <LI>
-          <strong>Redraw only the layers that move.</strong> Only <C>routes</C> and <C>planets</C>{' '}
-          depend on <C>t</C>. The <C>layers</C> option draws a subset, so the still ones — a few
-          hundred backdrop circles among them — can be drawn once.
-        </LI>
-        <LI>
+      <ul>
+        <li>
+          <strong>Do not re-render what did not change.</strong> The galaxy map takes no{' '}
+          <Code>t</Code> — render it once and only touch its <Code>viewBox</Code>.
+        </li>
+        <li>
+          <strong>Redraw only the layers that move.</strong> Only <Code>routes</Code> and{' '}
+          <Code>planets</Code> depend on <Code>t</Code>. The <Code>layers</Code> option draws a
+          subset, so the still ones — a few hundred backdrop circles among them — can be drawn once.
+        </li>
+        <li>
           <strong>Move groups instead of re-rendering.</strong> Keep the SVG in the DOM and set a{' '}
-          <C>transform</C> on each planet&apos;s group from{' '}
-          <A href={routes.page('starmap', 'animating')}>
-            <C>systemPositions()</C>
-          </A>
+          <Code>transform</Code> on each planet&apos;s group from{' '}
+          <Link href={routes.page('starmap', 'animating')}>
+            <Code>systemPositions()</Code>
+          </Link>
           . The package is no longer involved per frame.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>Resolve the theme once</strong>, outside the loop — a resolved theme is used as
           is, with no merge per frame.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
       <CodeBlock
-        lang="ts"
         code={`// Still layers once, moving layers per frame. The stack keeps its order: the star
 // sits between the routes and the planets, the gates above them.
 const theme = resolveTheme(myTheme)
@@ -348,7 +342,6 @@ function frame(t: number) {
       />
 
       <CodeBlock
-        lang="ts"
         code={`// Moving groups instead, concretely.
 container.innerHTML = renderSystem(system, { t: 0 })   // once
 
@@ -362,7 +355,7 @@ function frame(t: number) {
 }`}
       />
 
-      <Callout tone="warning" title="Measure before you do any of this">
+      <Callout tone="warn" title="Measure before you do any of this">
         One system is a few dozen objects and an 18 KB string. The naive loop is fast enough far
         longer than you would expect, and every optimisation above costs you the property that made
         the package pleasant: same input, same output.

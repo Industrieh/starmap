@@ -1,13 +1,12 @@
 import { createGalaxy } from '@industrieh/starmap'
 import { DEFAULT_THEME, renderGalaxy } from '@industrieh/starmap-render'
 import { Box, Button, Stats, Tag } from '@industrieh/ui-react'
+import { Code, CodeBlock } from '@industrieh/ui-react/docs'
 import type { JSX, ReactNode } from 'react'
 
 import { flattenPages, LIBRARIES } from '../../libraries'
-import { CodeBlock } from '../../site/code'
 import { Drawing } from '../../site/drawing'
 import { PackageManagerTabs } from '../../site/install'
-import { C } from '../../site/prose'
 import { routes } from '../../site/route'
 import { versionOf } from '../../site/versions'
 import { Orbits } from './orbits'
@@ -24,8 +23,7 @@ export function Home(): JSX.Element {
       <Stats
         label="The libraries in numbers"
         items={[
-          // The soft hyphen says where to cut the word, on a phone.
-          { label: 'Depen\u00ADdencies', value: 0, icon: 'check' },
+          { label: 'Dependencies', value: 0, icon: 'check' },
           { label: 'Libraries', value: LIBRARIES.length, icon: 'overview' },
           {
             label: 'Doc pages',
@@ -68,7 +66,6 @@ function Hero() {
         </div>
         <div className="flex flex-col gap-2">
           <PackageManagerTabs
-            className=""
             packageName={LIBRARIES.map((library) => library.packageName).join(' ')}
           />
           <p className="text-sm text-muted">In beta. Any runtime, no DOM, no framework.</p>
@@ -116,7 +113,7 @@ function Sample() {
         everything and lists every problem at once.
       </Heading>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <CodeBlock code={SAMPLE} filename="galaxy.ts" className="" />
+        <CodeBlock code={SAMPLE} title="galaxy.ts" />
         {/* Next to a longer code, the night goes on below the drawing. */}
         <Box flush title="What it draws" level={3} style={{ background: DEFAULT_THEME.background }}>
           <Drawing svg={SAMPLE_SVG} alt="Two star systems, Sol and Vega, joined by a hyperlane." />
@@ -135,8 +132,8 @@ const ROLES: Record<string, ReactNode> = {
   ),
   'starmap-render': (
     <>
-      The drawing. It turns a universe into an SVG string, for a file, a page or an <C>{'<img>'}</C>
-      . Colors come from your theme, never from the model.
+      The drawing. It turns a universe into an SVG string, for a file, a page or an{' '}
+      <Code>{'<img>'}</Code>. Colors come from your theme, never from the model.
     </>
   ),
 }

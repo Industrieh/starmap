@@ -1,57 +1,56 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
 import { ApiEntry } from '../../site/api-entry'
-import { Callout } from '../../site/callout'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, Lead, P } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'building', title: 'Building', depth: 2 },
-  { id: 'createGalaxy', title: 'createGalaxy', depth: 3 },
-  { id: 'FORMAT_VERSION', title: 'FORMAT_VERSION', depth: 3 },
-  { id: 'checking', title: 'Checking', depth: 2 },
-  { id: 'validateGalaxy', title: 'validateGalaxy', depth: 3 },
-  { id: 'assertValidGalaxy', title: 'assertValidGalaxy', depth: 3 },
-  { id: 'GalaxyValidationError', title: 'GalaxyValidationError', depth: 3 },
-  { id: 'querying', title: 'Querying', depth: 2 },
-  { id: 'indexGalaxy', title: 'indexGalaxy', depth: 3 },
-  { id: 'indexSystems', title: 'indexSystems', depth: 3 },
-  { id: 'indexNetwork', title: 'indexNetwork', depth: 3 },
-  { id: 'systemOf', title: 'systemOf', depth: 3 },
-  { id: 'lanesOf', title: 'lanesOf', depth: 3 },
-  { id: 'neighboursOf', title: 'neighboursOf', depth: 3 },
-  { id: 'stationsOf', title: 'stationsOf', depth: 3 },
-  { id: 'findRoute', title: 'findRoute', depth: 3 },
-  { id: 'connectedComponents', title: 'connectedComponents', depth: 3 },
-  { id: 'geometry', title: 'Geometry', depth: 2 },
-  { id: 'systemPositions', title: 'systemPositions', depth: 3 },
-  { id: 'orbitPos', title: 'orbitPos', depth: 3 },
-  { id: 'fieldCenter', title: 'fieldCenter', depth: 3 },
-  { id: 'toRad', title: 'toRad / round', depth: 3 },
-  { id: 'randomness', title: 'Randomness', depth: 2 },
-  { id: 'createRng', title: 'createRng', depth: 3 },
-  { id: 'hashSeed', title: 'hashSeed / mulberry32', depth: 3 },
-  { id: 'types', title: 'Types', depth: 2 },
+  { id: 'building', title: 'Building', level: 2 },
+  { id: 'createGalaxy', title: 'createGalaxy', level: 3 },
+  { id: 'FORMAT_VERSION', title: 'FORMAT_VERSION', level: 3 },
+  { id: 'checking', title: 'Checking', level: 2 },
+  { id: 'validateGalaxy', title: 'validateGalaxy', level: 3 },
+  { id: 'assertValidGalaxy', title: 'assertValidGalaxy', level: 3 },
+  { id: 'GalaxyValidationError', title: 'GalaxyValidationError', level: 3 },
+  { id: 'querying', title: 'Querying', level: 2 },
+  { id: 'indexGalaxy', title: 'indexGalaxy', level: 3 },
+  { id: 'indexSystems', title: 'indexSystems', level: 3 },
+  { id: 'indexNetwork', title: 'indexNetwork', level: 3 },
+  { id: 'systemOf', title: 'systemOf', level: 3 },
+  { id: 'lanesOf', title: 'lanesOf', level: 3 },
+  { id: 'neighboursOf', title: 'neighboursOf', level: 3 },
+  { id: 'stationsOf', title: 'stationsOf', level: 3 },
+  { id: 'findRoute', title: 'findRoute', level: 3 },
+  { id: 'connectedComponents', title: 'connectedComponents', level: 3 },
+  { id: 'geometry', title: 'Geometry', level: 2 },
+  { id: 'systemPositions', title: 'systemPositions', level: 3 },
+  { id: 'orbitPos', title: 'orbitPos', level: 3 },
+  { id: 'fieldCenter', title: 'fieldCenter', level: 3 },
+  { id: 'toRad', title: 'toRad / round', level: 3 },
+  { id: 'randomness', title: 'Randomness', level: 2 },
+  { id: 'createRng', title: 'createRng', level: 3 },
+  { id: 'hashSeed', title: 'hashSeed / mulberry32', level: 3 },
+  { id: 'types', title: 'Types', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
-        Every export of <C>@industrieh/starmap</C>, with its signature. Everything comes from the
-        package root — there are no sub-paths.
-      </Lead>
+      <p>
+        Every export of <Code>@industrieh/starmap</Code>, with its signature. Everything comes from
+        the package root — there are no sub-paths.
+      </p>
 
-      <Callout tone="note" title="Looking for explanations rather than signatures?">
+      <Callout title="Looking for explanations rather than signatures?">
         The guides cover the same ground with reasons attached:{' '}
-        <A href={routes.page('starmap', 'querying')}>Querying</A>,{' '}
-        <A href={routes.page('starmap', 'animating')}>Animating</A>,{' '}
-        <A href={routes.page('starmap', 'randomness')}>Randomness</A>.
+        <Link href={routes.page('starmap', 'querying')}>Querying</Link>,{' '}
+        <Link href={routes.page('starmap', 'animating')}>Animating</Link>,{' '}
+        <Link href={routes.page('starmap', 'randomness')}>Randomness</Link>.
       </Callout>
 
-      <H2 id="building">Building</H2>
+      <Heading id="building">Building</Heading>
 
       <ApiEntry
         id="createGalaxy"
@@ -64,8 +63,8 @@ export default function Content(): JSX.Element {
         summary={
           <>
             The entry point. Takes your description, fills in what can be computed, checks the
-            result, and returns a complete <C>Galaxy</C> — one that shares no object or array with
-            your input, so changing the description afterwards never changes the galaxy.
+            result, and returns a complete <Code>Galaxy</Code> — one that shares no object or array
+            with your input, so changing the description afterwards never changes the galaxy.
           </>
         }
         params={[
@@ -74,8 +73,8 @@ export default function Content(): JSX.Element {
             type: 'GalaxyInput',
             description: (
               <>
-                At minimum <C>{`{ systems: [...] }`}</C>. Never mutated, and every object and array
-                in it is copied rather than shared.
+                At minimum <Code>{`{ systems: [...] }`}</Code>. Never mutated, and every object and
+                array in it is copied rather than shared.
               </>
             ),
           },
@@ -84,7 +83,7 @@ export default function Content(): JSX.Element {
             type: 'boolean = true',
             description: (
               <>
-                Set to <C>false</C> to skip the check. Only on a hot path whose input you have
+                Set to <Code>false</Code> to skip the check. Only on a hot path whose input you have
                 already validated: without it, a malformed description comes back as a malformed
                 galaxy.
               </>
@@ -93,17 +92,18 @@ export default function Content(): JSX.Element {
         ]}
         returns={
           <>
-            A <C>Galaxy</C>: <C>meta</C>, <C>systems</C>, <C>lanes</C>. Treat it as immutable.
+            A <Code>Galaxy</Code>: <Code>meta</Code>, <Code>systems</Code>, <Code>lanes</Code>.
+            Treat it as immutable.
           </>
         }
         throws={
           <>
-            <C>GalaxyValidationError</C> when the description or the finished galaxy is wrong — a
-            duplicate id, a dangling reference, a value out of range, or an entry of the wrong shape
-            (a planet that is not an object, <C>planets</C> that is not an array, a missing star…).{' '}
-            <C>error.issues</C> holds every problem with its path, not just the first. The only{' '}
-            <C>TypeError</C> left is for an <C>input</C> that is not an object with a <C>systems</C>{' '}
-            array at all.
+            <Code>GalaxyValidationError</Code> when the description or the finished galaxy is wrong
+            — a duplicate id, a dangling reference, a value out of range, or an entry of the wrong
+            shape (a planet that is not an object, <Code>planets</Code> that is not an array, a
+            missing star…). <Code>error.issues</Code> holds every problem with its path, not just
+            the first. The only <Code>TypeError</Code> left is for an <Code>input</Code> that is not
+            an object with a <Code>systems</Code> array at all.
           </>
         }
         example={`const galaxy = createGalaxy({
@@ -125,10 +125,10 @@ galaxy.lanes[0].length      // 449.44      — derived from the positions`}
         signature={`const FORMAT_VERSION = 2   // a literal type: it changes when the contract does`}
         summary={
           <>
-            The version of the data contract. Copied into <C>meta.formatVersion</C> at build time,
-            and bumped on every breaking change to the shape. <C>validateGalaxy()</C> reports a
-            galaxy built for another format as such — one issue on <C>meta.formatVersion</C>, and
-            nothing else checked.
+            The version of the data contract. Copied into <Code>meta.formatVersion</Code> at build
+            time, and bumped on every breaking change to the shape. <Code>validateGalaxy()</Code>{' '}
+            reports a galaxy built for another format as such — one issue on{' '}
+            <Code>meta.formatVersion</Code>, and nothing else checked.
           </>
         }
         example={`if (save.meta.formatVersion !== FORMAT_VERSION) {
@@ -136,7 +136,7 @@ galaxy.lanes[0].length      // 449.44      — derived from the positions`}
 }`}
       />
 
-      <H2 id="checking">Checking</H2>
+      <Heading id="checking">Checking</Heading>
 
       <ApiEntry
         id="validateGalaxy"
@@ -147,7 +147,7 @@ galaxy.lanes[0].length      // 449.44      — derived from the positions`}
           <>
             Check a galaxy and return its problems. <strong>Never throws</strong>, whatever you pass
             it — which is what makes it the right tool for data read back from disk, and why it
-            takes <C>unknown</C>: hand it <C>JSON.parse()</C> straight away, no cast.
+            takes <Code>unknown</Code>: hand it <Code>JSON.parse()</Code> straight away, no cast.
           </>
         }
         params={[
@@ -157,17 +157,18 @@ galaxy.lanes[0].length      // 449.44      — derived from the positions`}
             description: (
               <>
                 Anything, really. A malformed value is reported, not thrown. A galaxy whose{' '}
-                <C>meta.formatVersion</C> is not <C>FORMAT_VERSION</C> gets exactly one issue —{' '}
-                <C>built for format 1, but this library reads format 2 — migrate it first</C> — and
-                nothing else is checked: its shape belongs to another contract.
+                <Code>meta.formatVersion</Code> is not <Code>FORMAT_VERSION</Code> gets exactly one
+                issue —{' '}
+                <Code>built for format 1, but this library reads format 2 — migrate it first</Code>{' '}
+                — and nothing else is checked: its shape belongs to another contract.
               </>
             ),
           },
         ]}
         returns={
           <>
-            An array of <C>{`{ path, message }`}</C>, empty when the galaxy is sound. <C>path</C>{' '}
-            locates the value, e.g. <C>systems[3].planets[0].orbit</C>.
+            An array of <Code>{`{ path, message }`}</Code>, empty when the galaxy is sound.{' '}
+            <Code>path</Code> locates the value, e.g. <Code>systems[3].planets[0].orbit</Code>.
           </>
         }
         example={`const data: unknown = JSON.parse(json)
@@ -185,14 +186,14 @@ if (issues.length) {
         signature={`function assertValidGalaxy(galaxy: unknown): asserts galaxy is Galaxy`}
         summary={
           <>
-            The throwing form of <C>validateGalaxy()</C>, and what <C>createGalaxy()</C> calls
-            internally. Once it returns, TypeScript knows the value is a <C>Galaxy</C> — no cast
-            anywhere.
+            The throwing form of <Code>validateGalaxy()</Code>, and what <Code>createGalaxy()</Code>{' '}
+            calls internally. Once it returns, TypeScript knows the value is a <Code>Galaxy</Code> —
+            no cast anywhere.
           </>
         }
         throws={
           <>
-            <C>GalaxyValidationError</C> if there is at least one issue.
+            <Code>GalaxyValidationError</Code> if there is at least one issue.
           </>
         }
         example={`const data: unknown = JSON.parse(json)
@@ -209,8 +210,8 @@ data.systems   // typed: data is a Galaxy from here on`}
 }`}
         summary={
           <>
-            Thrown by <C>createGalaxy()</C> and <C>assertValidGalaxy()</C>. The message lists every
-            problem; <C>issues</C> gives you the same list structured.
+            Thrown by <Code>createGalaxy()</Code> and <Code>assertValidGalaxy()</Code>. The message
+            lists every problem; <Code>issues</Code> gives you the same list structured.
           </>
         }
         example={`try {
@@ -224,7 +225,7 @@ data.systems   // typed: data is a Galaxy from here on`}
 }`}
       />
 
-      <H2 id="querying">Querying</H2>
+      <Heading id="querying">Querying</Heading>
 
       <ApiEntry
         id="indexGalaxy"
@@ -239,8 +240,9 @@ data.systems   // typed: data is a Galaxy from here on`}
         }
         returns={
           <>
-            A <C>ReadonlyMap</C> of <C>IndexEntry</C>. Each entry carries its <C>kind</C>, the{' '}
-            <C>obj</C> itself, and the <C>systemId</C> it belongs to.
+            A <Code>ReadonlyMap</Code> of <Code>IndexEntry</Code>. Each entry carries its{' '}
+            <Code>kind</Code>, the <Code>obj</Code> itself, and the <Code>systemId</Code> it belongs
+            to.
           </>
         }
         example={`const index = indexGalaxy(galaxy)   // walks the whole universe — do this once
@@ -248,7 +250,7 @@ data.systems   // typed: data is a Galaxy from here on`}
 const entry = index.get('sol-p1-st0')
 if (entry?.kind === 'station') entry.obj.docks   // typed as Station`}
       >
-        <Callout tone="warning" title="Build it once">
+        <Callout tone="warn" title="Build it once">
           Every call is a full walk. A galaxy never changes after it is built, so the index never
           goes stale — keep it for the session.
         </Callout>
@@ -262,7 +264,7 @@ if (entry?.kind === 'station') entry.obj.docks   // typed as Station`}
         summary="Build an id → system lookup. Cheaper than the full index when systems are all you need."
         returns={
           <>
-            A <C>ReadonlyMap&lt;string, StarSystem&gt;</C>.
+            A <Code>ReadonlyMap&lt;string, StarSystem&gt;</Code>.
           </>
         }
       />
@@ -280,8 +282,9 @@ interface HyperlaneNetwork {
         summary={
           <>
             Index the hyperlane network for traversal: every system, and the lanes touching each
-            one, both in the galaxy&apos;s order. <C>findRoute()</C>, <C>neighboursOf()</C>,{' '}
-            <C>lanesOf()</C> and <C>connectedComponents()</C> all accept it in place of the galaxy.
+            one, both in the galaxy&apos;s order. <Code>findRoute()</Code>,{' '}
+            <Code>neighboursOf()</Code>, <Code>lanesOf()</Code> and{' '}
+            <Code>connectedComponents()</Code> all accept it in place of the galaxy.
           </>
         }
         example={`const network = indexNetwork(galaxy)   // once, after createGalaxy()
@@ -289,10 +292,10 @@ interface HyperlaneNetwork {
 findRoute(network, 'sol', 'vega')      // no rescan of the galaxy
 neighboursOf(network, 'sol')`}
       >
-        <Callout tone="tip" title="Each network helper builds it anyway">
-          Handed a <C>Galaxy</C>, every one of them indexes the network first. Build it yourself
-          when you query often — a route per ship, a neighbour list per frame — and that work
-          happens once.
+        <Callout title="Each network helper builds it anyway">
+          Handed a <Code>Galaxy</Code>, every one of them indexes the network first. Build it
+          yourself when you query often — a route per ship, a neighbour list per frame — and that
+          work happens once.
         </Callout>
       </ApiEntry>
 
@@ -316,8 +319,8 @@ neighboursOf(network, 'sol')`}
             type: 'Galaxy | GalaxyIndex',
             description: (
               <>
-                Passing a <C>Galaxy</C> re-indexes the universe <em>on every call</em>. In a loop,
-                pass the index.
+                Passing a <Code>Galaxy</Code> re-indexes the universe <em>on every call</em>. In a
+                loop, pass the index.
               </>
             ),
           },
@@ -325,7 +328,7 @@ neighboursOf(network, 'sol')`}
         ]}
         returns={
           <>
-            The owning system, or <C>null</C> if no object carries that id.
+            The owning system, or <Code>null</Code> if no object carries that id.
           </>
         }
         example={`systemOf(index, 'sol-p1')?.name     // 'Sol'  — from a planet
@@ -355,7 +358,7 @@ systemOf(index, 'ghost')            // null`}
         summary={
           <>
             Systems reachable in one jump. There is no guarantee there are any — your network
-            decides. Handed a <C>Galaxy</C> it indexes the network first; in a loop, pass the
+            decides. Handed a <Code>Galaxy</Code> it indexes the network first; in a loop, pass the
             network.
           </>
         }
@@ -380,15 +383,15 @@ systemOf(index, 'ghost')            // null`}
 ): Route | null`}
         summary={
           <>
-            Shortest path between two systems, weighted by <C>Hyperlane.length</C> — not by
+            Shortest path between two systems, weighted by <Code>Hyperlane.length</Code> — not by
             geometry. Override a lane&apos;s length and you have a travel-cost model.
           </>
         }
         returns={
           <>
-            <C>{`{ systemIds, distance, jumps }`}</C>, or <C>null</C> if either system does not
-            exist or nothing links them. Routing a system to itself returns a zero-length route, not{' '}
-            <C>null</C>.
+            <Code>{`{ systemIds, distance, jumps }`}</Code>, or <Code>null</Code> if either system
+            does not exist or nothing links them. Routing a system to itself returns a zero-length
+            route, not <Code>null</Code>.
           </>
         }
         example={`findRoute(galaxy, 'a', 'c')
@@ -396,11 +399,11 @@ systemOf(index, 'ghost')            // null`}
 
 findRoute(galaxy, 'a', 'island')   // null — the network is split`}
       >
-        <Callout tone="note" title="Complexity">
-          Dijkstra with a binary heap: <C>O((V + E) log V)</C>. Among equally short routes, the one
-          returned is always the same — ties are broken by the systems&apos; order in the galaxy.
-          For many routes, pass the network from <C>indexNetwork()</C> so the graph is not rebuilt
-          on every call.
+        <Callout title="Complexity">
+          Dijkstra with a binary heap: <Code>O((V + E) log V)</Code>. Among equally short routes,
+          the one returned is always the same — ties are broken by the systems&apos; order in the
+          galaxy. For many routes, pass the network from <Code>indexNetwork()</Code> so the graph is
+          not rebuilt on every call.
         </Callout>
       </ApiEntry>
 
@@ -421,11 +424,12 @@ if (parts.length > 1) {
 }`}
       />
 
-      <H2 id="geometry">Geometry</H2>
-      <P>
-        Conventions throughout: the star sits at <C>(0, 0)</C>, the Y axis points <em>down</em> (as
-        in SVG), and angles are degrees measured clockwise from the positive X axis.
-      </P>
+      <Heading id="geometry">Geometry</Heading>
+      <p>
+        Conventions throughout: the star sits at <Code>(0, 0)</Code>, the Y axis points{' '}
+        <em>down</em> (as in SVG), and angles are degrees measured clockwise from the positive X
+        axis.
+      </p>
 
       <ApiEntry
         id="systemPositions"
@@ -434,9 +438,9 @@ if (parts.length > 1) {
         signature={`function systemPositions(system: StarSystem, t: number): Map<string, Vec2>`}
         summary={
           <>
-            Every position in a system at time <C>t</C>, keyed by id. Stations are placed relative
-            to their planet, so they are carried along its orbit. Gates and asteroid fields never
-            move.
+            Every position in a system at time <Code>t</Code>, keyed by id. Stations are placed
+            relative to their planet, so they are carried along its orbit. Gates and asteroid fields
+            never move.
           </>
         }
         params={[
@@ -448,7 +452,7 @@ if (parts.length > 1) {
 at.get('sol-p0')       // { x: -90, y: 0 }
 at.get('sol-p1-st0')   // the station, carried by its planet`}
       >
-        <Callout tone="tip" title="Nothing to cache">
+        <Callout title="Nothing to cache">
           One pass over the objects of one system — a few dozen. Call it every frame.
         </Callout>
       </ApiEntry>
@@ -472,7 +476,7 @@ at.get('sol-p1-st0')   // the station, carried by its planet`}
             type: 'number',
             description: (
               <>
-                Seconds per full orbit. <C>0</C> means it never moves.
+                Seconds per full orbit. <Code>0</Code> means it never moves.
               </>
             ),
           },
@@ -500,21 +504,22 @@ const round: (n: number, d?: number) => number   // d defaults to 2`}
         summary={
           <>
             Two helpers the library uses internally and exports for the same boundary work.{' '}
-            <C>round()</C> is what keeps <C>0.30000000000000004</C> out of your save files. It never
-            gives <C>-0</C>, which a test runner tells apart from <C>0</C>.
+            <Code>round()</Code> is what keeps <Code>0.30000000000000004</Code> out of your save
+            files. It never gives <Code>-0</Code>, which a test runner tells apart from{' '}
+            <Code>0</Code>.
           </>
         }
         example={`toRad(180)                   // 3.141592653589793
 round(0.30000000000000004)   // 0.3
 round(1.23456, 3)            // 1.235`}
       >
-        <Callout tone="warning" title="Round at the edges">
+        <Callout tone="warn" title="Round at the edges">
           Rounding inside a computation accumulates error instead of removing it. Do it when you
           serialize or hand a number to a renderer.
         </Callout>
       </ApiEntry>
 
-      <H2 id="randomness">Randomness</H2>
+      <Heading id="randomness">Randomness</Heading>
 
       <ApiEntry
         id="createRng"
@@ -534,13 +539,14 @@ interface Rng {
         summary={
           <>
             A deterministic source of randomness from any string. Two instances made from the same
-            seed produce the same sequence. The library never calls <C>Math.random()</C>.
+            seed produce the same sequence. The library never calls <Code>Math.random()</Code>.
           </>
         }
         throws={
           <>
-            <C>TypeError</C> when the seed is not a string. A number has no characters to hash:
-            every one of them would give the same universe. Write <C>createRng(String(n))</C>.
+            <Code>TypeError</Code> when the seed is not a string. A number has no characters to
+            hash: every one of them would give the same universe. Write{' '}
+            <Code>createRng(String(n))</Code>.
           </>
         }
         example={`const rng = createRng('my-game-001')
@@ -554,18 +560,18 @@ rng.weighted([{ w: 9, id: 'common' }, { w: 1, id: 'rare' }])
 const loot = rng.fork('loot')   // exactly createRng('my-game-001:loot')
 loot.chance(0.1)                // draws from its own sequence — rng does not move`}
       >
-        <Callout tone="note" title="Misuse throws instead of returning nonsense">
-          <C>pick([])</C> throws a <C>RangeError</C> — there is nothing to pick. So does{' '}
-          <C>randInt()</C> when no integer lies between its bounds, and <C>weighted()</C> on an
-          empty table, on a negative or non-finite weight, and when no weight is positive: nothing
-          could ever be picked, and returning the first entry would hide the bug. A call that throws
-          draws nothing.
+        <Callout title="Misuse throws instead of returning nonsense">
+          <Code>pick([])</Code> throws a <Code>RangeError</Code> — there is nothing to pick. So does{' '}
+          <Code>randInt()</Code> when no integer lies between its bounds, and{' '}
+          <Code>weighted()</Code> on an empty table, on a negative or non-finite weight, and when no
+          weight is positive: nothing could ever be picked, and returning the first entry would hide
+          the bug. A call that throws draws nothing.
         </Callout>
-        <Callout tone="tip" title="One fork per mechanic">
-          <C>fork(label)</C> derives a generator from the seed and the label — never from the
+        <Callout title="One fork per mechanic">
+          <Code>fork(label)</Code> derives a generator from the seed and the label — never from the
           parent&apos;s state — so the same label always gives the same sequence, however many draws
-          came before. Forks nest: <C>rng.fork(&apos;sol&apos;).fork(&apos;loot&apos;)</C> is{' '}
-          <C>createRng(&apos;my-game-001:sol:loot&apos;)</C>.
+          came before. Forks nest: <Code>rng.fork(&apos;sol&apos;).fork(&apos;loot&apos;)</Code> is{' '}
+          <Code>createRng(&apos;my-game-001:sol:loot&apos;)</Code>.
         </Callout>
         <Callout tone="danger" title="Not cryptographic">
           mulberry32 is a content generator. Never use it for tokens, keys, or anything an adversary
@@ -581,9 +587,10 @@ loot.chance(0.1)                // draws from its own sequence — rng does not 
 function mulberry32(a: number): () => number   // the raw generator`}
         summary={
           <>
-            The two primitives underneath. <C>createRng(seed)</C> is exactly{' '}
-            <C>mulberry32(hashSeed(seed))</C> wrapped in the conveniences above. The hash reads
-            UTF-16 code units, not bytes: beyond ASCII, it is not the one of a byte-wise FNV-1a.
+            The two primitives underneath. <Code>createRng(seed)</Code> is exactly{' '}
+            <Code>mulberry32(hashSeed(seed))</Code> wrapped in the conveniences above. The hash
+            reads UTF-16 code units, not bytes: beyond ASCII, it is not the one of a byte-wise
+            FNV-1a.
           </>
         }
         example={`hashSeed('sol')       // 3795205537
@@ -591,14 +598,15 @@ const next = mulberry32(42)
 next()                // 0.601104…`}
       />
 
-      <H2 id="types">Types</H2>
-      <P>
+      <Heading id="types">Types</Heading>
+      <p>
         Every type is exported from the root. The{' '}
-        <A href={routes.page('starmap', 'data-model')}>Data model</A> covers them field by field;
-        this is the index.
-      </P>
+        <Link href={routes.page('starmap', 'data-model')}>Data model</Link> covers them field by
+        field; this is the index.
+      </p>
 
       <PropsTable
+        label="The exported types"
         rows={[
           {
             name: 'GalaxyInput',
@@ -610,9 +618,11 @@ next()                // 0.601104…`}
             type: 'input',
             description: (
               <>
-                <C>SystemInput</C>, <C>StarInput</C>, <C>PlanetInput</C>, <C>StationInput</C>,{' '}
-                <C>GateInput</C>, <C>LaneInput</C>, <C>LocalRouteInput</C>, <C>FactionInput</C>,{' '}
-                <C>AsteroidBeltInput</C>, <C>AsteroidClusterInput</C>, <C>AsteroidFieldInput</C>.
+                <Code>SystemInput</Code>, <Code>StarInput</Code>, <Code>PlanetInput</Code>,{' '}
+                <Code>StationInput</Code>, <Code>GateInput</Code>, <Code>LaneInput</Code>,{' '}
+                <Code>LocalRouteInput</Code>, <Code>FactionInput</Code>,{' '}
+                <Code>AsteroidBeltInput</Code>, <Code>AsteroidClusterInput</Code>,{' '}
+                <Code>AsteroidFieldInput</Code>.
               </>
             ),
           },
@@ -621,7 +631,8 @@ next()                // 0.601104…`}
             type: 'output',
             description: (
               <>
-                <C>{`{ meta, systems, lanes }`}</C> — what <C>createGalaxy()</C> returns.
+                <Code>{`{ meta, systems, lanes }`}</Code> — what <Code>createGalaxy()</Code>{' '}
+                returns.
               </>
             ),
           },
@@ -635,7 +646,7 @@ next()                // 0.601104…`}
             type: 'output',
             description: (
               <>
-                <C>AsteroidBelt | AsteroidCluster</C>, discriminated by <C>kind</C>.
+                <Code>AsteroidBelt | AsteroidCluster</Code>, discriminated by <Code>kind</Code>.
               </>
             ),
           },
@@ -649,7 +660,8 @@ next()                // 0.601104…`}
             type: 'query',
             description: (
               <>
-                A discriminated union on <C>kind</C>. Checking it narrows <C>obj</C> with no cast.
+                A discriminated union on <Code>kind</Code>. Checking it narrows <Code>obj</Code>{' '}
+                with no cast.
               </>
             ),
           },
@@ -663,8 +675,8 @@ next()                // 0.601104…`}
             type: 'query',
             description: (
               <>
-                <C>{`{ systems, lanes }`}</C> — what <C>indexNetwork()</C> returns, and what the
-                network helpers accept in place of a galaxy.
+                <Code>{`{ systems, lanes }`}</Code> — what <Code>indexNetwork()</Code> returns, and
+                what the network helpers accept in place of a galaxy.
               </>
             ),
           },
@@ -673,7 +685,7 @@ next()                // 0.601104…`}
             type: 'query',
             description: (
               <>
-                <C>{`{ systemIds, distance, jumps }`}</C>.
+                <Code>{`{ systemIds, distance, jumps }`}</Code>.
               </>
             ),
           },
@@ -682,7 +694,7 @@ next()                // 0.601104…`}
             type: 'validation',
             description: (
               <>
-                <C>{`{ path, message }`}</C>.
+                <Code>{`{ path, message }`}</Code>.
               </>
             ),
           },
@@ -691,7 +703,7 @@ next()                // 0.601104…`}
             type: 'geometry',
             description: (
               <>
-                <C>{`{ x, y }`}</C>, and the <C>[x, y, radius]</C> tuple of an asteroid.
+                <Code>{`{ x, y }`}</Code>, and the <Code>[x, y, radius]</Code> tuple of an asteroid.
               </>
             ),
           },
@@ -700,10 +712,10 @@ next()                // 0.601104…`}
             type: 'union',
             description: (
               <>
-                <C>
+                <Code>
                   &apos;system&apos; | &apos;star&apos; | &apos;planet&apos; | &apos;station&apos; |
                   &apos;gate&apos; | &apos;field&apos;
-                </C>{' '}
+                </Code>{' '}
                 — closed, unlike the ones below.
               </>
             ),
@@ -714,7 +726,7 @@ next()                // 0.601104…`}
             description: (
               <>
                 Suggested values appear in autocomplete; any other string is accepted. See{' '}
-                <A href={routes.page('starmap', 'data-model', 'open-unions')}>Open unions</A>.
+                <Link href={routes.page('starmap', 'data-model', 'open-unions')}>Open unions</Link>.
               </>
             ),
           },
@@ -723,8 +735,8 @@ next()                // 0.601104…`}
             type: 'randomness',
             description: (
               <>
-                The generator interface, and the <C>{`{ w: number }`}</C> constraint of a weighted
-                table.
+                The generator interface, and the <Code>{`{ w: number }`}</Code> constraint of a
+                weighted table.
               </>
             ),
           },
@@ -733,7 +745,7 @@ next()                // 0.601104…`}
             type: 'options',
             description: (
               <>
-                <C>{`{ validate?: boolean }`}</C>.
+                <Code>{`{ validate?: boolean }`}</Code>.
               </>
             ),
           },

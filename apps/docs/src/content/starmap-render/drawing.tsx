@@ -1,12 +1,10 @@
 import { indexSystems } from '@industrieh/starmap'
 import { renderGalaxy, renderSystem } from '@industrieh/starmap-render'
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
 import { RenderCompare, RenderPreview } from '../../site/drawing'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import { outlineElement } from '../../site/svg-outline'
 import type { TocEntry } from '../registry'
@@ -41,38 +39,38 @@ const PLANET_LISTING = outlineElement(renderSystem(SOL, { t: T }), {
 })
 
 export const toc: readonly TocEntry[] = [
-  { id: 'layers', title: 'Order is the composition', depth: 2 },
-  { id: 'system-layers', title: 'The system layers', depth: 3 },
-  { id: 'galaxy-layers', title: 'The galaxy layers', depth: 3 },
-  { id: 'scale', title: 'Two kinds of size', depth: 2 },
-  { id: 'objects', title: 'How each object is built', depth: 2 },
-  { id: 'star', title: 'The star', depth: 3 },
-  { id: 'planets', title: 'Planets and stations', depth: 3 },
-  { id: 'gates', title: 'Gates', depth: 3 },
-  { id: 'fields', title: 'Asteroid fields', depth: 3 },
-  { id: 'galaxy-objects', title: 'Systems and lanes', depth: 3 },
-  { id: 'empty', title: 'The empty cases', depth: 2 },
+  { id: 'layers', title: 'Order is the composition', level: 2 },
+  { id: 'system-layers', title: 'The system layers', level: 3 },
+  { id: 'galaxy-layers', title: 'The galaxy layers', level: 3 },
+  { id: 'scale', title: 'Two kinds of size', level: 2 },
+  { id: 'objects', title: 'How each object is built', level: 2 },
+  { id: 'star', title: 'The star', level: 3 },
+  { id: 'planets', title: 'Planets and stations', level: 3 },
+  { id: 'gates', title: 'Gates', level: 3 },
+  { id: 'fields', title: 'Asteroid fields', level: 3 },
+  { id: 'galaxy-objects', title: 'Systems and lanes', level: 3 },
+  { id: 'empty', title: 'The empty cases', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         What the renderer actually puts on screen: the layers, the order they are stacked in, and
         how each object is constructed out of circles and paths.
-      </Lead>
+      </p>
 
-      <H2 id="layers">Order is the composition</H2>
-      <P>
-        SVG has no <C>z-index</C>. What is written later is drawn on top — so the order of the
+      <Heading id="layers">Order is the composition</Heading>
+      <p>
+        SVG has no <Code>z-index</Code>. What is written later is drawn on top — so the order of the
         layers <em>is</em> the composition, and changing it is a visual change.
-      </P>
+      </p>
 
-      <Quote>
-        Each layer is a <C>&lt;g&gt;</C> carrying its name in <C>data-layer</C>. That attribute is
-        not decoration: it is how an application dims, hides or restyles a whole class of thing
-        without the package knowing anything about it.
-      </Quote>
+      <blockquote>
+        Each layer is a <Code>&lt;g&gt;</Code> carrying its name in <Code>data-layer</Code>. That
+        attribute is not decoration: it is how an application dims, hides or restyles a whole class
+        of thing without the package knowing anything about it.
+      </blockquote>
 
       <RenderCompare
         left={{
@@ -85,21 +83,25 @@ export default function Content(): JSX.Element {
           alt: 'The same Sol system without the backdrop stars and without any label.',
           label: (
             <>
-              <C>{`{ backdrop: 0, labels: false }`}</C> — the same drawing without the backdrop
-              layer and without the labels, which is the easiest way to see what the rest is doing.
+              <Code>{`{ backdrop: 0, labels: false }`}</Code> — the same drawing without the
+              backdrop layer and without the labels, which is the easiest way to see what the rest
+              is doing.
             </>
           ),
         }}
       />
 
-      <H3 id="system-layers">The system layers</H3>
-      <P>
-        Bottom to top, exactly as they are emitted — and as <C>SYSTEM_LAYERS</C> lists them. The{' '}
-        <C>layers</C> option draws a subset, still in this order; only <C>routes</C> and{' '}
-        <C>planets</C> depend on <C>t</C>, so an animation can draw the others once.
-      </P>
+      <Heading level={3} id="system-layers">
+        The system layers
+      </Heading>
+      <p>
+        Bottom to top, exactly as they are emitted — and as <Code>SYSTEM_LAYERS</Code> lists them.
+        The <Code>layers</Code> option draws a subset, still in this order; only <Code>routes</Code>{' '}
+        and <Code>planets</Code> depend on <Code>t</Code>, so an animation can draw the others once.
+      </p>
 
       <PropsTable
+        label="The layers of a system"
         rows={[
           {
             name: 'defs',
@@ -107,7 +109,7 @@ export default function Content(): JSX.Element {
             description: (
               <>
                 Three radial gradients — the star&apos;s halo, its core, and the shading on a
-                planet. Their ids are prefixed, see <C>idPrefix</C>.
+                planet. Their ids are prefixed, see <Code>idPrefix</Code>.
               </>
             ),
           },
@@ -116,10 +118,10 @@ export default function Content(): JSX.Element {
             type: 'a bare <rect>',
             description: (
               <>
-                Fills the view. Three times the <C>viewBox</C> and centred on it, on purpose —{' '}
-                <A href={routes.page('starmap-render', 'framing', 'letterbox')}>
+                Fills the view. Three times the <Code>viewBox</Code> and centred on it, on purpose —{' '}
+                <Link href={routes.page('starmap-render', 'framing', 'letterbox')}>
                   the letterboxing story
-                </A>
+                </Link>
                 .
               </>
             ),
@@ -164,18 +166,21 @@ export default function Content(): JSX.Element {
         ]}
       />
 
-      <H3 id="galaxy-layers">The galaxy layers</H3>
-      <P>Shorter, because at galaxy scale there is less to say:</P>
+      <Heading level={3} id="galaxy-layers">
+        The galaxy layers
+      </Heading>
+      <p>Shorter, because at galaxy scale there is less to say:</p>
 
       <PropsTable
+        label="The layers of a galaxy"
         rows={[
           {
             name: 'defs',
             type: 'not a layer',
             description: (
               <>
-                One radial gradient, the halo every system dot shares — <C>theme.light</C> at its
-                centre. Its id is prefixed, see <C>idPrefix</C>.
+                One radial gradient, the halo every system dot shares — <Code>theme.light</Code> at
+                its centre. Its id is prefixed, see <Code>idPrefix</Code>.
               </>
             ),
           },
@@ -207,112 +212,120 @@ export default function Content(): JSX.Element {
           <>
             Five systems, five lanes, nothing highlighted. Sol and Vega wear their faction&apos;s
             colour; Rigel, Altair and Lyra have no faction, so their ring falls back to{' '}
-            <C>factions.default</C>.
+            <Code>factions.default</Code>.
           </>
         }
       />
 
-      <Callout tone="note" title="Nothing moves on the galaxy map">
-        <C>renderGalaxy()</C> takes no <C>t</C>. At galaxy scale a planet is smaller than a rounding
-        error, so there is nothing to animate — the systems are where <C>createGalaxy()</C> put
-        them.
+      <Callout title="Nothing moves on the galaxy map">
+        <Code>renderGalaxy()</Code> takes no <Code>t</Code>. At galaxy scale a planet is smaller
+        than a rounding error, so there is nothing to animate — the systems are where{' '}
+        <Code>createGalaxy()</Code> put them.
       </Callout>
 
-      <H2 id="scale">Two kinds of size</H2>
-      <P>
+      <Heading id="scale">Two kinds of size</Heading>
+      <p>
         A system can be 30 000 world units across, or 300 — or 3, when you describe it in
         astronomical units. That single fact shapes every number in the renderer, and it splits them
         into two families:
-      </P>
+      </p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>Real sizes stay real.</strong> A star&apos;s radius, a planet&apos;s radius, an
           orbit — those come from the model and are drawn as they are. A planet twice as big looks
           twice as big.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>Everything else is a fraction of the view.</strong> Gate glyphs, stroke widths,
           label sizes, the gaps between things. Sizing those in absolute units would make them fill
           the screen in a small system and vanish in a large one.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <P>
-        That second family is computed by <C>systemScale(view)</C> — <C>u</C> for spacing (a 200th
-        of the view), <C>k</C> for strokes, <C>font</C> for labels — and <C>galaxyScale(view)</C> on
-        the map. Both are exported: an overlay drawn with them is sized exactly like the drawing
-        under it, and that is why either holds up at any size.
-      </P>
+      <p>
+        That second family is computed by <Code>systemScale(view)</Code> — <Code>u</Code> for
+        spacing (a 200th of the view), <Code>k</Code> for strokes, <Code>font</Code> for labels —
+        and <Code>galaxyScale(view)</Code> on the map. Both are exported: an overlay drawn with them
+        is sized exactly like the drawing under it, and that is why either holds up at any size.
+      </p>
 
-      <P>
+      <p>
         The precision follows the same rule. Numbers are written with two decimals from 100 units
         across up, and with one more each time the view gets ten times smaller, so that a step is
         never more than a ten-thousandth of the drawing. In a system 4 units across, two decimals
-        would make every stroke <C>0</C> wide.
-      </P>
+        would make every stroke <Code>0</Code> wide.
+      </p>
 
-      <Callout tone="tip" title="This is what makes a thumbnail work">
+      <Callout title="This is what makes a thumbnail work">
         Render a system at 64 pixels and everything keeps its proportions, because a label was never
         12 pixels high — it was a fraction of the frame. It also becomes too small to read, which is
-        why a <A href={routes.page('starmap-render', 'recipes', 'thumbnails')}>thumbnail</A> turns
-        the labels off.
+        why a <Link href={routes.page('starmap-render', 'recipes', 'thumbnails')}>thumbnail</Link>{' '}
+        turns the labels off.
       </Callout>
 
-      <H2 id="objects">How each object is built</H2>
+      <Heading id="objects">How each object is built</Heading>
 
-      <H3 id="star">The star</H3>
-      <P>
+      <Heading level={3} id="star">
+        The star
+      </Heading>
+      <p>
         Two circles stacked: a wide halo on the glow gradient, six times the radius of the star, and
-        the disc itself, filled with the core gradient — <C>theme.light</C> at the centre, the
+        the disc itself, filled with the core gradient — <Code>theme.light</Code> at the centre, the
         star&apos;s colour at the edge. The halo is what reads as brightness rather than as a bigger
         star.
-      </P>
-      <P>
-        Its colour comes from <C>theme.stars</C>, keyed by <C>star.class</C>. A class the table does
-        not list falls back to the table&apos;s <C>default</C>.
-      </P>
+      </p>
+      <p>
+        Its colour comes from <Code>theme.stars</Code>, keyed by <Code>star.class</Code>. A class
+        the table does not list falls back to the table&apos;s <Code>default</Code>.
+      </p>
 
-      <H3 id="planets">Planets and stations</H3>
-      <P>
-        A planet is a disc filled from <C>theme.planets</C> by its <C>type</C>, with a shading
-        gradient over it — <C>theme.light</C> on the lit side, <C>theme.shade</C> on the dark one —
-        so it does not read as a flat dot. Three optional additions:
-      </P>
+      <Heading level={3} id="planets">
+        Planets and stations
+      </Heading>
+      <p>
+        A planet is a disc filled from <Code>theme.planets</Code> by its <Code>type</Code>, with a
+        shading gradient over it — <Code>theme.light</Code> on the lit side,{' '}
+        <Code>theme.shade</Code> on the dark one — so it does not read as a flat dot. Three optional
+        additions:
+      </p>
 
-      <UL>
-        <LI>
-          a tilted ring around a planet with three <C>moons</C> or more whose type is listed in{' '}
-          <C>theme.ringed</C> — <C>gas</C> and <C>ice-giant</C> by default — drawn before the disc,
-          so the disc hides its near half;
-        </LI>
-        <LI>
-          a ring in <C>theme.habitable</C> when <C>planet.habitable</C> is true;
-        </LI>
-        <LI>
-          a label with its name, when <C>labels</C> is on.
-        </LI>
-      </UL>
+      <ul>
+        <li>
+          a tilted ring around a planet with three <Code>moons</Code> or more whose type is listed
+          in <Code>theme.ringed</Code> — <Code>gas</Code> and <Code>ice-giant</Code> by default —
+          drawn before the disc, so the disc hides its near half;
+        </li>
+        <li>
+          a ring in <Code>theme.habitable</Code> when <Code>planet.habitable</Code> is true;
+        </li>
+        <li>
+          a label with its name, when <Code>labels</Code> is on.
+        </li>
+      </ul>
 
-      <P>
+      <p>
         Stations are drawn <strong>inside the planet&apos;s group</strong>, because they travel with
-        it. Each is a small mark coloured from <C>theme.stations</C> by its <C>type</C>.
-      </P>
+        it. Each is a small mark coloured from <Code>theme.stations</Code> by its <Code>type</Code>.
+      </p>
 
       {/* Folded from the real output, so the order and the attributes are the
           renderer's, not a memory of them. */}
-      <CodeBlock lang="xml" noCopy code={PLANET_LISTING} />
+      <CodeBlock language="html" copy={false} code={PLANET_LISTING} />
 
-      <H3 id="gates">Gates</H3>
-      <P>
+      <Heading level={3} id="gates">
+        Gates
+      </Heading>
+      <p>
         A glyph on its orbit circle, which is dashed to tell it apart from a planet&apos;s. A gate
-        whose <C>status</C> is <C>unstable</C> gets a second ring in <C>theme.gateUnstable</C>.
-      </P>
+        whose <Code>status</Code> is <Code>unstable</Code> gets a second ring in{' '}
+        <Code>theme.gateUnstable</Code>.
+      </p>
 
-      <Callout tone="tip" title="A gate label can name where it leads">
-        Pass <C>systems: indexSystems(galaxy)</C> and the label adds the destination&apos;s name
-        after the gate&apos;s — <C>Sol Gate → Vega</C>. The renderer cannot know it otherwise — a
-        system does not carry its neighbours.
+      <Callout title="A gate label can name where it leads">
+        Pass <Code>systems: indexSystems(galaxy)</Code> and the label adds the destination&apos;s
+        name after the gate&apos;s — <Code>Sol Gate → Vega</Code>. The renderer cannot know it
+        otherwise — a system does not carry its neighbours.
       </Callout>
 
       <RenderPreview
@@ -325,32 +338,33 @@ renderSystem(system, { systems: indexSystems(galaxy) })`}
         caption="The gate at the top right reads “Sol Gate → Vega”: its own name, then where it leads. Without the index the label stops at “Sol Gate” — a system does not carry its neighbours."
       />
 
-      <H3 id="fields">Asteroid fields</H3>
-      <P>Two shapes, chosen by the field&apos;s discriminant:</P>
+      <Heading level={3} id="fields">
+        Asteroid fields
+      </Heading>
+      <p>Two shapes, chosen by the field&apos;s discriminant:</p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>A belt</strong> is an arc, stroked at the width of the ring. It is a path rather
           than a circle because a belt is usually a partial arc.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>A cluster</strong> is a circle at its own position.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
-      <P>
-        Either way, the <C>rocks</C> you provided are drawn inside it. The renderer never invents
-        any — an empty <C>rocks</C> array draws the outline and nothing else.
-      </P>
+      <p>
+        Either way, the <Code>rocks</Code> you provided are drawn inside it. The renderer never
+        invents any — an empty <Code>rocks</Code> array draws the outline and nothing else.
+      </p>
 
-      <P>
+      <p>
         A full ring is a special case worth knowing about: a single SVG arc cannot describe a
         complete circle, because its end point would be its start point and the arc would collapse
         to nothing. Past 359.5° the path becomes two half-circles instead.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`import { arcPath } from '@industrieh/starmap-render'
 
 arcPath(220, 0, 120)
@@ -361,39 +375,43 @@ arcPath(220, 0, 360)
 //   ↑ two arcs, because one cannot close a circle`}
       />
 
-      <H3 id="galaxy-objects">Systems and lanes</H3>
-      <P>On the galaxy map, a system is three things stacked, and a fourth when labels are on:</P>
+      <Heading level={3} id="galaxy-objects">
+        Systems and lanes
+      </Heading>
+      <p>On the galaxy map, a system is three things stacked, and a fourth when labels are on:</p>
 
-      <UL>
-        <LI>a halo, so a dense cluster still reads as points of light;</LI>
-        <LI>
-          a ring in <C>theme.factions</C>, keyed by <C>faction.id</C> — always drawn: a system with
-          no faction gets <C>factions.default</C>;
-        </LI>
-        <LI>the dot itself, coloured by its star&apos;s class;</LI>
-        <LI>its name, when labels are on.</LI>
-      </UL>
+      <ul>
+        <li>a halo, so a dense cluster still reads as points of light;</li>
+        <li>
+          a ring in <Code>theme.factions</Code>, keyed by <Code>faction.id</Code> — always drawn: a
+          system with no faction gets <Code>factions.default</Code>;
+        </li>
+        <li>the dot itself, coloured by its star&apos;s class;</li>
+        <li>its name, when labels are on.</li>
+      </ul>
 
-      <P>
-        A lane is a line between two systems, in <C>theme.lane</C> — or in <C>theme.highlight</C>{' '}
-        when it is part of the highlighted path — carrying <C>data-kind=&quot;lane&quot;</C> and its{' '}
-        <C>data-id</C>, like every object an application may want to hit.
-      </P>
+      <p>
+        A lane is a line between two systems, in <Code>theme.lane</Code> — or in{' '}
+        <Code>theme.highlight</Code> when it is part of the highlighted path — carrying{' '}
+        <Code>data-kind=&quot;lane&quot;</Code> and its <Code>data-id</Code>, like every object an
+        application may want to hit.
+      </p>
 
-      <Callout tone="tip" title="The faction ring is dashed until it is highlighted">
-        A highlighted system gets a <em>solid</em> ring in <C>theme.highlight</C>; every other one
-        is dashed, in its faction&apos;s colour. Two channels rather than one, so the path is still
-        obvious in greyscale — the same reasoning as the{' '}
-        <A href={routes.page('starmap-render', 'theming', 'routes')}>route dash patterns</A>.
+      <Callout title="The faction ring is dashed until it is highlighted">
+        A highlighted system gets a <em>solid</em> ring in <Code>theme.highlight</Code>; every other
+        one is dashed, in its faction&apos;s colour. Two channels rather than one, so the path is
+        still obvious in greyscale — the same reasoning as the{' '}
+        <Link href={routes.page('starmap-render', 'theming', 'routes')}>route dash patterns</Link>.
       </Callout>
 
-      <H2 id="empty">The empty cases</H2>
-      <P>
+      <Heading id="empty">The empty cases</Heading>
+      <p>
         The core makes most fields optional, so the renderer meets them constantly. All of these
         produce a valid document:
-      </P>
+      </p>
 
       <PropsTable
+        label="The empty cases"
         rows={[
           {
             name: 'No planets',
@@ -405,8 +423,8 @@ arcPath(220, 0, 360)
             type: 'undefined',
             description: (
               <>
-                Falls back to <C>theme.planets.default</C>. Not a bug — the core never invents a
-                value, so every table has a fallback.
+                Falls back to <Code>theme.planets.default</Code>. Not a bug — the core never invents
+                a value, so every table has a fallback.
               </>
             ),
           },
@@ -415,8 +433,8 @@ arcPath(220, 0, 360)
             type: 'an empty galaxy',
             description: (
               <>
-                A fallback <C>viewBox</C> of <C>-100 -100 200 200</C>, so the document is still
-                displayable.
+                A fallback <Code>viewBox</Code> of <Code>-100 -100 200 200</Code>, so the document
+                is still displayable.
               </>
             ),
           },
@@ -437,8 +455,8 @@ arcPath(220, 0, 360)
             type: 'a system',
             description: (
               <>
-                Falls back to <C>100</C>. A drawing that cannot be framed is worse than one framed
-                arbitrarily.
+                Falls back to <Code>100</Code>. A drawing that cannot be framed is worse than one
+                framed arbitrarily.
               </>
             ),
           },
@@ -452,12 +470,12 @@ arcPath(220, 0, 360)
         caption="Rigel: a star and nothing else. No planets layer, no fields layer, no gates layer — and still a perfectly valid document."
       />
 
-      <Callout tone="note" title="A name with an ampersand does not break the document">
+      <Callout title="A name with an ampersand does not break the document">
         Every name in a galaxy is user data, and it goes through XML escaping before it reaches a
         string — what XML cannot hold at all is dropped on the way: control characters, and the half
-        of an emoji that a name cut too short ends with. A system called <C>Ohm &amp; Sons</C> comes
-        out as <C>Ohm &amp;amp; Sons</C> — which is also what stops a name carrying a tag from
-        injecting markup into the page that embeds the drawing.
+        of an emoji that a name cut too short ends with. A system called <Code>Ohm &amp; Sons</Code>{' '}
+        comes out as <Code>Ohm &amp;amp; Sons</Code> — which is also what stops a name carrying a
+        tag from injecting markup into the page that embeds the drawing.
       </Callout>
     </>
   )

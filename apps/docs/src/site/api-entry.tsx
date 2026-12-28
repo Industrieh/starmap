@@ -1,9 +1,5 @@
-import { Tag } from '@industrieh/ui-react'
+import { CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX, ReactNode } from 'react'
-
-import { CodeBlock } from './code'
-import { PropsTable } from './props'
-import { Anchor } from './prose'
 
 /**
  * One export of the public API: its signature, what it takes, what it gives
@@ -12,6 +8,9 @@ import { Anchor } from './prose'
  * Every section is optional except the signature — a type alias has no
  * parameters and a pure function throws nothing, and printing empty headings
  * for them would be noise.
+ *
+ * No element around them: `Prose` gives their look to the tags that it holds
+ * itself.
  */
 
 export interface ApiParam {
@@ -36,6 +35,7 @@ export function ApiEntry({
   name: string
   kind: 'function' | 'type' | 'interface' | 'class' | 'constant'
   signature: string
+  /** A sentence or two: it goes in a paragraph, and so do `returns` and `throws`. */
   summary: ReactNode
   params?: ApiParam[]
   returns?: ReactNode
@@ -45,37 +45,42 @@ export function ApiEntry({
   children?: ReactNode
 }): JSX.Element {
   return (
-    <section id={id} className="mt-10 scroll-mt-6">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <h3 className="group min-w-0 font-mono text-base font-semibold [overflow-wrap:anywhere]">
-          <Anchor id={id}>{name}</Anchor>
-        </h3>
-        <Tag>{kind}</Tag>
-      </div>
-      <div className="mt-2 max-w-[72ch] leading-relaxed text-muted">{summary}</div>
-
-      <CodeBlock code={signature} label={`the signature of ${name}`} className="mt-4" noCopy />
+    <>
+      <Heading level={3} id={id}>
+        <span className="font-mono">{name}</span>
+      </Heading>
+      <p>{summary}</p>
+      <CodeBlock
+        title={kind}
+        code={signature}
+        language="typescript"
+        label={`the signature of ${name}`}
+        copy={false}
+      />
       {params?.length ? (
-        <Detail title="Parameters">
+        <>
+          <Part>Parameters</Part>
           <PropsTable rows={params} label={`Parameters of ${name}`} />
-        </Detail>
+        </>
       ) : null}
       {returns ? <Detail title="Returns">{returns}</Detail> : null}
       {throws ? <Detail title="Throws">{throws}</Detail> : null}
       {children}
       {example ? <CodeBlock code={example} label={`an example of ${name}`} /> : null}
-    </section>
+    </>
   )
 }
 
-/** A titled part of an entry. A table brings its own margin. */
 function Detail({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-5 [&>.ih-box]:mt-2">
-      <h4 className="text-sm font-medium text-muted">{title}</h4>
-      <div className="mt-1 max-w-[72ch] leading-relaxed has-[>.ih-box]:max-w-none [&>.ih-box]:mt-2">
-        {children}
-      </div>
-    </div>
+    <>
+      <Part>{title}</Part>
+      <p>{children}</p>
+    </>
   )
+}
+
+/** Smaller than the titles of `Prose`, and closer to what is above: the name of the entry leads. */
+function Part({ children }: { children: string }) {
+  return <h4 className="mt-5 text-sm text-muted">{children}</h4>
 }

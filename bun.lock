@@ -19,11 +19,10 @@
       "dependencies": {
         "@industrieh/starmap": "workspace:*",
         "@industrieh/starmap-render": "workspace:*",
-        "@industrieh/ui-react": "^0.1.0-beta.3",
-        "@industrieh/ui-styles": "^0.1.0-beta.3",
+        "@industrieh/ui-react": "^0.1.0-beta.4",
+        "@industrieh/ui-styles": "^0.1.0-beta.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "sugar-high": "2.7.1",
       },
       "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
@@ -142,9 +141,9 @@
 
     "@industrieh/starmap-render": ["@industrieh/starmap-render@workspace:packages/starmap-render"],
 
-    "@industrieh/ui-react": ["@industrieh/ui-react@0.1.0-beta.3", "", { "dependencies": { "@industrieh/ui-styles": "^0.1.0-beta.3", "@internationalized/date": "^3.12.4", "react-aria-components": "^1.23.0" }, "peerDependencies": { "react": ">=19.2", "react-dom": ">=19.2" } }, "sha512-DE6pNzyAE/lj8CaFLGju+nC47Ri65luA774SAIx9ykkpi9dDrQYTMbZosDN8ZnSOiI4XIFsEawKatR5q9PSe3A=="],
+    "@industrieh/ui-react": ["@industrieh/ui-react@0.1.0-beta.4", "", { "dependencies": { "@industrieh/ui-styles": "^0.1.0-beta.4", "@internationalized/date": "^3.12.4", "react-aria-components": "^1.23.0", "sugar-high": "^2.7.1" }, "peerDependencies": { "react": ">=19.2", "react-dom": ">=19.2" } }, "sha512-EaHwWRdpRg83FXmD4Xq1TOpq4EsbN2epQXu2jATJlf+eVsD1uwZ9zulE297QUSVGynPHGS+SGKZkZcRGTiobTw=="],
 
-    "@industrieh/ui-styles": ["@industrieh/ui-styles@0.1.0-beta.3", "", {}, "sha512-W/Z8tPby6ZIs70L0IFXC2CbQqEm5YZfI7CXQ8r5zDlwgYZoS+d+gzl6r14oaxDJ3aX8ABDXDERRfRAmUEB88/w=="],
+    "@industrieh/ui-styles": ["@industrieh/ui-styles@0.1.0-beta.4", "", {}, "sha512-R6FyQkpTs7TF7akGTv4wti37x/BeW/BkWmIvPxUYS5EmVLS/oKVADLeQ8szeGfzPnBWGZDWFqiBKt5yrRp3uwQ=="],
 
     "@inquirer/external-editor": ["@inquirer/external-editor@1.0.3", "", { "dependencies": { "chardet": "^2.1.1", "iconv-lite": "^0.7.0" }, "peerDependencies": { "@types/node": ">=18" }, "optionalPeers": ["@types/node"] }, "sha512-RWbSrDiYmO4LbejWY7ttpxczuwQyZLBUyygsA9Nsv95hpzUWwnNTVQmAq3xuh7vNwCp07UTmE5i11XAEExx4RA=="],
 

@@ -1,10 +1,9 @@
+import { Preview } from '@industrieh/ui-react/docs'
 import type { JSX, ReactNode } from 'react'
-
-import { CodeBlock } from './code'
 
 /**
  * A drawing produced by the renderer, shown as itself: the same call the code
- * above it shows, so what a reader sees is the real output rather than a
+ * under it shows, so what a reader sees is the real output rather than a
  * screenshot that will drift.
  *
  * `dangerouslySetInnerHTML` is the right tool and not a risk: the string comes
@@ -51,8 +50,6 @@ function aspectOf(svg: string): number {
 /** Caps, not heights: the shape comes from the drawing. */
 const MAX_HEIGHTS = { sm: 'max-h-64', md: 'max-h-[28rem]', lg: 'max-h-[38rem]' } as const
 
-const FRAME = 'overflow-hidden rounded-notice border border-line bg-block'
-
 export interface RenderPreviewProps {
   svg: string
   alt: string
@@ -64,7 +61,7 @@ export interface RenderPreviewProps {
   height?: keyof typeof MAX_HEIGHTS
 }
 
-/** The code and its output in one frame: they are one statement. */
+/** The drawing and the code that made it in one frame: they are one statement. */
 export function RenderPreview({
   svg,
   alt,
@@ -73,13 +70,15 @@ export function RenderPreview({
   height = 'lg',
 }: RenderPreviewProps): JSX.Element {
   return (
-    <figure className="mx-0 mt-5 mb-0">
-      <div className={FRAME}>
-        {code && <CodeBlock code={code} className="border-b border-line" bare />}
-        <Drawing svg={svg} alt={alt} className={MAX_HEIGHTS[height]} />
-      </div>
-      {caption && <Caption>{caption}</Caption>}
-    </figure>
+    // The drawing says what it shows: the frame around it does not say it again.
+    <Preview
+      label={code ? 'A drawing and its code' : 'A drawing'}
+      flush
+      caption={caption}
+      {...(code ? { code } : {})}
+    >
+      <Drawing svg={svg} alt={alt} className={MAX_HEIGHTS[height]} />
+    </Preview>
   )
 }
 
@@ -88,19 +87,12 @@ export function RenderCompare(
   props: Record<'left' | 'right', { svg: string; alt: string; label: ReactNode }>,
 ): JSX.Element {
   return (
-    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+    <div className="grid items-start gap-4 sm:grid-cols-2">
       {(['left', 'right'] as const).map((side) => (
-        <figure key={side} className="m-0 min-w-0">
-          <div className={FRAME}>
-            <Drawing svg={props[side].svg} alt={props[side].alt} />
-          </div>
-          <Caption>{props[side].label}</Caption>
-        </figure>
+        <Preview key={side} label="A drawing" flush caption={props[side].label}>
+          <Drawing svg={props[side].svg} alt={props[side].alt} />
+        </Preview>
       ))}
     </div>
   )
-}
-
-function Caption({ children }: { children: ReactNode }) {
-  return <figcaption className="mt-2 max-w-[72ch] text-sm text-muted">{children}</figcaption>
 }

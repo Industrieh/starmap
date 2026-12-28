@@ -12,11 +12,10 @@
   "dependencies": {
     "@industrieh/starmap": "workspace:*",
     "@industrieh/starmap-render": "workspace:*",
-    "@industrieh/ui-react": "^0.1.0-beta.3",
-    "@industrieh/ui-styles": "^0.1.0-beta.3",
+    "@industrieh/ui-react": "^0.1.0-beta.4",
+    "@industrieh/ui-styles": "^0.1.0-beta.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "sugar-high": "2.7.1"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

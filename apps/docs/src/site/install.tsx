@@ -1,7 +1,7 @@
 import { Segmented } from '@industrieh/ui-react'
+import { CodeBlock } from '@industrieh/ui-react/docs'
 import { type JSX, useState } from 'react'
 
-import { CodeBlock } from './code'
 import { installName } from './versions'
 
 /**
@@ -21,19 +21,16 @@ const isManager = (value: string): value is keyof typeof MANAGERS => value in MA
 
 export function PackageManagerTabs({
   packageName,
-  className,
 }: {
   /** One package, or several with a space in between. */
   packageName: string
-  className?: string
 }): JSX.Element {
   const [manager, setManager] = useState<keyof typeof MANAGERS>('bun')
   return (
     <CodeBlock
-      lang="bash"
-      className={className}
+      language="shell"
       label="the install command"
-      filename={
+      title={
         <Segmented
           label="Package manager"
           variant="filter"

@@ -1,58 +1,56 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
+import { SectionLink } from '../../site/section-link'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'two-layers', title: 'Two layers of types', depth: 2 },
-  { id: 'ids', title: 'Ids', depth: 2 },
-  { id: 'system', title: 'System', depth: 2 },
-  { id: 'star', title: 'Star', depth: 3 },
-  { id: 'planet', title: 'Planet', depth: 3 },
-  { id: 'station', title: 'Station', depth: 3 },
-  { id: 'gate', title: 'Gate', depth: 3 },
-  { id: 'asteroid-field', title: 'Asteroid field', depth: 3 },
-  { id: 'galaxy', title: 'Galaxy', depth: 2 },
-  { id: 'lane', title: 'Hyperlane', depth: 3 },
-  { id: 'meta', title: 'Meta', depth: 3 },
-  { id: 'local-route', title: 'Local route', depth: 2 },
-  { id: 'open-unions', title: 'Open unions', depth: 2 },
-  { id: 'missing', title: 'What is deliberately missing', depth: 2 },
+  { id: 'two-layers', title: 'Two layers of types', level: 2 },
+  { id: 'ids', title: 'Ids', level: 2 },
+  { id: 'system', title: 'System', level: 2 },
+  { id: 'star', title: 'Star', level: 3 },
+  { id: 'planet', title: 'Planet', level: 3 },
+  { id: 'station', title: 'Station', level: 3 },
+  { id: 'gate', title: 'Gate', level: 3 },
+  { id: 'asteroid-field', title: 'Asteroid field', level: 3 },
+  { id: 'galaxy', title: 'Galaxy', level: 2 },
+  { id: 'lane', title: 'Hyperlane', level: 3 },
+  { id: 'meta', title: 'Meta', level: 3 },
+  { id: 'local-route', title: 'Local route', level: 2 },
+  { id: 'open-unions', title: 'Open unions', level: 2 },
+  { id: 'missing', title: 'What is deliberately missing', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         Every object, field by field: what you must provide, what the library computes, and what
         stays undefined until you say otherwise.
-      </Lead>
+      </p>
 
-      <H2 id="two-layers">Two layers of types</H2>
-      <P>
+      <Heading id="two-layers">Two layers of types</Heading>
+      <p>
         Every object in this library exists twice, and telling the two apart removes most of the
         confusion people have at the start.
-      </P>
+      </p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>
-            <C>…Input</C> — what you write.
+            <Code>…Input</Code> — what you write.
           </strong>{' '}
           Forgiving: ids, counts and empty collections can all be left out.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>The plain type — what you get back.</strong> Complete: every id is filled in,
           every collection exists (possibly empty), every derivable number is computed.
-        </LI>
-      </UL>
+        </li>
+      </ul>
 
       <CodeBlock
-        lang="ts"
         code={`import type { PlanetInput, Planet } from '@industrieh/starmap'
 
 // What you write — no id, no index, no stations array.
@@ -65,28 +63,28 @@ const planet: Planet = {
 }`}
       />
 
-      <Callout tone="note" title="Reading the tables below">
+      <Callout title="Reading the tables below">
         A field marked <strong>required</strong> must be in your input. A field marked{' '}
-        <strong>derived</strong> is computed by <C>createGalaxy()</C>: a system&apos;s{' '}
-        <C>outerLimit</C> and a lane&apos;s <C>length</C> can also be written, and then your value
-        is kept, while <C>Planet.index</C> and <C>Station.planetId</C> are always computed — the
-        input types have no field for them. Anything else is optional and stays <C>undefined</C> if
-        you omit it; the library never invents a value that carries meaning. A <C>null</C>, which is
-        what a JSON file has in place of <C>undefined</C>, counts as omitted too.
+        <strong>derived</strong> is computed by <Code>createGalaxy()</Code>: a system&apos;s{' '}
+        <Code>outerLimit</Code> and a lane&apos;s <Code>length</Code> can also be written, and then
+        your value is kept, while <Code>Planet.index</Code> and <Code>Station.planetId</Code> are
+        always computed — the input types have no field for them. Anything else is optional and
+        stays <Code>undefined</Code> if you omit it; the library never invents a value that carries
+        meaning. A <Code>null</Code>, which is what a JSON file has in place of{' '}
+        <Code>undefined</Code>, counts as omitted too.
       </Callout>
 
-      <H2 id="ids">Ids</H2>
-      <P>
+      <Heading id="ids">Ids</Heading>
+      <p>
         Ids must be unique across the <em>whole</em> galaxy — not per system, not per kind.
         Hyperlanes and local routes count too. That is what lets a single index hold everything, and
         what lets you store a bare string in a save file.
-      </P>
+      </p>
 
-      <P>When you leave one out, it is built from the parent id and the array position:</P>
+      <p>When you leave one out, it is built from the parent id and the array position:</p>
 
       <CodeBlock
-        lang="ts"
-        noCopy
+        copy={false}
         code={`star      <systemId>-star        // 'sol-star'
 planet    <systemId>-p<rank>     // 'sol-p0', 'sol-p1'
 station   <planetId>-st<rank>    // 'sol-p1-st0'
@@ -96,20 +94,22 @@ lane      lane-<from>-<to>       // 'lane-sol-vega'
 route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
       />
 
-      <Callout tone="warning" title="Give explicit ids to things you refer to by name">
-        <C>sol-p1</C> is a position, not a name. Insert a planet before it and everything shifts —
-        breaking every save that stored the old id. If your game refers to Earth, write{' '}
-        <C>id: &apos;earth&apos;</C>.
+      <Callout tone="warn" title="Give explicit ids to things you refer to by name">
+        <Code>sol-p1</Code> is a position, not a name. Insert a planet before it and everything
+        shifts — breaking every save that stored the old id. If your game refers to Earth, write{' '}
+        <Code>id: &apos;earth&apos;</Code>.
       </Callout>
 
-      <H2 id="system">System</H2>
-      <P>
+      <Heading id="system">System</Heading>
+      <p>
         The unit of place. Everything else lives inside one. In a system&apos;s local coordinates
-        the star sits at the origin, so a planet&apos;s <C>orbit</C> is its distance from{' '}
-        <C>(0, 0)</C>; <C>x</C> and <C>y</C> on the system itself place it in the galaxy.
-      </P>
+        the star sits at the origin, so a planet&apos;s <Code>orbit</Code> is its distance from{' '}
+        <Code>(0, 0)</Code>; <Code>x</Code> and <Code>y</Code> on the system itself place it in the
+        galaxy.
+      </p>
 
       <PropsTable
+        label="Fields of a system"
         rows={[
           {
             name: 'id',
@@ -140,42 +140,42 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'number',
             description: (
               <>
-                <C>0</C> (lawless) to <C>1</C> (safe). Rejected outside that range.
+                <Code>0</Code> (lawless) to <Code>1</Code> (safe). Rejected outside that range.
               </>
             ),
           },
           {
             name: 'planets',
             type: 'PlanetInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: (
               <>
-                In orbital order — the array position becomes <C>planet.index</C>.
+                In orbital order — the array position becomes <Code>planet.index</Code>.
               </>
             ),
           },
           {
             name: 'gates',
             type: 'GateInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: 'Jump points.',
           },
           {
             name: 'asteroidFields',
             type: 'AsteroidFieldInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: 'Belts and clusters.',
           },
           {
             name: 'localRoutes',
             type: 'LocalRouteInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: 'Links between two objects of this system.',
           },
           {
             name: 'outerLimit',
             type: 'number',
-            derived: true,
+            tag: 'derived',
             description: (
               <>
                 The system&apos;s edge. Defaults to how far its own contents reach — the star, the
@@ -188,8 +188,11 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
         ]}
       />
 
-      <H3 id="star">Star</H3>
+      <Heading level={3} id="star">
+        Star
+      </Heading>
       <PropsTable
+        label="Fields of a star"
         rows={[
           {
             name: 'radius',
@@ -200,13 +203,13 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'id',
             type: 'string',
-            defaultValue: '<systemId>-star',
+            default: '<systemId>-star',
             description: 'Rarely worth setting.',
           },
           {
             name: 'name',
             type: 'string',
-            defaultValue: 'the system name',
+            default: 'the system name',
             description: 'Sol the system, Sol the star.',
           },
           {
@@ -214,15 +217,18 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'StarClass',
             description: (
               <>
-                Spectral class: <C>O B A F G K M</C>, or any other string.
+                Spectral class: <Code>O B A F G K M</Code>, or any other string.
               </>
             ),
           },
         ]}
       />
 
-      <H3 id="planet">Planet</H3>
+      <Heading level={3} id="planet">
+        Planet
+      </Heading>
       <PropsTable
+        label="Fields of a planet"
         rows={[
           { name: 'name', type: 'string', required: true, description: 'Non-empty.' },
           {
@@ -240,23 +246,23 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'angle',
             type: 'number',
-            defaultValue: '0',
+            default: '0',
             description: 'Where it sits at t = 0, in degrees.',
           },
           {
             name: 'period',
             type: 'number',
-            defaultValue: '0',
+            default: '0',
             description: (
               <>
-                Seconds for a full orbit. <C>0</C> means it never moves.
+                Seconds for a full orbit. <Code>0</Code> means it never moves.
               </>
             ),
           },
           {
             name: 'index',
             type: 'number',
-            derived: true,
+            tag: 'derived',
             description: 'Its rank in the array. Validation rejects a mismatch.',
           },
           {
@@ -264,7 +270,7 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'PlanetType',
             description: (
               <>
-                <C>terran</C>, <C>gas</C>, <C>frozen</C>… or any other string.
+                <Code>terran</Code>, <Code>gas</Code>, <Code>frozen</Code>… or any other string.
               </>
             ),
           },
@@ -278,18 +284,21 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'stations',
             type: 'StationInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: 'Orbiting it.',
           },
         ]}
       />
 
-      <H3 id="station">Station</H3>
-      <P>
-        A station orbits a <em>planet</em>, not the star — so its <C>orbit</C> is measured from the
-        planet&apos;s centre, and it is carried along as the planet travels.
-      </P>
+      <Heading level={3} id="station">
+        Station
+      </Heading>
+      <p>
+        A station orbits a <em>planet</em>, not the star — so its <Code>orbit</Code> is measured
+        from the planet&apos;s centre, and it is carried along as the planet travels.
+      </p>
       <PropsTable
+        label="Fields of a station"
         rows={[
           { name: 'name', type: 'string', required: true, description: 'Non-empty.' },
           {
@@ -298,17 +307,17 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             required: true,
             description: 'Distance from the centre of its planet. Strictly positive.',
           },
-          { name: 'angle', type: 'number', defaultValue: '0', description: 'Degrees, at t = 0.' },
+          { name: 'angle', type: 'number', default: '0', description: 'Degrees, at t = 0.' },
           {
             name: 'period',
             type: 'number',
-            defaultValue: '0',
+            default: '0',
             description: 'Seconds per orbit around its planet.',
           },
           {
             name: 'planetId',
             type: 'string',
-            derived: true,
+            tag: 'derived',
             description: 'Always filled in. The only back-pointer in the model.',
           },
           {
@@ -316,7 +325,7 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'StationType',
             description: (
               <>
-                <C>trade</C>, <C>mining</C>, <C>shipyard</C>… or any other string.
+                <Code>trade</Code>, <Code>mining</Code>, <Code>shipyard</Code>… or any other string.
               </>
             ),
           },
@@ -329,13 +338,17 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
         ]}
       />
 
-      <H3 id="gate">Gate</H3>
-      <P>
+      <Heading level={3} id="gate">
+        Gate
+      </Heading>
+      <p>
         A gate is an <strong>object inside a system</strong> — something a ship flies to. The{' '}
-        <A href="#lane">hyperlane</A> is the galaxy-level edge that pathfinding walks. Modelling
-        both lets a system have three gates on one lane, or a lane with no gate at all.
-      </P>
+        <SectionLink id="lane">hyperlane</SectionLink> is the galaxy-level edge that pathfinding
+        walks. Modelling both lets a system have three gates on one lane, or a lane with no gate at
+        all.
+      </p>
       <PropsTable
+        label="Fields of a gate"
         rows={[
           { name: 'name', type: 'string', required: true, description: 'Non-empty.' },
           {
@@ -347,13 +360,13 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'angle',
             type: 'number',
-            defaultValue: '0',
+            default: '0',
             description: 'Degrees. Gates never move.',
           },
           {
             name: 'links',
             type: 'string[]',
-            defaultValue: '[]',
+            default: '[]',
             description: (
               <>
                 System ids this gate reaches. Every one must exist, and none may be its own system.
@@ -364,24 +377,25 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'status',
             type: 'GateStatus',
-            defaultValue: "'nominal'",
+            default: "'nominal'",
             description: (
               <>
-                <C>nominal</C> or <C>unstable</C>, or any other string.
+                <Code>nominal</Code> or <Code>unstable</Code>, or any other string.
               </>
             ),
           },
         ]}
       />
 
-      <H3 id="asteroid-field">Asteroid field</H3>
-      <P>
-        Discriminated by <C>kind</C>. A <C>belt</C> is an arc of a ring around the star; a{' '}
-        <C>cluster</C> is a pocket anywhere in the system.
-      </P>
+      <Heading level={3} id="asteroid-field">
+        Asteroid field
+      </Heading>
+      <p>
+        Discriminated by <Code>kind</Code>. A <Code>belt</Code> is an arc of a ring around the star;
+        a <Code>cluster</Code> is a pocket anywhere in the system.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`// A belt: an arc between two orbits.
 { kind: 'belt', name: 'Inner Belt', orbit: 220, width: 30, arcStart: 0, arcSweep: 360 }
 
@@ -390,6 +404,7 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
       />
 
       <PropsTable
+        label="Fields of an asteroid field"
         rows={[
           { name: 'name', type: 'string', required: true, description: 'Non-empty.' },
           {
@@ -410,8 +425,8 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             required: true,
             description: (
               <>
-                Belt only, in degrees. <C>arcSweep: 360</C> is a full ring; it is rejected past{' '}
-                <C>360</C>.
+                Belt only, in degrees. <Code>arcSweep: 360</Code> is a full ring; it is rejected
+                past <Code>360</Code>.
               </>
             ),
           },
@@ -424,13 +439,13 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'rocks',
             type: '[x, y, r][]',
-            defaultValue: '[]',
+            default: '[]',
             description: (
               <>
                 Pre-placed asteroids, each with a strictly positive radius.{' '}
                 <strong>The library never generates any.</strong> A tuple rather than an object,
-                because a field can hold hundreds, and <C>{`{"x":1,"y":2,"r":3}`}</C> is 19
-                characters of JSON where <C>[1,2,3]</C> is 7.
+                because a field can hold hundreds, and <Code>{`{"x":1,"y":2,"r":3}`}</Code> is 19
+                characters of JSON where <Code>[1,2,3]</Code> is 7.
               </>
             ),
           },
@@ -439,8 +454,8 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'number',
             description: (
               <>
-                <C>0</C> to <C>1</C>, checked by validation. A hint for your own logic — yield,
-                danger; the library never interprets it.
+                <Code>0</Code> to <Code>1</Code>, checked by validation. A hint for your own logic —
+                yield, danger; the library never interprets it.
               </>
             ),
           },
@@ -448,10 +463,11 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
         ]}
       />
 
-      <H2 id="galaxy">Galaxy</H2>
-      <P>The root. Three keys, and only the first is required of you.</P>
+      <Heading id="galaxy">Galaxy</Heading>
+      <p>The root. Three keys, and only the first is required of you.</p>
 
       <PropsTable
+        label="Fields of a galaxy"
         rows={[
           {
             name: 'systems',
@@ -462,7 +478,7 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'lanes',
             type: 'LaneInput[]',
-            defaultValue: '[]',
+            default: '[]',
             description: 'The inter-system network. You decide what connects to what.',
           },
           {
@@ -470,8 +486,8 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             type: 'string',
             description: (
               <>
-                Free-form, copied to <C>meta.seed</C>. Put your generator&apos;s seed here so you
-                can rebuild this universe later.
+                Free-form, copied to <Code>meta.seed</Code>. Put your generator&apos;s seed here so
+                you can rebuild this universe later.
               </>
             ),
           },
@@ -483,12 +499,15 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
         ]}
       />
 
-      <H3 id="lane">Hyperlane</H3>
-      <P>
-        Undirected: <C>from</C> and <C>to</C> are interchangeable, and declaring the same pair twice
-        is an error. A lane from a system to itself is rejected.
-      </P>
+      <Heading level={3} id="lane">
+        Hyperlane
+      </Heading>
+      <p>
+        Undirected: <Code>from</Code> and <Code>to</Code> are interchangeable, and declaring the
+        same pair twice is an error. A lane from a system to itself is rejected.
+      </p>
       <PropsTable
+        label="Fields of a hyperlane"
         rows={[
           {
             name: 'from, to',
@@ -499,35 +518,36 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
           {
             name: 'length',
             type: 'number',
-            derived: true,
+            tag: 'derived',
             description: (
               <>
                 Straight-line distance between the two systems, rounded to two decimals — or to four
                 significant digits under 10 units, so that a galaxy in light years keeps its
-                distances. Override it to make a short lane <em>cost</em> more — <C>findRoute()</C>{' '}
-                weighs by this number, not by geometry.
+                distances. Override it to make a short lane <em>cost</em> more —{' '}
+                <Code>findRoute()</Code> weighs by this number, not by geometry.
               </>
             ),
           },
-          { name: 'id', type: 'string', defaultValue: 'lane-<from>-<to>', description: '' },
+          { name: 'id', type: 'string', default: 'lane-<from>-<to>', description: '' },
         ]}
       />
 
-      <Callout tone="tip" title="length is a cost, not just a distance">
-        Because pathfinding reads <C>length</C> and nothing else, it doubles as a travel-cost knob.
-        A dangerous shortcut can be given a large length so routing avoids it unless it is the only
-        way through.
+      <Callout title="length is a cost, not just a distance">
+        Because pathfinding reads <Code>length</Code> and nothing else, it doubles as a travel-cost
+        knob. A dangerous shortcut can be given a large length so routing avoids it unless it is the
+        only way through.
       </Callout>
 
-      <H3 id="meta">Meta</H3>
-      <P>
+      <Heading level={3} id="meta">
+        Meta
+      </Heading>
+      <p>
         Counters, all computed, and two labels copied from your input. Validation re-derives the
-        counters and rejects a galaxy whose <C>meta</C> disagrees with its contents — which is how a
-        hand-edited save file gets caught.
-      </P>
+        counters and rejects a galaxy whose <Code>meta</Code> disagrees with its contents — which is
+        how a hand-edited save file gets caught.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`galaxy.meta
 // {
 //   seed: 'quickstart',
@@ -539,24 +559,23 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
 // }`}
       />
 
-      <Callout tone="note" title="formatVersion is your save-compatibility check">
+      <Callout title="formatVersion is your save-compatibility check">
         It records the shape of the data at the time the galaxy was built, and{' '}
-        <C>validateGalaxy()</C> compares it to the current <C>FORMAT_VERSION</C>: a save built for
-        another format comes back as a single issue on <C>meta.formatVersion</C>, with nothing else
-        checked. You know the contract moved on before you hit a missing field.
+        <Code>validateGalaxy()</Code> compares it to the current <Code>FORMAT_VERSION</Code>: a save
+        built for another format comes back as a single issue on <Code>meta.formatVersion</Code>,
+        with nothing else checked. You know the contract moved on before you hit a missing field.
       </Callout>
 
-      <H2 id="local-route">Local route</H2>
-      <P>
+      <Heading id="local-route">Local route</Heading>
+      <p>
         A link between two objects <em>inside the same system</em> — a docking approach, a mining
-        run, a shortcut. Both ends are <C>{`{ kind, id }`}</C> references, and validation checks
-        that each id exists, that its kind matches, that both ends belong to this system, and that
-        they are two different objects. The route&apos;s own id — <C>{'<fromId>><toId>'}</C> by
-        default — is unique across the galaxy, like every other.
-      </P>
+        run, a shortcut. Both ends are <Code>{`{ kind, id }`}</Code> references, and validation
+        checks that each id exists, that its kind matches, that both ends belong to this system, and
+        that they are two different objects. The route&apos;s own id —{' '}
+        <Code>{'<fromId>><toId>'}</Code> by default — is unique across the galaxy, like every other.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`localRoutes: [
   {
     from: { kind: 'planet', id: 'sol-p1' },
@@ -566,54 +585,55 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
 ]`}
       />
 
-      <H2 id="open-unions">Open unions</H2>
-      <P>
-        <C>PlanetType</C>, <C>StarClass</C>, <C>StationType</C>, <C>FactionId</C>, <C>Richness</C>,{' '}
-        <C>GateStatus</C> and <C>RouteType</C> are <strong>open</strong>: the listed values appear
-        in autocomplete, and any other string is still accepted.
-      </P>
+      <Heading id="open-unions">Open unions</Heading>
+      <p>
+        <Code>PlanetType</Code>, <Code>StarClass</Code>, <Code>StationType</Code>,{' '}
+        <Code>FactionId</Code>, <Code>Richness</Code>, <Code>GateStatus</Code> and{' '}
+        <Code>RouteType</Code> are <strong>open</strong>: the listed values appear in autocomplete,
+        and any other string is still accepted.
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`type PlanetType = 'lava' | 'rocky' | 'terran' | /* … */ | (string & {})
 
 { type: 'terran' }        // suggested
 { type: 'shattered' }     // yours, and just as valid`}
       />
 
-      <P>
-        The <C>{`(string & {})`}</C> is what stops TypeScript from collapsing the union down to
-        plain <C>string</C> and losing the suggestions. The library never reads these values, beyond
-        checking that they are strings — they exist for you to map to appearance or behaviour.
-      </P>
+      <p>
+        The <Code>{`(string & {})`}</Code> is what stops TypeScript from collapsing the union down
+        to plain <Code>string</Code> and losing the suggestions. The library never reads these
+        values, beyond checking that they are strings — they exist for you to map to appearance or
+        behaviour.
+      </p>
 
-      <H2 id="missing">What is deliberately missing</H2>
-      <P>Things you might expect, and the reason they are not here:</P>
+      <Heading id="missing">What is deliberately missing</Heading>
+      <p>Things you might expect, and the reason they are not here:</p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>Colours, labels, sprites.</strong> Rendering is not this library&apos;s job. Map{' '}
-          <C>planet.type</C> to an appearance in your own code.
-        </LI>
-        <LI>
-          <strong>Moons as objects.</strong> Only a <C>moons</C> count. Modelling them would double
-          the depth of the tree for something most games draw as a detail.
-        </LI>
-        <LI>
+          <Code>planet.type</Code> to an appearance in your own code.
+        </li>
+        <li>
+          <strong>Moons as objects.</strong> Only a <Code>moons</Code> count. Modelling them would
+          double the depth of the tree for something most games draw as a detail.
+        </li>
+        <li>
           <strong>Elliptical orbits.</strong> Circles only. Ellipses need a focus, an eccentricity
           and an argument of periapsis to mean anything, and almost no game needs them.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>Game state.</strong> No ownership, no stock, no visited flag. That is the{' '}
-          <A href={routes.page('starmap', 'recipes')}>frozen-terrain rule</A>, and it is the one
-          decision the whole library leans on.
-        </LI>
-      </UL>
+          <Link href={routes.page('starmap', 'recipes')}>frozen-terrain rule</Link>, and it is the
+          one decision the whole library leans on.
+        </li>
+      </ul>
 
-      <Quote>
+      <blockquote>
         If a field would mean different things in two different games, it does not belong in the
         model.
-      </Quote>
+      </blockquote>
     </>
   )
 }

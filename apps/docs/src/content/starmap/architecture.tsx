@@ -1,38 +1,36 @@
+import { Link } from '@industrieh/ui-react'
+import { Callout, Code, CodeBlock, Heading, PropsTable } from '@industrieh/ui-react/docs'
 import type { JSX } from 'react'
 
-import { Callout } from '../../site/callout'
-import { CodeBlock } from '../../site/code'
-import { PropsTable } from '../../site/props'
-import { A, C, H2, LI, Lead, P, UL } from '../../site/prose'
 import { routes } from '../../site/route'
 import type { TocEntry } from '../registry'
 
 export const toc: readonly TocEntry[] = [
-  { id: 'map', title: 'The map', depth: 2 },
-  { id: 'dependencies', title: 'Which module knows what', depth: 2 },
-  { id: 'normalization', title: 'Normalization', depth: 2 },
-  { id: 'validation', title: 'Validation, in five passes', depth: 2 },
-  { id: 'invariants', title: 'Invariants', depth: 2 },
-  { id: 'contributing', title: 'Adding something', depth: 2 },
+  { id: 'map', title: 'The map', level: 2 },
+  { id: 'dependencies', title: 'Which module knows what', level: 2 },
+  { id: 'normalization', title: 'Normalization', level: 2 },
+  { id: 'validation', title: 'Validation, in five passes', level: 2 },
+  { id: 'invariants', title: 'Invariants', level: 2 },
+  { id: 'contributing', title: 'Adding something', level: 2 },
 ]
 
 export default function Content(): JSX.Element {
   return (
     <>
-      <Lead>
+      <p>
         How the source is laid out, and where a change belongs. Written for whoever opens the
         repository next — including you, in six months.
-      </Lead>
+      </p>
 
-      <H2 id="map">The map</H2>
-      <P>
+      <Heading id="map">The map</Heading>
+      <p>
         Nine files, about 2,100 lines including the comments. Small enough to read in an afternoon,
         which is deliberate.
-      </P>
+      </p>
 
       <CodeBlock
-        lang="text"
-        noCopy
+        language="text"
+        copy={false}
         code={`src/
   index.ts          the public surface — exports, and nothing else
   core/
@@ -46,13 +44,14 @@ export default function Content(): JSX.Element {
     rng.ts          deterministic randomness`}
       />
 
-      <H2 id="dependencies">Which module knows what</H2>
-      <P>
-        The dependency graph is a line, not a web. Nothing in <C>core/</C> imports from a sibling
-        that imports it back.
-      </P>
+      <Heading id="dependencies">Which module knows what</Heading>
+      <p>
+        The dependency graph is a line, not a web. Nothing in <Code>core/</Code> imports from a
+        sibling that imports it back.
+      </p>
 
       <PropsTable
+        label="The modules"
         rows={[
           {
             name: 'types.ts',
@@ -79,9 +78,9 @@ export default function Content(): JSX.Element {
             type: 'imports nothing',
             description: (
               <>
-                One constant, <C>FORMAT_VERSION</C>. A module of its own because both ends read it —{' '}
-                <C>create.ts</C> stamps it, <C>validate.ts</C> checks it — and in either of them it
-                would make the two import each other.
+                One constant, <Code>FORMAT_VERSION</Code>. A module of its own because both ends
+                read it — <Code>create.ts</Code> stamps it, <Code>validate.ts</Code> checks it — and
+                in either of them it would make the two import each other.
               </>
             ),
           },
@@ -103,23 +102,22 @@ export default function Content(): JSX.Element {
         ]}
       />
 
-      <Callout tone="note" title="Why geometry has no idea validation exists">
+      <Callout title="Why geometry has no idea validation exists">
         Positions are needed by callers who never build a galaxy — a renderer given a system, a
         worker given one system&apos;s worth of data. Keeping the dependency one-directional is what
         lets a bundler drop the parts you do not import.
       </Callout>
 
-      <H2 id="normalization">Normalization</H2>
-      <P>
-        <C>create.ts</C> is a series of small <C>normalizeX()</C> functions, one per object kind,
-        each taking the input shape and returning the output shape. Collections go through{' '}
-        <C>normalizeList()</C>, which leaves anything of the wrong shape — a planet that is not an
-        object, <C>planets</C> that is not an array — untouched for validation to report with its
-        path, rather than crashing on it. They all obey one rule:
-      </P>
+      <Heading id="normalization">Normalization</Heading>
+      <p>
+        <Code>create.ts</Code> is a series of small <Code>normalizeX()</Code> functions, one per
+        object kind, each taking the input shape and returning the output shape. Collections go
+        through <Code>normalizeList()</Code>, which leaves anything of the wrong shape — a planet
+        that is not an object, <Code>planets</Code> that is not an array — untouched for validation
+        to report with its path, rather than crashing on it. They all obey one rule:
+      </p>
 
       <CodeBlock
-        lang="ts"
         code={`function normalizePlanet(input: PlanetInput, systemBase: string, index: number): Planet {
   const derived = \`\${systemBase}-p\${index}\`
   const id = input.id ?? derived
@@ -139,43 +137,44 @@ export default function Content(): JSX.Element {
 }`}
       />
 
-      <P>Three specific decisions are worth knowing about:</P>
+      <p>Three specific decisions are worth knowing about:</p>
 
-      <UL>
-        <LI>
+      <ul>
+        <li>
           <strong>
-            <C>outerLimit</C> has no margin.
+            <Code>outerLimit</Code> has no margin.
           </strong>{' '}
           It is exactly how far the outermost object reaches — a station past its planet, a rock
           past its field, included. A margin would be an arbitrary number, and an arbitrary number
           in a library is a number every user has to work around.
-        </LI>
-        <LI>
+        </li>
+        <li>
           <strong>Derived ids can collide.</strong> Nothing renames them silently — validation
-          reports the duplicate and <C>createGalaxy()</C> throws. A library that quietly renamed
-          your objects would be worse.
-        </LI>
-        <LI>
+          reports the duplicate and <Code>createGalaxy()</Code> throws. A library that quietly
+          renamed your objects would be worse.
+        </li>
+        <li>
           <strong>A broken value derives nothing broken.</strong> A lane to a system whose position
-          is not a number gets a length of <C>0</C>, and the contents of a system with no id are
-          named after its place. The position and the id are reported; what would have followed from
-          them is not a second problem.
-        </LI>
-        <LI>
-          <strong>Rounding happens at three places only</strong> — lane lengths, <C>outerLimit</C>{' '}
-          and <C>meta.galaxyRadius</C> — because all three end up in JSON. Two decimals, or four
-          significant digits under 10 units: a galaxy that fits in <C>[0, 1]</C> has distances too.
-          Nothing is rounded mid-computation.
-        </LI>
-      </UL>
+          is not a number gets a length of <Code>0</Code>, and the contents of a system with no id
+          are named after its place. The position and the id are reported; what would have followed
+          from them is not a second problem.
+        </li>
+        <li>
+          <strong>Rounding happens at three places only</strong> — lane lengths,{' '}
+          <Code>outerLimit</Code> and <Code>meta.galaxyRadius</Code> — because all three end up in
+          JSON. Two decimals, or four significant digits under 10 units: a galaxy that fits in{' '}
+          <Code>[0, 1]</Code> has distances too. Nothing is rounded mid-computation.
+        </li>
+      </ul>
 
-      <H2 id="validation">Validation, in five passes</H2>
-      <P>
-        <C>validate.ts</C> runs in a fixed order, and the order is what makes cross-references
+      <Heading id="validation">Validation, in five passes</Heading>
+      <p>
+        <Code>validate.ts</Code> runs in a fixed order, and the order is what makes cross-references
         checkable.
-      </P>
+      </p>
 
       <PropsTable
+        label="The passes of the validation"
         rows={[
           {
             name: '0. Format',
@@ -210,54 +209,54 @@ export default function Content(): JSX.Element {
         ]}
       />
 
-      <Callout tone="note" title="Hyperlane and local route ids are not in the index">
+      <Callout title="Hyperlane and local route ids are not in the index">
         They count towards global uniqueness, but they are not <em>referenceable objects</em> —
         otherwise a gate could claim to &ldquo;reach&rdquo; a hyperlane, and a local route could
         point at another route. They live in a separate set for the uniqueness check only.
       </Callout>
 
-      <H2 id="invariants">Invariants</H2>
-      <P>
-        Things that hold for every <C>Galaxy</C> the library returns. They are worth knowing because
-        your code may rely on them:
-      </P>
+      <Heading id="invariants">Invariants</Heading>
+      <p>
+        Things that hold for every <Code>Galaxy</Code> the library returns. They are worth knowing
+        because your code may rely on them:
+      </p>
 
-      <UL>
-        <LI>every id is unique across the whole galaxy, hyperlanes and local routes included;</LI>
-        <LI>
-          every collection exists — <C>planets</C>, <C>gates</C>, <C>stations</C>,{' '}
-          <C>asteroidFields</C>, <C>localRoutes</C>, <C>rocks</C>, <C>links</C> are arrays, never{' '}
-          <C>undefined</C>;
-        </LI>
-        <LI>
-          <C>planet.index</C> equals its position in the array;
-        </LI>
-        <LI>
-          <C>station.planetId</C> points at the planet that contains it;
-        </LI>
-        <LI>
-          every id in <C>gate.links</C> is an existing system, and never the gate&apos;s own;
-        </LI>
-        <LI>
-          both ends of a <C>localRoute</C> belong to the system that declares it;
-        </LI>
-        <LI>
-          the counters in <C>meta</C> match the contents.
-        </LI>
-      </UL>
+      <ul>
+        <li>every id is unique across the whole galaxy, hyperlanes and local routes included;</li>
+        <li>
+          every collection exists — <Code>planets</Code>, <Code>gates</Code>, <Code>stations</Code>,{' '}
+          <Code>asteroidFields</Code>, <Code>localRoutes</Code>, <Code>rocks</Code>,{' '}
+          <Code>links</Code> are arrays, never <Code>undefined</Code>;
+        </li>
+        <li>
+          <Code>planet.index</Code> equals its position in the array;
+        </li>
+        <li>
+          <Code>station.planetId</Code> points at the planet that contains it;
+        </li>
+        <li>
+          every id in <Code>gate.links</Code> is an existing system, and never the gate&apos;s own;
+        </li>
+        <li>
+          both ends of a <Code>localRoute</Code> belong to the system that declares it;
+        </li>
+        <li>
+          the counters in <Code>meta</Code> match the contents.
+        </li>
+      </ul>
 
-      <Callout tone="tip" title="This is why the non-null assertion is safe">
-        <C>at.get(planet.id)!</C> in a render loop cannot be <C>undefined</C>:{' '}
-        <C>systemPositions()</C> emits an entry for every object of the system, and the invariants
-        guarantee the id is there.
+      <Callout title="This is why the non-null assertion is safe">
+        <Code>at.get(planet.id)!</Code> in a render loop cannot be <Code>undefined</Code>:{' '}
+        <Code>systemPositions()</Code> emits an entry for every object of the system, and the
+        invariants guarantee the id is there.
       </Callout>
 
-      <H2 id="contributing">Adding something</H2>
-      <P>A new field on an existing object touches four places, in this order:</P>
+      <Heading id="contributing">Adding something</Heading>
+      <p>A new field on an existing object touches four places, in this order:</p>
 
       <CodeBlock
-        lang="text"
-        noCopy
+        language="text"
+        copy={false}
         code={`1. input.ts     add it to the …Input interface, optional
                 as \`name?: Type | undefined\`
 2. types.ts     add it to the output interface
@@ -265,29 +264,29 @@ export default function Content(): JSX.Element {
 4. validate.ts  check its type, and its range if it has one`}
       />
 
-      <P>A whole new object kind additionally needs:</P>
+      <p>A whole new object kind additionally needs:</p>
 
-      <UL>
-        <LI>
-          an entry in <C>ObjectKind</C> and in the <C>IndexEntry</C> union;
-        </LI>
-        <LI>
-          indexing in <C>indexGalaxy()</C>, so it is reachable by id;
-        </LI>
-        <LI>
-          a position in <C>systemPositions()</C>, if it has one;
-        </LI>
-        <LI>
-          a counter in <C>meta</C>, and its check in the meta pass.
-        </LI>
-      </UL>
+      <ul>
+        <li>
+          an entry in <Code>ObjectKind</Code> and in the <Code>IndexEntry</Code> union;
+        </li>
+        <li>
+          indexing in <Code>indexGalaxy()</Code>, so it is reachable by id;
+        </li>
+        <li>
+          a position in <Code>systemPositions()</Code>, if it has one;
+        </li>
+        <li>
+          a counter in <Code>meta</Code>, and its check in the meta pass.
+        </li>
+      </ul>
 
-      <P>
+      <p>
         Two rules the tooling enforces, and that a change must respect: every exported declaration
-        carries an explicit type (so the <C>.d.ts</C> can be emitted file by file), and no source
-        file may import anything non-relative or touch a browser global. See{' '}
-        <A href={routes.page('starmap', 'design')}>Design decisions</A> for why.
-      </P>
+        carries an explicit type (so the <Code>.d.ts</Code> can be emitted file by file), and no
+        source file may import anything non-relative or touch a browser global. See{' '}
+        <Link href={routes.page('starmap', 'design')}>Design decisions</Link> for why.
+      </p>
     </>
   )
 }
