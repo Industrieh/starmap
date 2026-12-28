@@ -33,9 +33,50 @@ export const SYSTEM_MARGIN = 0.45
 /** Empty space kept around a galaxy, as a fraction of its largest dimension. */
 export const GALAXY_MARGIN = 0.12
 
-/** Format a {@link ViewBox} as the `viewBox` attribute. */
+/**
+ * How many decimals the numbers of something `span` units across need: enough for
+ * a step of a ten-thousandth of it, a tenth of a pixel on a thousand.
+ *
+ * That is two from 100 units up, so nearly always. But world units are yours: the
+ * inner planets described in astronomical units make a view 4 units wide, where
+ * two decimals round every stroke width down to `0` and move a planet by jumps of
+ * several pixels.
+ *
+ * @internal Not part of the public API.
+ */
+export function decimalsFor(span: number): number {
+  if (!Number.isFinite(span) || span <= 0) return 2
+  return Math.min(Math.max(Math.ceil(4 - Math.log10(span)), 2), 20)
+}
+
+/**
+ * A number, ready to be written down. One that is not finite becomes `0`: no SVG
+ * reader accepts the word `NaN`.
+ *
+ * @internal Not part of the public API.
+ */
+export const written = (value: number, decimals: number): number =>
+  Number.isFinite(value) ? round(value, decimals) : 0
+
+/** The longer side of a view: what sizes and precision are relative to. */
+const spanOf = (view: ViewBox): number => Math.max(view.w, view.h)
+
+/**
+ * {@link decimalsFor} a whole view.
+ *
+ * @internal Not part of the public API.
+ */
+export const decimalsIn = (view: ViewBox): number => decimalsFor(spanOf(view))
+
+/**
+ * Format a {@link ViewBox} as the `viewBox` attribute.
+ *
+ * Two decimals, and more in a view under 100 units across — so zooming far into a
+ * large map stays smooth instead of moving by hundredths of a unit.
+ */
 export function viewBoxAttr(view: ViewBox): string {
-  return `${round(view.x)} ${round(view.y)} ${round(view.w)} ${round(view.h)}`
+  const decimals = decimalsIn(view)
+  return [view.x, view.y, view.w, view.h].map((n) => written(n, decimals)).join(' ')
 }
 
 /**
@@ -52,9 +93,19 @@ export function systemViewBox(system: StarSystem, margin: number = SYSTEM_MARGIN
   // document, so fall back to something a reader can display.
   const limit =
     Number.isFinite(system.outerLimit) && system.outerLimit > 0 ? system.outerLimit : 100
-  const span = limit * (1 + Math.max(margin, 0))
-  return { x: -span, y: -span, w: span * 2, h: span * 2 }
+  const reach = limit * (1 + marginOf(margin, SYSTEM_MARGIN))
+  return { x: -reach, y: -reach, w: reach * 2, h: reach * 2 }
 }
+
+/** A margin that can be drawn: `0` at least, and the usual one when it is not a number. */
+const marginOf = (margin: number, usual: number): number =>
+  Number.isFinite(margin) ? Math.max(margin, 0) : usual
+
+/**
+ * Side of the view of a galaxy that has no size: no system, or a single one. Any
+ * value would do, since everything drawn there is a fraction of the view.
+ */
+const NO_SIZE = 200
 
 /**
  * Framing for a whole galaxy: the bounding box of its systems, plus a margin.
@@ -62,23 +113,41 @@ export function systemViewBox(system: StarSystem, margin: number = SYSTEM_MARGIN
  * Unlike a system, a galaxy is not centred on the origin — `createGalaxy()`
  * keeps the positions you gave it.
  *
+ * A galaxy with a single system has no size to frame: it gets a box 200 units
+ * across, centred on that system. So does an empty one, centred on the origin.
+ *
  * @param margin extra space as a fraction of the largest dimension
  */
 export function galaxyViewBox(galaxy: Galaxy, margin: number = GALAXY_MARGIN): ViewBox {
-  const points = galaxy.systems.filter((s) => Number.isFinite(s.x) && Number.isFinite(s.y))
-  if (points.length === 0) return { x: -100, y: -100, w: 200, h: 200 }
+  // A loop, not `Math.min(...xs)`: a call takes about 120 000 arguments at most.
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+  for (const { x, y } of galaxy.systems) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+    top = Math.min(top, y)
+    bottom = Math.max(bottom, y)
+  }
 
-  const xs = points.map((s) => s.x)
-  const ys = points.map((s) => s.y)
-  const minX = Math.min(...xs)
-  const minY = Math.min(...ys)
-  // A single system, or several in a straight line, gives a box with no width or
-  // no height. Both would render as nothing at all.
-  const w = Math.max(Math.max(...xs) - minX, 1)
-  const h = Math.max(Math.max(...ys) - minY, 1)
-  const pad = Math.max(w, h) * Math.max(margin, 0)
+  const [width, height] = [right - left, bottom - top]
+  const largest = Math.max(width, height)
+  if (largest <= 0) {
+    const [x, y] = Number.isFinite(largest) ? [left, top] : [0, 0]
+    return { x: x - NO_SIZE / 2, y: y - NO_SIZE / 2, w: NO_SIZE, h: NO_SIZE }
+  }
 
-  return { x: minX - pad, y: minY - pad, w: w + pad * 2, h: h + pad * 2 }
+  // Systems in a straight line give a box with no width or no height, which would
+  // render as nothing at all. The thin side is widened on both sides of the line.
+  const w = Math.max(width, largest / 1000)
+  const h = Math.max(height, largest / 1000)
+  const pad = largest * marginOf(margin, GALAXY_MARGIN)
+
+  return {
+    x: left - (w - width) / 2 - pad,
+    y: top - (h - height) / 2 - pad,
+    w: w + pad * 2,
+    h: h + pad * 2,
+  }
 }
 
 /**
@@ -92,20 +161,22 @@ export function galaxyViewBox(galaxy: Galaxy, margin: number = GALAXY_MARGIN): V
  *
  * @param r radius
  * @param startDeg where the arc starts
- * @param sweepDeg how far it spans
+ * @param sweepDeg how far it spans, clockwise — counter-clockwise when negative
  */
 export function arcPath(r: number, startDeg: number, sweepDeg: number): string {
-  if (sweepDeg >= 359.5) {
-    return `M ${round(r)} 0 A ${round(r)} ${round(r)} 0 1 1 ${round(-r)} 0 A ${round(r)} ${round(r)} 0 1 1 ${round(r)} 0`
+  const decimals = decimalsFor(r * 2)
+  const n = (value: number): number => written(value, decimals)
+  const point = (deg: number): string =>
+    `${n(Math.cos(toRad(deg)) * r)} ${n(Math.sin(toRad(deg)) * r)}`
+
+  const clockwise = sweepDeg < 0 ? 0 : 1
+  const span = Math.abs(sweepDeg)
+  if (span >= 359.5) {
+    const half = `A ${n(r)} ${n(r)} 0 1 ${clockwise}`
+    return `M ${n(r)} 0 ${half} ${n(-r)} 0 ${half} ${n(r)} 0`
   }
-  const a0 = toRad(startDeg)
-  const a1 = toRad(startDeg + sweepDeg)
-  const large = sweepDeg > 180 ? 1 : 0
-  const x0 = round(Math.cos(a0) * r)
-  const y0 = round(Math.sin(a0) * r)
-  const x1 = round(Math.cos(a1) * r)
-  const y1 = round(Math.sin(a1) * r)
-  return `M ${x0} ${y0} A ${round(r)} ${round(r)} 0 ${large} 1 ${x1} ${y1}`
+  const large = span > 180 ? 1 : 0
+  return `M ${point(startDeg)} A ${n(r)} ${n(r)} 0 ${large} ${clockwise} ${point(startDeg + sweepDeg)}`
 }
 
 /**
@@ -152,7 +223,7 @@ export interface GalaxyScale {
 
 /** The sizes {@link renderGalaxy} uses for a given view. */
 export function galaxyScale(view: ViewBox): GalaxyScale {
-  const span = Math.max(view.w, view.h)
+  const span = spanOf(view)
   return {
     dot: span * 0.004,
     ring: span * 0.011,

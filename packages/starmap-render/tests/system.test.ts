@@ -19,6 +19,7 @@ import {
   SYSTEM_LAYERS,
 } from '../src/index'
 import { galaxy, kepler, sol } from './fixture'
+import { expectSameShape } from './shape'
 import { xmlProblems } from './xml'
 
 const svg = renderSystem(sol)
@@ -70,9 +71,9 @@ describe('what gets drawn', () => {
 
   test('one group per planet, and the layers are named', () => {
     expect(svg.match(/data-kind="planet"/g)).toHaveLength(3)
-    for (const layer of ['backdrop', 'orbits', 'fields', 'routes', 'planets', 'gates']) {
-      expect(svg).toContain(`data-layer="${layer}"`)
-    }
+    // `defs` and `background` are not groups. All the others say their name.
+    const named = [...svg.matchAll(/data-layer="([^"]+)"/g)].map((match) => match[1])
+    expect(named).toEqual(SYSTEM_LAYERS.filter((name) => name !== 'defs' && name !== 'background'))
   })
 
   test('planets are coloured by type, through the theme', () => {
@@ -170,6 +171,39 @@ describe('options', () => {
   })
 })
 
+/** The inner solar system, one astronomical unit being `unit` world units. */
+const innerPlanets = (unit: number) =>
+  createGalaxy({
+    systems: [
+      {
+        id: 'sol',
+        name: 'Sol',
+        x: 0,
+        y: 0,
+        star: { radius: 0.05 * unit, class: 'G' },
+        planets: [
+          { name: 'Mercury', orbit: 0.387 * unit, radius: 0.015 * unit, period: 88 },
+          { name: 'Earth', orbit: unit, radius: 0.03 * unit, period: 365, habitable: true },
+          { name: 'Mars', orbit: 1.524 * unit, radius: 0.02 * unit, period: 687 },
+        ],
+        asteroidFields: [
+          {
+            kind: 'belt',
+            name: 'B',
+            orbit: 0.7 * unit,
+            width: 0.1 * unit,
+            arcStart: 10,
+            arcSweep: 200,
+          },
+        ],
+        gates: [{ name: 'G', orbit: 1.2 * unit, angle: 40, status: 'unstable' }],
+        localRoutes: [
+          { from: { kind: 'planet', id: 'sol-p0' }, to: { kind: 'gate', id: 'sol-gate0' } },
+        ],
+      },
+    ],
+  }).systems[0]
+
 describe('degenerate input', () => {
   test('a system whose contents reach nowhere still renders', () => {
     const empty = createGalaxy({
@@ -179,7 +213,16 @@ describe('degenerate input', () => {
     expect(xmlProblems(out)).toEqual([])
     expect(out).toContain('data-kind="star"')
   })
+
+  test('the units of a system do not matter: astronomical ones draw the same picture', () => {
+    const small = renderSystem(innerPlanets(1), { t: 100 })
+    expect(small).not.toMatch(/ (?:r|stroke-width)="0"/)
+    expectSameShape(small, renderSystem(innerPlanets(1000), { t: 100 }), 1000)
+  })
 })
+
+/** Every `id` a drawing declares. */
+const idsIn = (out: string) => [...out.matchAll(/ id="([^"]+)"/g)].map((match) => match[1])
 
 describe('ids of the gradients', () => {
   test('by default they are built from the system id, so two systems never share them', () => {
@@ -191,11 +234,31 @@ describe('ids of the gradients', () => {
     const odd = createGalaxy({
       systems: [{ id: 'alpha centauri', name: 'Alpha Centauri', x: 0, y: 0, star: { radius: 9 } }],
     }).systems[0]
-    const out = renderSystem(odd, { idPrefix: 'alpha centauri' })
-    expect(out).toContain('id="alpha_centauri-glow"')
-    expect(out).toContain('url(#alpha_centauri-glow)')
-    expect(renderSystem(odd)).toContain('url(#starmap-alpha_centauri-glow)')
-    expect(renderSystem(odd, { idPrefix: '42' })).toContain('url(#_42-glow)')
+    for (const out of [
+      renderSystem(odd),
+      renderSystem(odd, { idPrefix: 'alpha centauri' }),
+      renderSystem(odd, { idPrefix: '42' }),
+    ]) {
+      const ids = idsIn(out)
+      expect(ids).toHaveLength(3)
+      for (const id of ids) expect(id).toMatch(/^[A-Za-z_][\w-]*$/)
+      const used = new Set([...out.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]))
+      for (const id of used) expect(ids).toContain(id)
+    }
+  })
+
+  test('two systems never share them either when their ids are not in Latin letters', () => {
+    const { systems } = createGalaxy({
+      systems: ['Вега', 'Лира', '太陽', '月光'].map((id, i) => ({
+        id,
+        name: id,
+        x: i,
+        y: 0,
+        star: { radius: 9 },
+      })),
+    })
+    const all = systems.flatMap((system) => idsIn(renderSystem(system)))
+    expect(new Set(all).size).toBe(all.length)
   })
 })
 

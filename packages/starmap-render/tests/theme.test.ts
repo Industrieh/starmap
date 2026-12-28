@@ -32,8 +32,16 @@ describe('resolveTheme', () => {
     expect(pickColor(theme.planets, 'shattered')).toBe('#7d7d8b')
   })
 
-  test('an explicit undefined does not punch a hole in the theme', () => {
+  test('an explicit undefined does not punch a hole in the theme, nor in a table', () => {
     expect(resolveTheme({ background: undefined }).background).toBe(DEFAULT_THEME.background)
+    const theme = resolveTheme({
+      planets: { terran: undefined, gas: '#abc', default: undefined },
+      routes: { mining: undefined },
+      stars: undefined,
+    })
+    expect(theme.planets).toEqual({ ...DEFAULT_THEME.planets, gas: '#abc' })
+    expect(theme.routes).toEqual(DEFAULT_THEME.routes)
+    expect(theme.stars).toEqual(DEFAULT_THEME.stars)
   })
 
   test('does not mutate the default theme', () => {

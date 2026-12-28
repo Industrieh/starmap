@@ -106,29 +106,32 @@ export interface Theme {
   routes: RouteStyleMap
 }
 
-/** A partial {@link Theme}. Anything you leave out comes from {@link DEFAULT_THEME}. */
+/**
+ * A partial {@link Theme}. Anything you leave out comes from {@link DEFAULT_THEME},
+ * and an `undefined` counts as left out — inside a table too.
+ */
 export interface ThemeInput {
-  background?: string
-  backdropStar?: string
-  label?: string
-  font?: string
-  orbit?: string
-  gateOrbit?: string
-  lane?: string
-  highlight?: string
-  habitable?: string
-  gate?: string
-  gateUnstable?: string
-  field?: string
-  rock?: string
-  light?: string
-  shade?: string
-  ringed?: readonly string[]
-  stars?: Readonly<Record<string, string>>
-  planets?: Readonly<Record<string, string>>
-  stations?: Readonly<Record<string, string>>
-  factions?: Readonly<Record<string, string>>
-  routes?: Readonly<Record<string, RouteStyle>>
+  background?: string | undefined
+  backdropStar?: string | undefined
+  label?: string | undefined
+  font?: string | undefined
+  orbit?: string | undefined
+  gateOrbit?: string | undefined
+  lane?: string | undefined
+  highlight?: string | undefined
+  habitable?: string | undefined
+  gate?: string | undefined
+  gateUnstable?: string | undefined
+  field?: string | undefined
+  rock?: string | undefined
+  light?: string | undefined
+  shade?: string | undefined
+  ringed?: readonly string[] | undefined
+  stars?: Readonly<Record<string, string | undefined>> | undefined
+  planets?: Readonly<Record<string, string | undefined>> | undefined
+  stations?: Readonly<Record<string, string | undefined>> | undefined
+  factions?: Readonly<Record<string, string | undefined>> | undefined
+  routes?: Readonly<Record<string, RouteStyle | undefined>> | undefined
 }
 
 /**
@@ -211,8 +214,9 @@ const RESOLVED = new WeakSet<object>()
  * Fill a {@link ThemeInput} in from {@link DEFAULT_THEME}.
  *
  * Tables are merged key by key, so `{ planets: { terran: '#7ee787' } }` keeps
- * every other planet colour. Nothing is merged deeper than that: a `RouteStyle`
- * is replaced whole, because a dash pattern without its width is not a style.
+ * every other planet colour, and `{ planets: { terran: undefined } }` keeps that
+ * one as well. Nothing is merged deeper than that: a `RouteStyle` is replaced
+ * whole, because a dash pattern without its width is not a style.
  *
  * A theme this function returned is recognised and handed back as is — so
  * resolving once and passing the result to every frame skips the merge
@@ -221,13 +225,12 @@ const RESOLVED = new WeakSet<object>()
 export function resolveTheme(input: ThemeInput = {}): Theme {
   if (RESOLVED.has(input)) return input as Theme
   const theme: Theme = {
-    ...DEFAULT_THEME,
-    ...stripUndefined(input),
-    stars: { ...DEFAULT_THEME.stars, ...input.stars },
-    planets: { ...DEFAULT_THEME.planets, ...input.planets },
-    stations: { ...DEFAULT_THEME.stations, ...input.stations },
-    factions: { ...DEFAULT_THEME.factions, ...input.factions },
-    routes: { ...DEFAULT_THEME.routes, ...input.routes },
+    ...over(DEFAULT_THEME, input),
+    stars: over(DEFAULT_THEME.stars, input.stars),
+    planets: over(DEFAULT_THEME.planets, input.planets),
+    stations: over(DEFAULT_THEME.stations, input.stations),
+    factions: over(DEFAULT_THEME.factions, input.factions),
+    routes: over(DEFAULT_THEME.routes, input.routes),
   }
   RESOLVED.add(theme)
   return theme
@@ -252,15 +255,12 @@ export function pickRouteStyle(table: RouteStyleMap, key: string | undefined): R
 // ---------------------------------------------------------------- internals
 
 /**
- * Drop keys explicitly set to `undefined`.
+ * `{ ...defaults, ...input }`, less the keys of `input` that hold nothing.
  *
- * `{ ...defaults, ...input }` would otherwise let `{ background: undefined }`
- * erase a colour and leave a hole in the output.
+ * A plain spread would let `{ background: undefined }` erase a colour and leave a
+ * hole in the output: the attribute is dropped, and SVG paints in black.
  */
-function stripUndefined(input: ThemeInput): ThemeInput {
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(input)) {
-    if (value !== undefined) out[key] = value
-  }
-  return out as ThemeInput
+function over<T extends object>(defaults: T, input: object | undefined): T {
+  const given = Object.entries(input ?? {}).filter(([, value]) => value !== undefined)
+  return { ...defaults, ...Object.fromEntries(given) }
 }

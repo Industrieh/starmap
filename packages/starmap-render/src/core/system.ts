@@ -35,7 +35,7 @@ import {
   type ViewBox,
 } from './geometry'
 import { svgDocument, type DocumentOptions } from './root'
-import { background, dash, el, group, idPrefixOf, num, text } from './svg'
+import { background, idPrefixOf, svgPrimitives, type SvgPrimitives } from './svg'
 import { pickColor, pickRouteStyle, resolveTheme, type Theme, type ThemeInput } from './theme'
 
 /** The layers of a system drawing. */
@@ -76,28 +76,28 @@ export interface RenderSystemOptions extends DocumentOptions {
    * same way `systemPositions()` does it.
    * @default 0
    */
-  t?: number
+  t?: number | undefined
   /**
    * Colours. Anything left out comes from `DEFAULT_THEME`. A theme returned by
    * `resolveTheme()` is used as is, with no merge — resolve it once when you
    * render every frame.
    */
-  theme?: ThemeInput
+  theme?: ThemeInput | undefined
   /**
    * Empty space around the system's edge, as a fraction of `outerLimit`.
    * @default 0.45
    */
-  margin?: number
+  margin?: number | undefined
   /**
    * Draw the names of planets and gates.
    * @default true
    */
-  labels?: boolean
+  labels?: boolean | undefined
   /**
    * How many decorative background stars. `0` draws none.
    * @default 260
    */
-  backdrop?: number
+  backdrop?: number | undefined
   /**
    * Prefix of the ids this drawing generates, for its three gradients.
    *
@@ -105,15 +105,16 @@ export interface RenderSystemOptions extends DocumentOptions {
    * star's colour — so two drawings with one prefix would both wear the first
    * one's. The default is built from the system's id, so two systems never
    * collide; pass your own only to draw the same system twice on one page, with
-   * two themes. Characters an XML id cannot hold are replaced by `_`.
+   * two themes. Characters other than ASCII letters, digits, `-` and `_` become
+   * `_`, and a hash then keeps apart two prefixes that would end up the same.
    * @default `starmap-<system id>`
    */
-  idPrefix?: string
+  idPrefix?: string | undefined
   /**
    * Index of the galaxy's systems, from `indexSystems(galaxy)`. When given, a
    * gate label names where it leads.
    */
-  systems?: SystemsById
+  systems?: SystemsById | undefined
   /**
    * Draw only these layers — always in their usual order, whatever order you
    * list them in. All of {@link SYSTEM_LAYERS} by default.
@@ -124,7 +125,7 @@ export interface RenderSystemOptions extends DocumentOptions {
    * const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
    * ```
    */
-  layers?: readonly SystemLayer[]
+  layers?: readonly SystemLayer[] | undefined
 }
 
 /**
@@ -156,26 +157,30 @@ export function renderSystem(system: StarSystem, options: RenderSystemOptions = 
 export function renderSystemContent(system: StarSystem, options: RenderSystemOptions = {}): string {
   const { t = 0, labels = true, backdrop = 260, margin = SYSTEM_MARGIN, systems } = options
 
-  const prefix = idPrefixOf(options.idPrefix ?? `starmap-${system.id}`)
   const theme = resolveTheme(options.theme)
   const view = systemViewBox(system, margin)
-  const scale = systemScale(view)
-  const starColor = pickColor(theme.stars, system.star.class)
+  const pen: Pen = {
+    theme,
+    scale: systemScale(view),
+    svg: svgPrimitives(view),
+    labels,
+    prefix: idPrefixOf(options.idPrefix ?? `starmap-${system.id}`),
+  }
 
   // Positions are only worked out if a layer that needs them is drawn.
   let positions: ReadonlyMap<string, Vec2> | undefined
   const pos = (): ReadonlyMap<string, Vec2> => (positions ??= systemPositions(system, t))
 
   const draw: Record<SystemLayer, () => string> = {
-    defs: () => defs(prefix, starColor, theme),
+    defs: () => drawDefs(system, pen),
     background: () => background(view, theme.background),
-    backdrop: () => drawBackdrop(system, view, theme, backdrop, scale),
-    orbits: () => drawOrbits(system, theme, scale),
-    fields: () => drawFields(system, theme, scale),
-    routes: () => drawRoutes(system, pos(), theme, scale),
-    star: () => drawStar(system, prefix),
-    planets: () => drawPlanets(system, pos(), theme, scale, labels, prefix),
-    gates: () => drawGates(system, pos(), theme, scale, labels, systems),
+    backdrop: () => drawBackdrop(system, view, backdrop, pen),
+    orbits: () => drawOrbits(system, pen),
+    fields: () => drawFields(system, pen),
+    routes: () => drawRoutes(system, pos(), pen),
+    star: () => drawStar(system, pen),
+    planets: () => drawPlanets(system, pos(), pen),
+    gates: () => drawGates(system, pos(), systems, pen),
   }
   const wanted = new Set(options.layers ?? SYSTEM_LAYERS)
 
@@ -186,6 +191,19 @@ export function renderSystemContent(system: StarSystem, options: RenderSystemOpt
 }
 
 // ---------------------------------------------------------------- internals
+
+/** What every layer of one drawing is drawn with. */
+interface Pen {
+  theme: Theme
+  /** Sizes, as fractions of the view. */
+  scale: SystemScale
+  /** The string primitives, writing as many decimals as this view needs. */
+  svg: SvgPrimitives
+  /** Whether names are drawn. */
+  labels: boolean
+  /** Start of the ids of the gradients. */
+  prefix: string
+}
 
 /**
  * The three radial gradients that give the drawing its volume.
@@ -201,7 +219,12 @@ export function renderSystemContent(system: StarSystem, options: RenderSystemOpt
  *   follow the star: at these sizes the difference is invisible, and a fixed
  *   gradient is shared by every planet instead of one gradient each.
  */
-function defs(prefix: string, starColor: string, theme: Theme): string {
+function drawDefs({ star }: StarSystem, { theme, prefix, svg: { el } }: Pen): string {
+  const starColor = pickColor(theme.stars, star.class)
+  /** One `<stop>` of a gradient. */
+  const stop = (offset: string, color: string, opacity?: number): string =>
+    el('stop', { offset, 'stop-color': color, 'stop-opacity': opacity })
+
   return el(
     'defs',
     {},
@@ -233,29 +256,20 @@ function defs(prefix: string, starColor: string, theme: Theme): string {
   )
 }
 
-/** One `<stop>` of a gradient. */
-function stop(offset: string, color: string, opacity?: number): string {
-  return el('stop', { offset, 'stop-color': color, 'stop-opacity': opacity })
-}
-
-function drawBackdrop(
-  system: StarSystem,
-  view: ViewBox,
-  theme: Theme,
-  count: number,
-  scale: SystemScale,
-): string {
+function drawBackdrop(system: StarSystem, view: ViewBox, count: number, pen: Pen): string {
+  const { theme, scale, svg } = pen
   // Seeded with the system's id: the same system always gets the same sky, and
   // two systems never get the same one. A system's view is centred on its star,
   // which is where the stars are sown.
   const stars = backdropStars(count, view.w * 0.55, system.id, scale.u / 2)
-  return group(
+  return svg.group(
     { 'data-layer': 'backdrop', fill: theme.backdropStar },
-    stars.map((s) => el('circle', { cx: s.x, cy: s.y, r: s.r, opacity: s.o })),
+    stars.map((s) => svg.el('circle', { cx: s.x, cy: s.y, r: s.r, opacity: s.o })),
   )
 }
 
-function drawOrbits(system: StarSystem, theme: Theme, scale: SystemScale): string {
+function drawOrbits(system: StarSystem, { theme, scale, svg }: Pen): string {
+  const { el, group, dash } = svg
   return group({ 'data-layer': 'orbits', fill: 'none' }, [
     ...system.planets.map((p) =>
       el('circle', {
@@ -277,7 +291,8 @@ function drawOrbits(system: StarSystem, theme: Theme, scale: SystemScale): strin
   ])
 }
 
-function drawFields(system: StarSystem, theme: Theme, scale: SystemScale): string {
+function drawFields(system: StarSystem, { theme, scale, svg }: Pen): string {
+  const { el, group, dash } = svg
   return group(
     { 'data-layer': 'fields' },
     system.asteroidFields.map((f) => {
@@ -321,13 +336,9 @@ function drawFields(system: StarSystem, theme: Theme, scale: SystemScale): strin
  * positions of this very frame — so a route to a station follows it around its
  * planet.
  */
-function drawRoutes(
-  system: StarSystem,
-  pos: ReadonlyMap<string, Vec2>,
-  theme: Theme,
-  scale: SystemScale,
-): string {
-  return group(
+function drawRoutes(system: StarSystem, pos: ReadonlyMap<string, Vec2>, pen: Pen): string {
+  const { theme, scale, svg } = pen
+  return svg.group(
     { 'data-layer': 'routes' },
     system.localRoutes.map((route) => {
       const a = pos.get(route.from.id)
@@ -336,7 +347,7 @@ function drawRoutes(
       // there is nothing to draw.
       if (!a || !b) return ''
       const style = pickRouteStyle(theme.routes, route.type)
-      return el('line', {
+      return svg.el('line', {
         'data-kind': 'route',
         'data-id': route.id,
         x1: a.x,
@@ -345,7 +356,7 @@ function drawRoutes(
         y2: b.y,
         stroke: style.stroke,
         'stroke-width': style.width * scale.k,
-        'stroke-dasharray': scaledDash(style.dash, scale.k),
+        'stroke-dasharray': scaledDash(style.dash, pen),
         opacity: 0.55,
       })
     }),
@@ -359,7 +370,7 @@ function drawRoutes(
  * or both. An empty pattern, `none`, or anything that is not a list of
  * non-negative numbers draws a solid line.
  */
-function scaledDash(pattern: string, k: number): string | undefined {
+function scaledDash(pattern: string, { scale, svg }: Pen): string | undefined {
   const parts = pattern
     .trim()
     .split(/[\s,]+/)
@@ -367,14 +378,14 @@ function scaledDash(pattern: string, k: number): string | undefined {
   if (parts.length === 0) return undefined
   const lengths = parts.map(Number)
   if (lengths.some((n) => !Number.isFinite(n) || n < 0)) return undefined
-  return dash(...lengths.map((n) => n * k))
+  return svg.dash(...lengths.map((n) => n * scale.k))
 }
 
-function drawStar(system: StarSystem, prefix: string): string {
-  const { star } = system
+function drawStar({ star }: StarSystem, { prefix, svg: { el } }: Pen): string {
+  // The one layer that is a single object: its group carries all three hooks.
   return el(
     'g',
-    { 'data-kind': 'star', 'data-id': star.id },
+    { 'data-layer': 'star', 'data-kind': 'star', 'data-id': star.id },
     [
       // Two circles: the halo, six times the disc — it is what reads as
       // brightness — and the disc itself, white-hot at its core.
@@ -384,14 +395,9 @@ function drawStar(system: StarSystem, prefix: string): string {
   )
 }
 
-function drawPlanets(
-  system: StarSystem,
-  pos: ReadonlyMap<string, Vec2>,
-  theme: Theme,
-  scale: SystemScale,
-  labels: boolean,
-  prefix: string,
-): string {
+function drawPlanets(system: StarSystem, pos: ReadonlyMap<string, Vec2>, pen: Pen): string {
+  const { theme, scale, labels, prefix, svg } = pen
+  const { el, group, text } = svg
   return group(
     { 'data-layer': 'planets', 'font-family': theme.font, 'font-size': scale.font },
     system.planets.map((planet) => {
@@ -436,12 +442,12 @@ function drawPlanets(
               fill: theme.label,
             })
           : '',
-        ...planet.stations.map((station) => drawStation(station, at, pos, theme, scale)),
+        ...planet.stations.map((station) => drawStation(station, at, pos, pen)),
       ]
 
       return el(
         'g',
-        { 'data-kind': 'planet', 'data-id': planet.id, transform: translate(at) },
+        { 'data-kind': 'planet', 'data-id': planet.id, transform: translate(at, svg) },
         parts.filter((part) => part !== '').join('\n'),
       )
     }),
@@ -456,20 +462,19 @@ function drawStation(
   station: Station,
   planetAt: Vec2,
   pos: ReadonlyMap<string, Vec2>,
-  theme: Theme,
-  scale: SystemScale,
+  { theme, scale, svg }: Pen,
 ): string {
   const at = pos.get(station.id)
   if (!at) return ''
   const half = scale.u * 0.55
-  return el(
+  return svg.el(
     'g',
     {
       'data-kind': 'station',
       'data-id': station.id,
-      transform: translate({ x: at.x - planetAt.x, y: at.y - planetAt.y }),
+      transform: translate({ x: at.x - planetAt.x, y: at.y - planetAt.y }, svg),
     },
-    el('rect', {
+    svg.el('rect', {
       x: -half,
       y: -half,
       width: half * 2,
@@ -483,11 +488,10 @@ function drawStation(
 function drawGates(
   system: StarSystem,
   pos: ReadonlyMap<string, Vec2>,
-  theme: Theme,
-  scale: SystemScale,
-  labels: boolean,
   systems: SystemsById | undefined,
+  { theme, scale, labels, svg }: Pen,
 ): string {
+  const { num, el, group, text, dash } = svg
   return group(
     { 'data-layer': 'gates', 'font-family': theme.font, 'font-size': scale.font },
     system.gates.map((gate) => {
@@ -530,7 +534,7 @@ function drawGates(
       ]
       return el(
         'g',
-        { 'data-kind': 'gate', 'data-id': gate.id, transform: translate(at) },
+        { 'data-kind': 'gate', 'data-id': gate.id, transform: translate(at, svg) },
         parts.filter((part) => part !== '').join('\n'),
       )
     }),
@@ -552,6 +556,6 @@ const isRinged = (type: string | undefined, theme: Theme): boolean =>
   type !== undefined && theme.ringed.includes(type)
 
 /** `translate(x y)`, rounded like every other coordinate. */
-function translate(at: Vec2): string {
+function translate(at: Vec2, { num }: SvgPrimitives): string {
   return `translate(${num(at.x)} ${num(at.y)})`
 }

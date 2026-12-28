@@ -44,6 +44,13 @@ overriding one planet colour keeps the other ten:
 resolveTheme({ planets: { terran: '#7ee787' } }).planets.gas // still '#d8a06a'
 ```
 
+An `undefined` counts as left out, in the theme and in its tables alike, so a
+colour that may or may not be set needs no special case:
+
+```ts
+resolveTheme({ planets: { terran: settings.terran } }) // the default if it is undefined
+```
+
 Nothing is merged deeper than that. A `RouteStyle` is replaced whole, because a
 dash pattern without its width is not a style.
 

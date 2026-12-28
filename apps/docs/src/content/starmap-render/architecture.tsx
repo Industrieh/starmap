@@ -20,7 +20,7 @@ export default function Content(): JSX.Element {
   return (
     <>
       <Lead>
-        How the source is laid out and where a change belongs. Six files, about 1,400 lines
+        How the source is laid out and where a change belongs. Seven files, about 1,700 lines
         including the comments.
       </Lead>
 
@@ -31,9 +31,9 @@ export default function Content(): JSX.Element {
         code={`src/
   index.ts          the public surface — exports, and nothing else
   core/
-    svg.ts          the string primitives: el, group, text, num, escapeXml
     theme.ts        the colours, and how a ThemeInput resolves
-    geometry.ts     framing, the scales, arcs, the decorative backdrop
+    geometry.ts     framing, the scales, precision, arcs, the decorative backdrop
+    svg.ts          the string primitives: el, group, text, num, escapeXml
     root.ts         the <svg> element that wraps a drawing
     system.ts       drawing one system
     galaxy.ts       drawing the whole map`}
@@ -47,15 +47,6 @@ export default function Content(): JSX.Element {
       <PropsTable
         rows={[
           {
-            name: 'svg.ts',
-            type: 'imports: the core',
-            description: (
-              <>
-                Only for <C>round()</C>. The bottom of the stack.
-              </>
-            ),
-          },
-          {
             name: 'theme.ts',
             type: 'imports nothing',
             description: 'Entirely standalone — colours know nothing about drawing.',
@@ -65,11 +56,16 @@ export default function Content(): JSX.Element {
             type: 'imports: the core',
             description: (
               <>
-                <C>hashSeed</C>, <C>mulberry32</C>, <C>round</C>, <C>toRad</C>. Framing, arcs, and
-                the scales — <C>systemScale()</C> and <C>galaxyScale()</C>, exported so an overlay
-                can size itself like the drawing.
+                <C>hashSeed</C>, <C>mulberry32</C>, <C>round</C>, <C>toRad</C>. Framing, arcs, how
+                many decimals a view needs, and the scales — <C>systemScale()</C> and{' '}
+                <C>galaxyScale()</C>, exported so an overlay can size itself like the drawing.
               </>
             ),
+          },
+          {
+            name: 'svg.ts',
+            type: 'the core, geometry',
+            description: 'The only file that writes a tag, as precisely as geometry.ts says.',
           },
           {
             name: 'root.ts',
@@ -106,6 +102,7 @@ export default function Content(): JSX.Element {
      ├─► resolveTheme(input)        a complete Theme (a resolved one passes as is)
      ├─► systemViewBox(system)      the frame, in world units
      ├─► systemScale(view)          glyph, stroke and label sizes, from the frame
+     ├─► svgPrimitives(view)        el, group, text… as precise as the frame needs
      └─► systemPositions(system, t) where everything is  ← from the core
              │
              ▼
@@ -118,6 +115,11 @@ export default function Content(): JSX.Element {
              ▼
      svgDocument(view, content)     the <svg> around it`}
       />
+
+      <P>
+        The theme, the scale, the primitives and the id prefix travel together, in one object the
+        code calls the <C>Pen</C>: a <C>draw*</C> function takes its data, then the pen.
+      </P>
 
       <P>
         No state, no mutation, no second pass. A layer left out of <C>layers</C> is never computed,
@@ -140,7 +142,10 @@ export default function Content(): JSX.Element {
         <LI>
           <strong>Forgetting to round.</strong> Coordinates come out of trigonometry. <C>num()</C>{' '}
           catches them all — including <C>NaN</C>, which becomes <C>0</C> rather than the string{' '}
-          <C>NaN</C> that no SVG reader accepts.
+          <C>NaN</C> that no SVG reader accepts. How much it rounds depends on the view: two
+          decimals are plenty in a system 300 units across, and make every stroke <C>0</C> wide in
+          one 4 units across. So the drawings take their <C>el()</C> from <C>svgPrimitives(view)</C>
+          , which knows.
         </LI>
       </UL>
 
@@ -152,7 +157,8 @@ num(130.00000000000003)                       // '130'
 num(NaN)                                      // '0'
 dash(3.2624999999999997, 4)                   // '3.26 4'
 escapeXml('Ohm & <Sons>')                     // 'Ohm &amp; &lt;Sons&gt;'
-group({ id: 'x' }, ['', ''])                  // ''  — an empty group is not emitted`}
+group({ id: 'x' }, ['', ''])                  // ''  — an empty group is not emitted
+svgPrimitives(view).num(1 / 3)                // '0.33', or '0.3333' in a view 4 units across`}
       />
 
       <Callout tone="warning" title="A change here reaches every drawing">
@@ -214,9 +220,9 @@ group({ id: 'x' }, ['', ''])                  // ''  — an empty group is not e
         <strong>Change how an object looks</strong> — the matching <C>draw*</C> function in{' '}
         <C>system.ts</C> or <C>galaxy.ts</C>. Then{' '}
         <A href={routes.page('starmap-render', 'recipes', 'looking')}>look at it</A>: a visual
-        change needs eyes on it, not only a green test run. Sizes go through the scale —{' '}
+        change needs eyes on it, not only a green test run. Sizes go through <C>pen.scale</C> —{' '}
         <C>systemScale()</C>&apos;s <C>u</C>, <C>k</C>, <C>font</C>, or <C>galaxyScale()</C> on the
-        map — never in absolute units.
+        map — never in absolute units, and tags through <C>pen.svg</C>.
       </P>
 
       <P>

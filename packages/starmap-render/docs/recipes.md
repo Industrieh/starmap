@@ -50,11 +50,15 @@ reach inside it. Everything it needs is already in the string.
 ## Render it on a server
 
 ```ts
+import { indexSystems } from '@industrieh/starmap'
+
+const systems = indexSystems(galaxy)
+
 Bun.serve({
   routes: {
     // `/system/:id.svg` would not work: Bun names that parameter `id.svg`.
     '/system/:id': (req) => {
-      const system = index.get(req.params.id.replace(/\.svg$/, ''))
+      const system = systems.get(req.params.id.replace(/\.svg$/, ''))
       if (!system) return new Response('unknown system', { status: 404 })
       return new Response(renderSystem(system, { title: system.name }), {
         headers: { 'content-type': 'image/svg+xml' },
@@ -177,8 +181,7 @@ const index = indexGalaxy(galaxy)
 container.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return // the primary button only
   const node = (event.target as Element).closest('[data-id]')
-  if (!node) return
-  const entry = index.get(node.getAttribute('data-id'))
+  const entry = index.get(node?.getAttribute('data-id') ?? '')
   if (entry?.kind === 'station') console.log(entry.obj.docks, 'docks')
 })
 ```
@@ -224,6 +227,10 @@ Coordinates in an overlay are world units in the system's frame — the same one
 on the map), so a marker keeps its size against the drawing whatever the size of
 the system.
 
+If your universe is in small units — a system a few units across — take `el` and
+`group` from `svgPrimitives(view)` instead of importing them. The imported ones
+write two decimals, which is too coarse there.
+
 ## Show a route on the map
 
 ```ts
@@ -249,8 +256,8 @@ const thumb = renderSystem(system, {
 })
 ```
 
-Labels and the backdrop are the two things that cost the most and read the least
-when small.
+The backdrop is four fifths of the string, and neither it nor the labels can be
+made out at that size.
 
 ## Put several drawings on one page
 
@@ -261,7 +268,8 @@ const svgs = galaxy.systems.map((s) => renderSystem(s, { width: 200, height: 200
 ```
 
 Gradient ids are global to the page, so each drawing's are prefixed with its
-system's id — `starmap-sol-glow`, `starmap-vega-glow` — and never collide. Pass
+system's id — `starmap-sol-glow`, `starmap-vega-glow` — and never collide,
+whatever alphabet the ids are written in. Pass
 an `idPrefix` only to draw the **same** system twice on one page with two
 themes, or to put two galaxy maps with different themes side by side.
 

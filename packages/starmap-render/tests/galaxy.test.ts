@@ -18,6 +18,7 @@ import {
   renderGalaxyContent,
 } from '../src/index'
 import { galaxy } from './fixture'
+import { expectSameShape } from './shape'
 import { xmlProblems } from './xml'
 
 const svg = renderGalaxy(galaxy)
@@ -103,11 +104,44 @@ describe('highlight', () => {
   })
 })
 
+/** Three systems, two of them linked to the first, in units of any size. */
+const triangle = (unit: number) =>
+  createGalaxy({
+    seed: 'units',
+    systems: [
+      { id: 'a', name: 'A', x: 0, y: 0, star: { radius: unit } },
+      { id: 'b', name: 'B', x: 812 * unit, y: 455 * unit, star: { radius: unit } },
+      { id: 'c', name: 'C', x: -203 * unit, y: 640 * unit, star: { radius: unit } },
+    ],
+    lanes: [
+      { from: 'a', to: 'b' },
+      { from: 'a', to: 'c' },
+    ],
+  })
+
 describe('degenerate input', () => {
   test('an empty galaxy renders an empty sky, not a crash', () => {
     const out = renderGalaxy(createGalaxy({ systems: [] }))
     expect(xmlProblems(out)).toEqual([])
     expect(out).not.toContain('data-kind="system"')
+  })
+
+  test('a galaxy with a single system shows it: in the middle, with a dot and a sky', () => {
+    const one = createGalaxy({
+      systems: [{ id: 'sol', name: 'Sol', x: 700, y: -30, star: { radius: 18, class: 'G' } }],
+    })
+    const out = renderGalaxy(one)
+    expect(out).toContain('viewBox="600 -130 200 200"')
+    expect(out).toContain('transform="translate(700 -30)"')
+    expect(out).not.toMatch(/ (?:r|stroke-width)="0"/)
+    expect(starsOf(out)).toHaveLength(400)
+  })
+
+  test('the units of a galaxy do not matter: the same map, a thousand times smaller', () => {
+    const large = renderGalaxy(triangle(1), { highlight: ['a', 'b'] })
+    const small = renderGalaxy(triangle(0.001), { highlight: ['a', 'b'] })
+    expect(small).not.toMatch(/ (?:r|stroke-width)="0"/)
+    expectSameShape(small, large, 1000)
   })
 
   test('a galaxy with no lanes draws no lane layer', () => {

@@ -19,14 +19,14 @@ export interface DocumentOptions {
    * `width` attribute, in pixels. Left out by default, which makes the drawing
    * fill whatever box it is put in.
    */
-  width?: number
+  width?: number | undefined
   /** `height` attribute, in pixels. Same default. */
-  height?: number
+  height?: number | undefined
   /**
    * Accessible name, written as a `<title>` child. A drawing with a title is
    * announced by a screen reader instead of being skipped.
    */
-  title?: string
+  title?: string | undefined
   /**
    * The `role` of the root element. By default `img` when there is a `title` —
    * the drawing is announced as one picture — and none otherwise.
@@ -35,7 +35,7 @@ export interface DocumentOptions {
    * yourself: `role="img"` hides everything inside it from assistive
    * technology. Any other string is written as is.
    */
-  role?: string | false
+  role?: string | false | undefined
 }
 
 /** Wrap finished layers in a standalone, self-describing SVG document. */

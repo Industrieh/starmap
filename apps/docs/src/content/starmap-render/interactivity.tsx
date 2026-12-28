@@ -51,9 +51,9 @@ export default function Content(): JSX.Element {
             type: 'on each <g>',
             description: (
               <>
-                <C>backdrop</C>, <C>orbits</C>, <C>fields</C>, <C>routes</C>, <C>planets</C>,{' '}
-                <C>gates</C> for a system; <C>backdrop</C>, <C>lanes</C>, <C>systems</C> for a
-                galaxy.
+                <C>backdrop</C>, <C>orbits</C>, <C>fields</C>, <C>routes</C>, <C>star</C>,{' '}
+                <C>planets</C>, <C>gates</C> for a system; <C>backdrop</C>, <C>lanes</C>,{' '}
+                <C>systems</C> for a galaxy.
               </>
             ),
           },
@@ -172,7 +172,7 @@ container.addEventListener('pointerdown', (event) => {
         code={`// Then just move an attribute around.
 function select(id: string) {
   container.querySelector('[data-selected]')?.removeAttribute('data-selected')
-  container.querySelector(\`[data-id="\${id}"]\`)?.setAttribute('data-selected', '')
+  container.querySelector(\`[data-id="\${CSS.escape(id)}"]\`)?.setAttribute('data-selected', '')
 }`}
       />
 
@@ -214,7 +214,12 @@ container.innerHTML =
         The positions come from the core, in the same units the drawing uses, and{' '}
         <C>systemScale()</C> gives you the sizes the drawing derives from its view — so a ring sized
         in <C>u</C> stays in proportion in a system of any size. There is no conversion step, which
-        is the point of never using pixels internally.
+        is the point of never using pixels internally. In a view under 100 units across, take{' '}
+        <C>el</C> from{' '}
+        <A href={routes.page('starmap-render', 'api', 'svgPrimitives')}>
+          <C>svgPrimitives(view)</C>
+        </A>
+        : it writes as many decimals as the drawing does.
       </Callout>
 
       <H2 id="pan-zoom">Pan and zoom</H2>
@@ -351,14 +356,14 @@ function frame(t: number) {
   const at = systemPositions(system, t)
   for (const planet of system.planets) {
     const p = at.get(planet.id)!
-    const g = container.querySelector(\`[data-id="\${planet.id}"]\`)
+    const g = container.querySelector(\`[data-id="\${CSS.escape(planet.id)}"]\`)
     g?.setAttribute('transform', \`translate(\${p.x} \${p.y})\`)
   }
 }`}
       />
 
       <Callout tone="warning" title="Measure before you do any of this">
-        One system is a few dozen objects and a 17 KB string. The naive loop is fast enough far
+        One system is a few dozen objects and an 18 KB string. The naive loop is fast enough far
         longer than you would expect, and every optimisation above costs you the property that made
         the package pleasant: same input, same output.
       </Callout>

@@ -52,7 +52,7 @@ bun run check`}
       </P>
 
       <Callout tone="tip" title="You never have to build the core first">
-        This package depends on the core through <C>workspace:*</C>, and its tests alias{' '}
+        This package depends on the core through <C>workspace:^</C>, and its tests alias{' '}
         <C>@industrieh/starmap</C> to the core&apos;s <strong>sources</strong>. Change something in
         the core and the renderer&apos;s tests see it immediately.
       </Callout>
@@ -183,8 +183,10 @@ bun run check`}
 
       <Callout tone="warning" title="Sizes go through the scale">
         <C>systemScale()</C>&apos;s <C>u</C>, <C>k</C>, <C>font</C> — or <C>galaxyScale()</C> on the
-        map — never absolute units. A drawing has to hold up in a system 300 units across and in one
-        30 000 units across, and applications size their overlays with the same two functions.
+        map — never absolute units. And tags go through <C>pen.svg</C>, not through an <C>el</C>{' '}
+        imported from <C>svg.ts</C>, which writes two decimals whatever the size of the view. A
+        drawing has to hold up in a system 30 000 units across, in one 300 units across, and in one
+        3 units across: <C>expectSameShape()</C>, in <C>tests/shape.ts</C>, compares two of them.
       </Callout>
 
       <H3 id="colour">Add a colour</H3>
@@ -206,7 +208,9 @@ bun run check`}
       <H3 id="option">Add a render option</H3>
       <UL>
         <LI>
-          The options interface in <C>system.ts</C> or <C>galaxy.ts</C>, with a <C>@default</C> tag.
+          The options interface in <C>system.ts</C> or <C>galaxy.ts</C>, with a <C>@default</C> tag,
+          written <C>{'name?: Type | undefined'}</C>: under <C>exactOptionalPropertyTypes</C>,{' '}
+          <C>?</C> alone refuses <C>{'highlight: route?.systemIds'}</C>.
         </LI>
         <LI>
           The destructuring at the top of <C>renderXContent()</C>, with the default value.
@@ -263,7 +267,7 @@ bun -e '
 
       <UL>
         <LI>a large system and a small one;</LI>
-        <LI>a system with no planets;</LI>
+        <LI>a system with no planets, a galaxy with a single system;</LI>
         <LI>the drawing at 64 pixels;</LI>
         <LI>
           a non-square <C>width</C>/<C>height</C> — that last one is what catches a background that

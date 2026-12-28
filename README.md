@@ -262,6 +262,9 @@ renderSystem(system, {
 > so each system's gradient ids are prefixed with its own id by default. Pass an
 > `idPrefix` only to draw the same system twice, with two themes.
 
+> **Any unit will do.** Light years, astronomical units or pixels: sizes are
+> fractions of the view, and numbers are written as precisely as it needs.
+
 ---
 
 ## What they will not do

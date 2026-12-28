@@ -210,6 +210,9 @@ check('validateGalaxy accepts a JSON round trip, reports tampering, never throws
 
   assert.equal(validateGalaxy(null).length, 1)
   assert.equal(validateGalaxy({}).length, 1)
+  // An object `String()` refuses to print, which JSON can hold.
+  tampered.lanes[0].to = JSON.parse('{ "toString": null }')
+  assert.ok(validateGalaxy(tampered).length > 0)
 })
 
 check('findRoute walks the network, and knows where it ends', () => {
@@ -287,6 +290,19 @@ check('renderGalaxy draws the network and lights a route', () => {
   assert.ok(svg.includes(DEFAULT_THEME.highlight), 'the route is lit')
   assertClean(svg)
   assertWellFormed(svg)
+})
+
+check('the units of a universe do not matter, nor how little there is in it', () => {
+  // One system, and one planet a few hundredths of a unit away from its star.
+  const planets = [{ name: 'Far', orbit: 0.06, radius: 0.0004, period: 19 }]
+  const tiny = createGalaxy({
+    systems: [{ id: 'one', name: 'One', x: 7, y: 7, star: { radius: 0.0006 }, planets }],
+  })
+  for (const svg of [renderGalaxy(tiny), renderSystem(tiny.systems[0], { t: 3 })]) {
+    assert.ok(!/ (?:r|stroke-width)="0"/.test(svg), 'something is drawn with no size at all')
+    assertClean(svg)
+    assertWellFormed(svg)
+  }
 })
 
 // ------------------------------------------------------------------- run

@@ -28,6 +28,7 @@ export const toc: readonly TocEntry[] = [
   { id: 'resolveTheme', title: 'resolveTheme', depth: 3 },
   { id: 'pickColor', title: 'pickColor / pickRouteStyle', depth: 3 },
   { id: 'primitives', title: 'String primitives', depth: 2 },
+  { id: 'svgPrimitives', title: 'svgPrimitives', depth: 3 },
   { id: 'types', title: 'Types', depth: 2 },
 ]
 
@@ -232,8 +233,9 @@ const moving = renderSystemContent(system, { t, layers: ['routes', 'planets'] })
                 the system&apos;s id, so two systems inlined on one page never collide; pass your
                 own only to draw the <em>same</em> system twice with different themes —{' '}
                 <A href={routes.page('starmap-render', 'framing', 'ids')}>why it matters</A>.
-                Characters other than <C>[A-Za-z0-9_-]</C> become <C>_</C>, and a leading non-letter
-                gets a <C>_</C> in front.
+                Characters other than <C>[A-Za-z0-9_-]</C> become <C>_</C>, a leading non-letter
+                gets a <C>_</C> in front, and a prefix that had to change also gets a short hash of
+                the original, so that two of them stay apart.
               </>
             ),
           },
@@ -338,9 +340,9 @@ const GALAXY_MARGIN = 0.12`}
         }
         returns={
           <>
-            An empty galaxy returns <C>-100 -100 200 200</C>. A single system, or several in a
-            straight line, would give a box with zero width or height — both are clamped to at least{' '}
-            <C>1</C>.
+            An empty galaxy returns <C>-100 -100 200 200</C>, and one with a single system a box of
+            that size centred on it. Several systems in a straight line would give a box with no
+            width or no height: the thin side is widened, on both sides of the line.
           </>
         }
         example={`galaxyViewBox(galaxy)   // { x: -50.4, y: -50.4, w: 520.8, h: 260.8 }`}
@@ -351,7 +353,7 @@ const GALAXY_MARGIN = 0.12`}
         name="viewBoxAttr"
         kind="function"
         signature={`function viewBoxAttr(view: ViewBox): string`}
-        summary="Format a ViewBox as the attribute value."
+        summary="Format a ViewBox as the attribute value: two decimals, and more in a view under 100 units across, so that zooming far into a map stays smooth."
         example={`viewBoxAttr(systemViewBox(system))   // '-435 -435 870 870'`}
       />
 
@@ -430,7 +432,8 @@ el('circle', { cx: sol.x, cy: sol.y, r: ring * 1.8, fill: 'none', stroke: '#fff'
         summary={
           <>
             The <C>d</C> of a circular arc centred on the origin. Used for asteroid belts, which are
-            arcs rather than full rings.
+            arcs rather than full rings. A positive sweep turns clockwise, a negative one the other
+            way.
           </>
         }
         example={`arcPath(220, 0, 120)
@@ -512,8 +515,8 @@ theme.planets.gas     // '#d8a06a'   still the default`}
       >
         <Callout tone="warning" title="Nothing is merged deeper than a table">
           A <C>RouteStyle</C> is replaced whole, because a dash pattern without its width is not a
-          style. And a field explicitly set to <C>undefined</C> falls back to the default rather
-          than leaving a hole in the drawing.
+          style. And a field explicitly set to <C>undefined</C>, in the theme or in one of its
+          tables, falls back to the default rather than leaving a hole in the drawing.
         </Callout>
       </ApiEntry>
 
@@ -540,8 +543,8 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
 
       <H2 id="primitives">String primitives</H2>
       <P>
-        The four functions the whole package writes its output through, exported so your own overlay
-        gets the same escaping and number formatting. See{' '}
+        The functions the whole package writes its output through, exported so your own overlay gets
+        the same escaping and number formatting. See{' '}
         <A href={routes.page('starmap-render', 'recipes', 'overlay')}>Draw your own overlay</A>.
       </P>
 
@@ -581,8 +584,8 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             type: '=> string',
             description: (
               <>
-                Two decimals, no exponent. A non-finite value becomes <C>&apos;0&apos;</C> rather
-                than <C>&apos;NaN&apos;</C>, which no SVG reader accepts.
+                Two decimals, no trailing zeros. A non-finite value becomes <C>&apos;0&apos;</C>{' '}
+                rather than <C>&apos;NaN&apos;</C>, which no SVG reader accepts.
               </>
             ),
           },
@@ -602,8 +605,8 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             description: (
               <>
                 Escapes <C>&amp;</C>, <C>&lt;</C>, <C>&gt;</C>, <C>&quot;</C> and <C>&apos;</C>, and
-                drops the control characters XML cannot hold at all. Every name in a galaxy is user
-                data.
+                drops what XML cannot hold at all: control characters, and half an emoji, on which{' '}
+                <C>encodeURIComponent()</C> would throw. Every name in a galaxy is user data.
               </>
             ),
           },
@@ -618,6 +621,33 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
             ),
           },
         ]}
+      />
+
+      <ApiEntry
+        id="svgPrimitives"
+        name="svgPrimitives"
+        kind="function"
+        signature={`function svgPrimitives(view: ViewBox): SvgPrimitives
+
+interface SvgPrimitives {
+  num(value: number): string
+  el(name: string, attrs: Attrs, children?: string): string
+  group(attrs: Attrs, parts: readonly string[]): string
+  text(content: string, attrs: Attrs): string
+  dash(...lengths: readonly number[]): string
+}`}
+        summary={
+          <>
+            The functions above that write numbers, at the precision of one view: two decimals from
+            100 units across up, and one more each time it gets ten times smaller. Both renderers
+            draw with these. Yours need them only in a universe described in small units, such as
+            astronomical units.
+          </>
+        }
+        example={`const view = systemViewBox(system)      // 4.47 units wide
+const { el } = svgPrimitives(view)
+
+el('circle', { r: systemScale(view).u })   // '<circle r="0.0223"/>', not '<circle r="0.02"/>'`}
       />
 
       <H2 id="types">Types</H2>
@@ -700,6 +730,15 @@ pickColor(theme.planets, 'constructor')   // '#8b8377' — own keys only`}
                 <C>{`{ stroke, dash, width }`}</C>, and a table of them. <C>dash</C> follows{' '}
                 <C>stroke-dasharray</C> syntax — lengths separated by spaces and/or commas; empty,{' '}
                 <C>none</C> or anything unreadable draws a solid line.
+              </>
+            ),
+          },
+          {
+            name: 'SvgPrimitives',
+            type: 'primitives',
+            description: (
+              <>
+                What <A href="#svgPrimitives">svgPrimitives()</A> returns.
               </>
             ),
           },
