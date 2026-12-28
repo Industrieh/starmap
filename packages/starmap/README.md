@@ -192,7 +192,7 @@ file gets the same treatment: every malformed entry is listed with its path,
 rather than the first `TypeError` the code would have tripped on.
 
 One mistake gives one line. A system with no id is reported for that, and not
-also for every object inside it.
+also for every object inside it; one with no name, not also for its star.
 
 It accepts anything merely **implausible**: orbits that shrink outward,
 overlapping planets, a gate inside its star, a network split in two. Those are
