@@ -15,12 +15,25 @@ import type { AsteroidField, StarSystem, Vec2 } from './types'
 export const toRad = (d: number): number => (d * Math.PI) / 180
 
 /**
- * Round to `d` decimal places.
+ * Round to `d` decimal places. Never gives `-0`.
  *
- * Used when normalizing input. Without it the resulting JSON is full of
- * `0.30000000000000004` and twice the size, for no useful precision.
+ * Without it, the JSON of a computed number is full of `0.30000000000000004` and
+ * twice the size, for no useful precision.
  */
-export const round = (n: number, d = 2): number => Number(n.toFixed(d))
+export const round = (n: number, d = 2): number => Number(n.toFixed(d)) + 0
+
+/**
+ * Round a length the library works out by itself: two decimals, or four
+ * significant digits when those keep more.
+ *
+ * World units are yours. In a universe measured in light years, or squeezed into
+ * `[0, 1]`, two decimals alone would turn a lane into a length of `0` and cut a
+ * system's edge short of its own planets.
+ *
+ * @internal Not part of the public API.
+ */
+export const roundLength = (n: number): number =>
+  Math.abs(n) < 10 ? Number(n.toPrecision(4)) : round(n)
 
 /**
  * Position on a circular orbit at time `t`.

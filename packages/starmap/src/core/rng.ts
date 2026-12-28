@@ -31,7 +31,11 @@ export interface Rng {
   next(): number
   /** Float in [min, max). */
   rand(min: number, max: number): number
-  /** Integer in [min, max], **both bounds included**. */
+  /**
+   * Integer in [min, max], **both bounds included**.
+   * @throws {RangeError} when no integer lies between the bounds — they are the
+   * wrong way round, say — or when one of them is not a finite number.
+   */
   randInt(min: number, max: number): number
   /**
    * A uniformly picked element.
@@ -41,7 +45,8 @@ export interface Rng {
   /** True with probability `p` (`0` never, `1` always). */
   chance(p: number): boolean
   /**
-   * An element picked in proportion to its weight `w`.
+   * An element picked in proportion to its weight `w`. A weight of `0` is never
+   * picked.
    * @throws {RangeError} when a weight is negative or not a finite number, or
    * when no weight is positive — nothing could ever be picked.
    */
@@ -60,9 +65,14 @@ export interface Rng {
 
 /**
  * FNV-1a hash of a string into an unsigned 32-bit integer. Lets you use any
- * string as a seed.
+ * string as a seed. It reads UTF-16 code units rather than bytes, so beyond ASCII
+ * the result is not the one of a byte-wise FNV-1a.
+ *
+ * @throws {TypeError} on anything but a string. A number has no characters to
+ * read: every one of them would hash alike, and give the same universe.
  */
 export function hashSeed(str: string): number {
+  if (typeof str !== 'string') throw new TypeError(`a seed is a string, got ${typeof str}`)
   let h = 2166136261 >>> 0
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i)
@@ -76,10 +86,10 @@ export function hashSeed(str: string): number {
  * generation. It is not a cryptographic generator.
  */
 export function mulberry32(a: number): () => number {
+  let state = a | 0
   return function () {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
@@ -98,6 +108,8 @@ export function mulberry32(a: number): () => number {
  * const loot = rng.fork('loot')         // its own sequence: drawing from it
  * loot.chance(0.1)                      // never shifts `rng`
  * ```
+ *
+ * @throws {TypeError} when the seed is not a string — see {@link hashSeed}.
  */
 export function createRng(seed: string): Rng {
   const next = mulberry32(hashSeed(seed))
@@ -106,26 +118,42 @@ export function createRng(seed: string): Rng {
   return {
     next,
     rand,
-    randInt: (min, max) => Math.floor(rand(min, max + 1)),
-    pick(arr) {
+    randInt(min, max) {
+      const low = Math.ceil(min)
+      const high = Math.floor(max)
+      if (low > high || !Number.isFinite(high - low)) {
+        throw new RangeError(`randInt() needs an integer between its bounds, got ${min} and ${max}`)
+      }
+      // Far from zero, adding the draw to `low` can round up past the last integer.
+      return Math.min(high, Math.floor(rand(low, high + 1)))
+    },
+    pick<T>(arr: readonly T[]): T {
       if (arr.length === 0) throw new RangeError('pick() needs a non-empty array')
-      return arr[Math.floor(next() * arr.length)]
+      return arr[Math.floor(next() * arr.length)] as T
     },
     chance: (p) => next() < p,
-    weighted(table) {
+    weighted<T extends Weighted>(table: readonly T[]): T {
       let total = 0
-      for (const e of table) {
-        if (!Number.isFinite(e.w) || e.w < 0) {
-          throw new RangeError(`weighted() needs finite, non-negative weights, got ${e.w}`)
+      for (const { w } of table) {
+        if (!Number.isFinite(w) || w < 0) {
+          throw new RangeError(`weighted() needs finite, non-negative weights, got ${w}`)
         }
-        total += e.w
+        total += w
       }
       if (total <= 0) throw new RangeError('weighted() needs at least one positive weight')
 
-      let r = next() * total
-      for (const e of table) if ((r -= e.w) <= 0) return e
-      // Safety net: floating-point drift can leave `r > 0` past the last entry.
-      return table[table.length - 1]
+      let left = next() * total
+      let picked: T | undefined
+      for (const entry of table) {
+        // Skipped, not weighed: a draw of exactly 0 would land on it.
+        if (entry.w === 0) continue
+        picked = entry
+        left -= entry.w
+        if (left <= 0) break
+      }
+      // Floating-point drift can leave something past the last entry: the last one
+      // weighed is then the pick. There is one, since some weight is positive.
+      return picked as T
     },
     fork: (label) => createRng(`${seed}:${label}`),
   }

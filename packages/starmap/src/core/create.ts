@@ -13,12 +13,21 @@
  * provided, so the library fills them in. A planet's type, a system's faction or
  * a field's richness do not, so they stay `undefined`.
  *
+ * "Left out" means the same thing on every optional field: a missing key, an
+ * `undefined`, or the `null` that JSON writes in its place. Hence the `??` on each
+ * of them, `?? undefined` included.
+ *
  * A second rule keeps the errors useful: **normalization never guesses at a
  * shape.** An entry that is not an object, or a collection that is not an
  * array, is passed through untouched, and validation then reports it with its
  * path. A description read from a JSON file therefore fails with a
  * `GalaxyValidationError` naming every problem, not with the first `TypeError`
  * the normalization would have tripped on.
+ *
+ * What is derived from a broken value must not add a problem of its own. A lane
+ * between two systems whose positions make no sense gets a length of `0`, and an
+ * object whose parent has no id gets one from its place in the arrays: the only
+ * thing reported is the position, or the missing id.
  *
  * @example A minimal universe
  * ```ts
@@ -38,7 +47,7 @@
  */
 
 import { FORMAT_VERSION } from './format'
-import { round } from './geometry'
+import { roundLength } from './geometry'
 import type {
   AsteroidFieldInput,
   GalaxyInput,
@@ -62,7 +71,7 @@ import type {
   StarSystem,
   Station,
 } from './types'
-import { assertValidGalaxy, countContents } from './validate'
+import { assertValidGalaxy, countContents, isId, isObject } from './validate'
 
 export interface CreateGalaxyOptions {
   /**
@@ -72,7 +81,7 @@ export interface CreateGalaxyOptions {
    * malformed galaxy.
    * @default true
    */
-  validate?: boolean
+  validate?: boolean | undefined
 }
 
 /**
@@ -91,13 +100,13 @@ export function createGalaxy(input: GalaxyInput, options: CreateGalaxyOptions = 
   }
 
   const systems = normalizeList(input.systems, normalizeSystem)
-  const byId = new Map(systems.filter(isRecord).map((s) => [s.id, s]))
-  const lanes = normalizeList(input.lanes, (l) => normalizeLane(l, byId))
+  const byId = new Map(systems.filter(isObject).map((s) => [s.id, s]))
+  const lanes = normalizeList(input.lanes, (l, i) => normalizeLane(l, i, byId))
 
   const galaxy: Galaxy = {
     meta: {
-      seed: input.seed,
-      generatedAt: input.generatedAt,
+      seed: input.seed ?? undefined,
+      generatedAt: input.generatedAt ?? undefined,
       formatVersion: FORMAT_VERSION,
       ...countContents(systems, lanes),
       galaxyRadius: galaxyRadiusOf(systems),
@@ -111,9 +120,6 @@ export function createGalaxy(input: GalaxyInput, options: CreateGalaxyOptions = 
 }
 
 // ---------------------------------------------------------------- internals
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
  * Normalize an optional collection, entry by entry.
@@ -129,7 +135,7 @@ function normalizeList<In, Out>(
   if (value === undefined || value === null) return []
   if (!Array.isArray(value)) return value as unknown as Out[]
   return value.map((entry: In, index: number) =>
-    isRecord(entry) ? normalize(entry, index) : (entry as unknown as Out),
+    isObject(entry) ? normalize(entry, index) : (entry as unknown as Out),
   )
 }
 
@@ -140,28 +146,28 @@ function copyList<T>(value: readonly T[] | null | undefined): T[] {
   return [...value]
 }
 
-function normalizeSystem(input: SystemInput): StarSystem {
-  const id = input.id
-  const planets = normalizeList(input.planets, (p, i) => normalizePlanet(p, id, i))
-  const gates = normalizeList(input.gates, (g, i) => normalizeGate(g, id, i))
-  const fields = normalizeList(input.asteroidFields, (f, i) => normalizeField(f, id, i))
-  const star = input.star
+function normalizeSystem(input: SystemInput, index: number): StarSystem {
+  const { id, star, faction } = input
+  // What the ids of the contents start with: the system's own id, or its place
+  // when it has none — `undefined-star` twice would read as a duplicate.
+  const base = isId(id) ? id : `systems[${index}]`
+  const planets = normalizeList(input.planets, (p, i) => normalizePlanet(p, base, i))
+  const gates = normalizeList(input.gates, (g, i) => normalizeGate(g, base, i))
+  const fields = normalizeList(input.asteroidFields, (f, i) => normalizeField(f, base, i))
 
   return {
     id,
     name: input.name,
     x: input.x,
     y: input.y,
-    faction: isRecord(input.faction)
-      ? { id: input.faction.id, name: input.faction.name }
-      : (input.faction ?? undefined),
-    security: input.security,
+    faction: isObject(faction) ? { id: faction.id, name: faction.name } : (faction ?? undefined),
+    security: input.security ?? undefined,
     // A missing star stays missing, so that validation says exactly that.
-    star: isRecord(star)
+    star: isObject(star)
       ? {
-          id: star.id ?? `${id}-star`,
+          id: star.id ?? `${base}-star`,
           name: star.name ?? input.name,
-          class: star.class,
+          class: star.class ?? undefined,
           radius: star.radius,
         }
       : (star as unknown as Star),
@@ -169,44 +175,51 @@ function normalizeSystem(input: SystemInput): StarSystem {
     asteroidFields: fields,
     gates,
     outerLimit: input.outerLimit ?? outerLimitOf(star?.radius, planets, gates, fields),
-    localRoutes: normalizeList(input.localRoutes, normalizeLocalRoute),
+    localRoutes: normalizeList(input.localRoutes, (r, i) => normalizeLocalRoute(r, base, i)),
   }
 }
 
-function normalizePlanet(input: PlanetInput, systemId: string, index: number): Planet {
-  const id = input.id ?? `${systemId}-p${index}`
+function normalizePlanet(input: PlanetInput, systemBase: string, index: number): Planet {
+  const derived = `${systemBase}-p${index}`
+  const id = input.id ?? derived
+  const base = isId(id) ? id : derived
   return {
     id,
     name: input.name,
     index,
-    type: input.type,
+    type: input.type ?? undefined,
     radius: input.radius,
     orbit: input.orbit,
     angle: input.angle ?? 0,
     period: input.period ?? 0,
-    moons: input.moons,
-    habitable: input.habitable,
-    resources: input.resources,
-    stations: normalizeList(input.stations, (s, i) => normalizeStation(s, id, i)),
+    moons: input.moons ?? undefined,
+    habitable: input.habitable ?? undefined,
+    resources: input.resources ?? undefined,
+    stations: normalizeList(input.stations, (s, i) => normalizeStation(s, id, base, i)),
   }
 }
 
-function normalizeStation(input: StationInput, planetId: string, index: number): Station {
+function normalizeStation(
+  input: StationInput,
+  planetId: string,
+  planetBase: string,
+  index: number,
+): Station {
   return {
-    id: input.id ?? `${planetId}-st${index}`,
+    id: input.id ?? `${planetBase}-st${index}`,
     name: input.name,
-    type: input.type,
+    type: input.type ?? undefined,
     planetId,
     orbit: input.orbit,
     angle: input.angle ?? 0,
     period: input.period ?? 0,
-    docks: input.docks,
+    docks: input.docks ?? undefined,
   }
 }
 
-function normalizeGate(input: GateInput, systemId: string, index: number): Gate {
+function normalizeGate(input: GateInput, systemBase: string, index: number): Gate {
   return {
-    id: input.id ?? `${systemId}-gate${index}`,
+    id: input.id ?? `${systemBase}-gate${index}`,
     name: input.name,
     orbit: input.orbit,
     angle: input.angle ?? 0,
@@ -215,13 +228,17 @@ function normalizeGate(input: GateInput, systemId: string, index: number): Gate 
   }
 }
 
-function normalizeField(input: AsteroidFieldInput, systemId: string, index: number): AsteroidField {
+function normalizeField(
+  input: AsteroidFieldInput,
+  systemBase: string,
+  index: number,
+): AsteroidField {
   const common = {
-    id: input.id ?? `${systemId}-ast${index}`,
+    id: input.id ?? `${systemBase}-ast${index}`,
     name: input.name,
-    density: input.density,
+    density: input.density ?? undefined,
     rocks: copyRocks(input.rocks),
-    richness: input.richness,
+    richness: input.richness ?? undefined,
   }
   if (input.kind === 'belt') {
     return {
@@ -247,34 +264,61 @@ function copyRocks(rocks: readonly Rock[] | null | undefined): Rock[] {
   return rocks.map((rock: unknown) => (Array.isArray(rock) ? ([...rock] as Rock) : (rock as Rock)))
 }
 
-function normalizeLocalRoute(input: LocalRouteInput): LocalRoute {
+function normalizeLocalRoute(
+  input: LocalRouteInput,
+  systemBase: string,
+  index: number,
+): LocalRoute {
+  const { from, to } = input
   return {
-    id: input.id ?? `${input.from?.id}>${input.to?.id}`,
-    from: copyRef(input.from),
-    to: copyRef(input.to),
-    type: input.type,
+    id: input.id ?? linkId([from?.id, to?.id], '>', `${systemBase}-route${index}`),
+    from: copyRef(from),
+    to: copyRef(to),
+    type: input.type ?? undefined,
   }
 }
 
 function copyRef(ref: ObjectRef): ObjectRef {
-  return isRecord(ref) ? { kind: ref.kind, id: ref.id } : ref
+  return isObject(ref) ? { kind: ref.kind, id: ref.id } : ref
 }
 
-function normalizeLane(input: LaneInput, byId: ReadonlyMap<string, StarSystem>): Hyperlane {
-  let length = input.length
-  if (length === undefined) {
-    const a = byId.get(input.from)
-    const b = byId.get(input.to)
-    // Unknown endpoint: validation reports it, so don't fail here.
-    length = a && b ? round(Math.hypot(b.x - a.x, b.y - a.y)) : 0
-  }
+function normalizeLane(
+  input: LaneInput,
+  index: number,
+  byId: ReadonlyMap<string, StarSystem>,
+): Hyperlane {
+  const { from, to } = input
   return {
-    id: input.id ?? `lane-${input.from}-${input.to}`,
-    from: input.from,
-    to: input.to,
-    length,
+    id: input.id ?? linkId(['lane', from, to], '-', `lanes[${index}]`),
+    from,
+    to,
+    length: input.length ?? distanceBetween(byId.get(from), byId.get(to)),
   }
 }
+
+/** The id of a link, made of the ids at its ends — or `place`, when one of them is missing. */
+function linkId(parts: readonly unknown[], separator: string, place: string): string {
+  return parts.every(isId) ? parts.join(separator) : place
+}
+
+/**
+ * The distance between two systems. `0` when one does not exist, or sits nowhere:
+ * validation reports that on its own, so this neither fails nor hands back a `NaN`.
+ */
+function distanceBetween(a: StarSystem | undefined, b: StarSystem | undefined): number {
+  if (!a || !b) return 0
+  const distance = Math.hypot(numberOf(b.x) - numberOf(a.x), numberOf(b.y) - numberOf(a.y))
+  return Number.isFinite(distance) ? roundLength(distance) : 0
+}
+
+/**
+ * A field, to compute with. A malformed one must not take part: `'12' + 6` is
+ * `'126'`, and an object read from JSON may refuse to become a number at all.
+ */
+const numberOf = (value: unknown): number => (typeof value === 'number' ? value : Number.NaN)
+
+/** How far a point is from the origin. */
+const fromOrigin = (x: unknown, y: unknown): number => Math.hypot(numberOf(x), numberOf(y))
 
 /**
  * Radius of the disc enclosing every system, from the origin. A position that
@@ -284,15 +328,15 @@ function normalizeLane(input: LaneInput, byId: ReadonlyMap<string, StarSystem>):
 function galaxyRadiusOf(systems: readonly StarSystem[]): number {
   let radius = 0
   for (const s of systems) {
-    const d = isRecord(s) ? Math.hypot(s.x, s.y) : Number.NaN
-    if (Number.isFinite(d) && d > radius) radius = d
+    const distance = isObject(s) ? fromOrigin(s.x, s.y) : 0
+    if (Number.isFinite(distance) && distance > radius) radius = distance
   }
-  return round(radius)
+  return roundLength(radius)
 }
 
 /** The entries of a collection that are objects. Anything else is validation's business. */
 function records<T>(list: readonly T[]): T[] {
-  return Array.isArray(list) ? list.filter((entry: T) => isRecord(entry)) : []
+  return Array.isArray(list) ? list.filter((entry: T) => isObject(entry)) : []
 }
 
 /**
@@ -307,24 +351,28 @@ function outerLimitOf(
   gates: readonly Gate[],
   fields: readonly AsteroidField[],
 ): number {
-  let reach = typeof starRadius === 'number' && Number.isFinite(starRadius) ? starRadius : 0
-  const consider = (n: number): void => {
-    if (Number.isFinite(n) && n > reach) reach = n
+  let edge = 0
+  /** Something that reaches as far as these lengths, put end to end. */
+  const reach = (...lengths: readonly unknown[]): void => {
+    const end = lengths.reduce<number>((sum, length) => sum + numberOf(length), 0)
+    if (Number.isFinite(end) && end > edge) edge = end
   }
 
+  reach(starRadius)
   for (const p of records(planets)) {
-    consider(p.orbit + p.radius)
+    reach(p.orbit, p.radius)
     // A station circles its planet, so at its farthest it sits a full station
     // orbit beyond the planet's.
-    for (const st of records(p.stations)) consider(p.orbit + st.orbit)
+    for (const st of records(p.stations)) reach(p.orbit, st.orbit)
   }
-  for (const g of records(gates)) consider(g.orbit)
+  for (const g of records(gates)) reach(g.orbit)
   for (const f of records(fields)) {
-    consider(f.kind === 'belt' ? f.orbit + f.width / 2 : Math.hypot(f.x, f.y) + f.radius)
+    if (f.kind === 'belt') reach(f.orbit, numberOf(f.width) / 2)
+    else reach(fromOrigin(f.x, f.y), f.radius)
     for (const rock of Array.isArray(f.rocks) ? f.rocks : []) {
-      if (Array.isArray(rock)) consider(Math.hypot(rock[0], rock[1]) + rock[2])
+      if (Array.isArray(rock)) reach(fromOrigin(rock[0], rock[1]), rock[2])
     }
   }
 
-  return round(reach)
+  return roundLength(edge)
 }

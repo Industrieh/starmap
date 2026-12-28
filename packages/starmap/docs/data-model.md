@@ -15,6 +15,9 @@ Both are exported.
 | **default**  | replaced by a neutral value when absent              |
 | **optional** | stays `undefined` when absent — nothing is invented  |
 
+Absent means the key is missing, or holds `undefined` — or `null`, which is what
+JSON has in its place. In a finished `Galaxy` it is always `undefined`.
+
 ## Conventions
 
 | quantity  | unit                   | convention                              |
@@ -26,8 +29,11 @@ Both are exported.
 
 A system's star always sits at `(0, 0)`.
 
-Derived numbers are rounded to 2 decimals. Without that, the JSON fills up with
-`0.30000000000000004` for no useful precision.
+Derived lengths are rounded to 2 decimals. Without that, the JSON fills up with
+`0.30000000000000004` for no useful precision. Under 10 units they keep 4
+significant digits instead, so that a universe described in light years, or
+squeezed into `[0, 1]`, does not lose its distances: `0.0123456` becomes
+`0.01235`, not `0.01`.
 
 ## Ids
 
@@ -200,9 +206,10 @@ Discriminated by `kind`. Shared fields:
 | `x`, `y` | **required** | center, in system coordinates |
 | `radius` | **required** | radius of the cluster         |
 
-`Rock` is a `[x, y, radius]` tuple in system coordinates. A tuple rather than an
-object on purpose: a field can hold hundreds of rocks, and `{"x":1,"y":2,"r":3}`
-is four times the size of `[1,2,3]` in JSON.
+`Rock` is a `[x, y, radius]` tuple in system coordinates, its radius strictly
+positive. A tuple rather than an object on purpose: a field can hold hundreds of
+rocks, and in JSON `{"x":1,"y":2,"r":3}` takes 19 characters where `[1,2,3]`
+takes 7.
 
 The library never generates rocks. If you want a field you can draw, place them
 yourself.
@@ -273,7 +280,8 @@ type PlanetType = 'lava' | 'rocky' | … | (string & {})
 ```
 
 The listed values are **autocomplete suggestions only**. The library imposes no
-vocabulary and attaches no behaviour to any of these strings. Use your own.
+vocabulary and attaches no behaviour to any of these strings. Use your own:
+validation only checks that it is a string.
 
 The trade-off: a `switch` over one of them is never exhaustive as far as
 TypeScript is concerned, so always write a default case.

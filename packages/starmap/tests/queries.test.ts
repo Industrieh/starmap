@@ -19,6 +19,7 @@ import {
   lanesOf,
   neighboursOf,
   orbitPos,
+  round,
   stationsOf,
   systemOf,
   systemPositions,
@@ -216,6 +217,25 @@ describe('routes on generated networks', () => {
     expect(findRoute(diamond(['a', 'b', 'c', 'd']), 'a', 'd')?.systemIds).toEqual(['a', 'b', 'd'])
     expect(findRoute(diamond(['a', 'c', 'b', 'd']), 'a', 'd')?.systemIds).toEqual(['a', 'c', 'd'])
   })
+
+  test('a galaxy that skipped validation never hangs the search', () => {
+    const systems = ['a', 'b', 'c'].map((id) => ({ id, name: id, x: 0, y: 0, star: { radius: 1 } }))
+    const broken = createGalaxy(
+      {
+        systems,
+        lanes: [
+          { from: 'a', to: 'b', length: -5 },
+          { from: 'b', to: 'c', length: 1 },
+          { from: 'b', to: 'ghost', length: 1 },
+          { from: 'c', to: 'a', length: Number.NaN },
+        ],
+      },
+      { validate: false },
+    )
+    expect(findRoute(broken, 'a', 'c')?.systemIds).toEqual(['a', 'b', 'c'])
+    expect(findRoute(broken, 'a', 'ghost')).toBeNull()
+    expect(connectedComponents(broken)).toHaveLength(1)
+  })
 })
 
 /** Two routes of the same length from `a` to `d`, systems listed in `order`. */
@@ -284,6 +304,13 @@ function laneLength(g: Galaxy, a: string, b: string): number {
 }
 
 describe('geometry', () => {
+  test('round keeps the decimals it is asked for, and never gives a negative zero', () => {
+    expect(round(0.1 + 0.2)).toBe(0.3)
+    expect(round(1.23456, 3)).toBe(1.235)
+    // `toBe` tells 0 from -0, and so does every deep comparison of a test runner.
+    expect(round(-0.001)).toBe(0)
+  })
+
   test('an orbit with period zero never moves', () => {
     expect(orbitPos(100, 0, 0, 999)).toEqual({ x: 100, y: 0 })
   })

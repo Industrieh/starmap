@@ -12,6 +12,10 @@
  * hence the `?` on `type`, `class`, `faction`, `security` and friends. The
  * library never invents a meaningful value for you.
  *
+ * They read `?: T | undefined` rather than `?: T`: a project that turns
+ * `exactOptionalPropertyTypes` on, as `tsc --init` does, tells the two apart, and
+ * could not hand an `undefined` through otherwise.
+ *
  * Nothing here is about rendering: no colors, no display labels, no styling.
  * Map `planet.type` to an appearance in your own code.
  */
@@ -47,7 +51,7 @@ export type StarClass = Known<'O' | 'B' | 'A' | 'F' | 'G' | 'K' | 'M'>
 export interface Star {
   id: string
   name: string
-  class?: StarClass
+  class?: StarClass | undefined
   /** Radius in world units. */
   radius: number
 }
@@ -74,7 +78,7 @@ export type StationType = Known<'trade' | 'mining' | 'military' | 'research' | '
 export interface Station {
   id: string
   name: string
-  type?: StationType
+  type?: StationType | undefined
   /** The planet this station orbits. Always filled in by `createGalaxy()`. */
   planetId: string
   /** Orbit radius, measured from the center of the planet. */
@@ -84,7 +88,7 @@ export interface Station {
   /** Simulation seconds per full orbit. `0` means the station never moves. */
   period: number
   /** Free-form. The library never reads it. */
-  docks?: number
+  docks?: number | undefined
 }
 
 export interface Planet {
@@ -92,7 +96,7 @@ export interface Planet {
   name: string
   /** Orbital rank. `0` is the first planet in the array. */
   index: number
-  type?: PlanetType
+  type?: PlanetType | undefined
   radius: number
   /** Orbit radius, measured from the center of the star. */
   orbit: number
@@ -100,9 +104,9 @@ export interface Planet {
   angle: number
   /** Simulation seconds per full orbit. `0` means the planet never moves. */
   period: number
-  moons?: number
-  habitable?: boolean
-  resources?: string
+  moons?: number | undefined
+  habitable?: boolean | undefined
+  resources?: string | undefined
   stations: Station[]
 }
 
@@ -112,7 +116,8 @@ export interface Planet {
  * One asteroid: `[x, y, radius]`, in system coordinates.
  *
  * A tuple rather than an object, on purpose. A field can hold hundreds of rocks,
- * and `{"x":1,"y":2,"r":3}` is four times the size of `[1,2,3]` in JSON.
+ * and in JSON `{"x":1,"y":2,"r":3}` takes 19 characters where `[1,2,3]` takes 7.
+ * The radius is strictly positive, like every other one.
  */
 export type Rock = [x: number, y: number, r: number]
 
@@ -123,10 +128,10 @@ interface AsteroidFieldBase {
   id: string
   name: string
   /** `0` to `1`. A hint for your game logic: mining yield, danger, and so on. */
-  density?: number
+  density?: number | undefined
   /** Pre-placed rocks. May be empty — the library never generates any. */
   rocks: Rock[]
-  richness?: Richness
+  richness?: Richness | undefined
 }
 
 /** An arc of a ring, somewhere between two planetary orbits. */
@@ -186,7 +191,7 @@ export interface LocalRoute {
   id: string
   from: ObjectRef
   to: ObjectRef
-  type?: RouteType
+  type?: RouteType | undefined
 }
 
 // -------------------------------------------------------------------- galaxy
@@ -197,9 +202,9 @@ export interface StarSystem {
   /** Position in the galaxy, in world units. */
   x: number
   y: number
-  faction?: Faction
+  faction?: Faction | undefined
   /** `0` (lawless) to `1` (safe). */
-  security?: number
+  security?: number | undefined
   star: Star
   planets: Planet[]
   asteroidFields: AsteroidField[]
@@ -228,9 +233,9 @@ export interface GalaxyMeta {
    * it. If a script generates your universe, put its seed here so you can
    * rebuild the same galaxy later.
    */
-  seed?: string
+  seed?: string | undefined
   /** A free-form timestamp, copied straight from your input. */
-  generatedAt?: string
+  generatedAt?: string | undefined
   /**
    * The library's `FORMAT_VERSION` at the time this galaxy was built. Compare it
    * to the current `FORMAT_VERSION` when loading a save, to detect that the data

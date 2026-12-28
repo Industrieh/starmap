@@ -71,7 +71,8 @@ const planet: Planet = {
         <C>outerLimit</C> and a lane&apos;s <C>length</C> can also be written, and then your value
         is kept, while <C>Planet.index</C> and <C>Station.planetId</C> are always computed — the
         input types have no field for them. Anything else is optional and stays <C>undefined</C> if
-        you omit it; the library never invents a value that carries meaning.
+        you omit it; the library never invents a value that carries meaning. A <C>null</C>, which is
+        what a JSON file has in place of <C>undefined</C>, counts as omitted too.
       </Callout>
 
       <H2 id="ids">Ids</H2>
@@ -426,9 +427,10 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             defaultValue: '[]',
             description: (
               <>
-                Pre-placed asteroids. <strong>The library never generates any.</strong> A tuple
-                rather than an object, because a field can hold hundreds and{' '}
-                <C>{`{"x":1,"y":2,"r":3}`}</C> is four times the JSON of <C>[1,2,3]</C>.
+                Pre-placed asteroids, each with a strictly positive radius.{' '}
+                <strong>The library never generates any.</strong> A tuple rather than an object,
+                because a field can hold hundreds, and <C>{`{"x":1,"y":2,"r":3}`}</C> is 19
+                characters of JSON where <C>[1,2,3]</C> is 7.
               </>
             ),
           },
@@ -500,8 +502,10 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
             derived: true,
             description: (
               <>
-                Straight-line distance between the two systems. Override it to make a short lane{' '}
-                <em>cost</em> more — <C>findRoute()</C> weighs by this number, not by geometry.
+                Straight-line distance between the two systems, rounded to two decimals — or to four
+                significant digits under 10 units, so that a galaxy in light years keeps its
+                distances. Override it to make a short lane <em>cost</em> more — <C>findRoute()</C>{' '}
+                weighs by this number, not by geometry.
               </>
             ),
           },
@@ -579,8 +583,8 @@ route     <fromId>><toId>        // 'sol-p1>sol-p1-st0'`}
 
       <P>
         The <C>{`(string & {})`}</C> is what stops TypeScript from collapsing the union down to
-        plain <C>string</C> and losing the suggestions. The library never reads these values — they
-        exist for you to map to appearance or behaviour.
+        plain <C>string</C> and losing the suggestions. The library never reads these values, beyond
+        checking that they are strings — they exist for you to map to appearance or behaviour.
       </P>
 
       <H2 id="missing">What is deliberately missing</H2>

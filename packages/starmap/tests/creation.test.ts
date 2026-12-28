@@ -125,6 +125,53 @@ describe('derived values', () => {
   })
 })
 
+describe('a universe in small units keeps its shape', () => {
+  test('lanes a few hundredths long are measured, not rounded down to 0', () => {
+    const { lanes, meta } = createGalaxy({
+      systems: [0, 0.0123456, 0.5].map((x, i) => ({
+        id: `s${i}`,
+        name: `S${i}`,
+        x,
+        y: 0,
+        star: { radius: 0.001 },
+      })),
+      lanes: [
+        { from: 's0', to: 's1' },
+        { from: 's1', to: 's2' },
+      ],
+    })
+    expect(lanes.map((l) => l.length)).toEqual([0.01235, 0.4877])
+    expect(meta.galaxyRadius).toBe(0.5)
+  })
+
+  test('outerLimit still reaches the outermost planet: TRAPPIST-1, in astronomical units', () => {
+    const { systems } = createGalaxy({
+      systems: [
+        {
+          id: 'trappist-1',
+          name: 'TRAPPIST-1',
+          x: 0,
+          y: 0,
+          star: { radius: 0.0006 },
+          planets: [{ name: 'h', orbit: 0.06189, radius: 0.00003 }],
+        },
+      ],
+    })
+    expect(systems[0].outerLimit).toBe(0.06192)
+  })
+
+  test('from 10 units up, two decimals as ever', () => {
+    const { lanes } = createGalaxy({
+      systems: [
+        { id: 'a', name: 'A', x: 0, y: 0, star: { radius: 1 } },
+        { id: 'b', name: 'B', x: 300, y: 80, star: { radius: 1 } },
+      ],
+      lanes: [{ from: 'a', to: 'b' }],
+    })
+    expect(lanes[0].length).toBe(310.48)
+  })
+})
+
 describe('defaults', () => {
   test('omitted collections become empty arrays', () => {
     expect(kepler.planets).toEqual([])
@@ -144,6 +191,13 @@ describe('defaults', () => {
 
   test('rocks default to an empty array, never generated', () => {
     expect(vega.asteroidFields[0].rocks).toEqual([])
+  })
+
+  test('null means left out on every optional field, as JSON has no undefined', () => {
+    const fromFile = createGalaxy(everyFieldLeftOut(null))
+    expect(fromFile).toEqual(createGalaxy(everyFieldLeftOut(undefined)))
+    expect(fromFile.lanes[0].length).toBe(50)
+    expect(JSON.stringify(fromFile)).not.toContain('null')
   })
 })
 
@@ -211,3 +265,93 @@ describe('edge cases', () => {
     expect(JSON.parse(JSON.stringify(galaxy))).toEqual(galaxy)
   })
 })
+
+/** Every optional field, spelled out. The types refuse `null`; a content file does not. */
+function everyFieldLeftOut(nothing: null | undefined): GalaxyInput {
+  const input = {
+    seed: nothing,
+    generatedAt: nothing,
+    systems: [
+      {
+        id: 'a',
+        name: 'A',
+        x: 0,
+        y: 0,
+        faction: nothing,
+        security: nothing,
+        outerLimit: nothing,
+        star: { id: nothing, name: nothing, class: nothing, radius: 1 },
+        planets: [
+          {
+            id: nothing,
+            name: 'P',
+            type: nothing,
+            radius: 1,
+            orbit: 9,
+            angle: nothing,
+            period: nothing,
+            moons: nothing,
+            habitable: nothing,
+            resources: nothing,
+            stations: [
+              {
+                id: nothing,
+                name: 'St',
+                type: nothing,
+                orbit: 2,
+                angle: nothing,
+                period: nothing,
+                docks: nothing,
+              },
+            ],
+          },
+          { name: 'Q', radius: 1, orbit: 20, stations: nothing },
+        ],
+        asteroidFields: [
+          {
+            kind: 'cluster',
+            id: nothing,
+            name: 'C',
+            x: 5,
+            y: 0,
+            radius: 1,
+            density: nothing,
+            richness: nothing,
+            rocks: nothing,
+          },
+        ],
+        gates: [
+          {
+            id: nothing,
+            name: 'G',
+            orbit: 9,
+            angle: nothing,
+            links: nothing,
+            status: nothing,
+          },
+        ],
+        localRoutes: [
+          {
+            id: nothing,
+            from: { kind: 'planet', id: 'a-p0' },
+            to: { kind: 'planet', id: 'a-p1' },
+            type: nothing,
+          },
+        ],
+      },
+      {
+        id: 'b',
+        name: 'B',
+        x: 30,
+        y: 40,
+        star: { radius: 1 },
+        planets: nothing,
+        asteroidFields: nothing,
+        gates: nothing,
+        localRoutes: nothing,
+      },
+    ],
+    lanes: [{ id: nothing, from: 'a', to: 'b', length: nothing }],
+  }
+  return input as GalaxyInput
+}

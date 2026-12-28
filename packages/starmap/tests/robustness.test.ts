@@ -10,8 +10,8 @@
  *   `GalaxyValidationError` that names the problems — never with a `TypeError`
  *   from its own internals.
  *
- * The last two tests fuzz both promises deterministically: one node of a valid
- * structure, picked at random, is replaced by a value of the wrong type,
+ * Two tests fuzz both promises deterministically: a few nodes of a valid
+ * structure, picked at random, are replaced by a value of the wrong type,
  * thousands of times over.
  */
 
@@ -41,6 +41,18 @@ function issuesOf(input: unknown): GalaxyIssue[] {
 }
 
 const pathsOf = (input: unknown): string[] => issuesOf(input).map((i) => i.path)
+
+/** A structure to break, field by field. */
+// oxlint-disable-next-line typescript/no-explicit-any -- the types are what the tests go against
+type Mutable = any
+
+/**
+ * An object JSON can carry and `String()` cannot print: its own `toString` hides
+ * the usual one, and is not a function. Reading it as a number fails the same way.
+ */
+function unprintable(): unknown {
+  return JSON.parse('{ "toString": null, "valueOf": null }')
+}
 
 const system = (id: string, extra: object = {}) => ({
   id,
@@ -107,6 +119,37 @@ describe('validateGalaxy never throws', () => {
     ])
   })
 
+  test('on objects that refuse to become text, wherever a message quotes a value', () => {
+    const base = JSON.stringify(createGalaxy(universe))
+    const places: ((g: Mutable) => void)[] = [
+      (g) => (g.systems[0].id = unprintable()),
+      (g) => (g.systems[0].planets[1].id = unprintable()),
+      (g) => (g.systems[0].gates[0].links[0] = unprintable()),
+      (g) => (g.systems[0].localRoutes[0].to.kind = unprintable()),
+      (g) => (g.systems[0].localRoutes[0].to.id = unprintable()),
+      (g) => (g.lanes[0].from = unprintable()),
+      (g) => (g.lanes[0].id = unprintable()),
+    ]
+    for (const [i, put] of places.entries()) {
+      const galaxy = JSON.parse(base)
+      put(galaxy)
+      expect(validateGalaxy(galaxy), `place ${i}`).not.toEqual([])
+    }
+  })
+
+  test('on a list with holes, and reports each of them', () => {
+    const systems = [system('a')]
+    systems[2] = system('b')
+    expect(pathsOf({ systems })).toEqual(['systems[1]'])
+
+    const rocks: unknown[] = [[1, 2, 3]]
+    rocks[2] = [1, 2, 3]
+    const field = { kind: 'cluster', name: 'C', x: 0, y: 0, radius: 5, rocks }
+    expect(pathsOf({ systems: [system('a', { asteroidFields: [field] })] })).toEqual([
+      'systems[0].asteroidFields[0].rocks[1]',
+    ])
+  })
+
   test('on any corruption of a valid galaxy', () => {
     const base = JSON.stringify(createGalaxy(universe))
     const rng = createRng('fuzz:validate')
@@ -119,6 +162,28 @@ describe('validateGalaxy never throws', () => {
 })
 
 describe('createGalaxy throws nothing but GalaxyValidationError', () => {
+  test('on objects that refuse to become a number, or an id', () => {
+    const planet = { name: 'P', orbit: 5, radius: 1, stations: [{ name: 'S', orbit: 1 }] }
+    const rock = [1, 1, 1]
+    const field = { kind: 'cluster', name: 'C', x: 0, y: 0, radius: 5, rocks: [rock] }
+    for (const [i, input] of [
+      {
+        systems: [system('a', { x: unprintable() }), system('b')],
+        lanes: [{ from: 'a', to: 'b' }],
+      },
+      { systems: [system('a', { id: unprintable(), planets: [planet] })] },
+      { systems: [system('a', { planets: [{ ...planet, id: unprintable() }] })] },
+      { systems: [system('a', { planets: [{ ...planet, orbit: unprintable() }] })] },
+      { systems: [system('a', { asteroidFields: [{ ...field, x: unprintable() }] })] },
+      {
+        systems: [system('a', { asteroidFields: [{ ...field, rocks: [[unprintable(), 1, 1]] }] })],
+      },
+      { systems: [system('a')], lanes: [{ from: unprintable(), to: 'a' }] },
+    ].entries()) {
+      expect(issuesOf(input), `input ${i}`).not.toEqual([])
+    }
+  })
+
   test('on any corruption of a valid description', () => {
     const base = JSON.stringify(universe)
     const rng = createRng('fuzz:create')
@@ -152,6 +217,7 @@ const GARBAGE: unknown[] = [
   [null],
   {},
   { id: 7 },
+  unprintable(),
 ]
 
 /** Replace one to three nodes, picked anywhere in the tree, by a value of the wrong type. */

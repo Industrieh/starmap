@@ -175,7 +175,7 @@ const FALLBACK = { fill: '#6b7280', label: 'Unknown' }
 // Types are open unions, so a value you invented is still valid — which is
 // exactly why the lookup needs a fallback rather than an exhaustive switch.
 export function styleOf(type: PlanetType | undefined) {
-  return (type && PLANET_STYLE[type]) ?? FALLBACK
+  return PLANET_STYLE[type ?? ''] ?? FALLBACK
 }`}
       />
 
@@ -202,6 +202,11 @@ const input = JSON.parse(await readFile('universe.json', 'utf8')) as GalaxyInput
 
 const galaxy = createGalaxy(input)   // throws, every problem listed with its path — a wrong shape too`}
       />
+
+      <P>
+        JSON has no <C>undefined</C>, so a tool that writes one says <C>null</C> for &ldquo;nothing
+        here&rdquo;. On an optional field, <C>createGalaxy()</C> takes it as left out.
+      </P>
 
       <P>
         The distinction matters. A hand-written <em>input</em> file omits everything derivable and
@@ -242,7 +247,7 @@ const galaxy = createGalaxy(input)   // throws, every problem listed with its pa
 
       <Callout tone="warning" title="Turning validation off is a last resort">
         It is the one thing standing between a typo and a universe that fails three screens later,
-        somewhere unrelated. Measure first; the check is a single pass.
+        somewhere unrelated. Measure first; the check is two passes over plain objects.
       </Callout>
     </>
   )

@@ -50,14 +50,14 @@ packages/starmap/
   docs/               data-model, recipes, design, this file
 ```
 
-Around 1700 lines of source, comments included. Every file in `core/` is standalone except for the
-dependencies drawn below.
+Around 2100 lines of source, comments included. Every file in `core/` is
+standalone except for the dependencies drawn below.
 
 ```
 index.ts ──► create.ts ──► input.ts ──► types.ts
                  │
                  ├──► format.ts (depends on nothing)
-                 ├──► geometry.ts (round) ──► types.ts
+                 ├──► geometry.ts (roundLength) ──► types.ts
                  └──► validate.ts ──► format.ts, types.ts
 
          ──► query.ts ────────────────────► types.ts
@@ -89,20 +89,26 @@ The two steps have opposite jobs, and that split is the core of the design:
   what is wrong.
 
 That is why normalization tolerates broken input. `normalizeSystem` reads
-`input.star?.radius`, even though `SystemInput.star` is required, and
-`normalizeLane` falls back to a length of `0` when an endpoint does not exist:
+`star?.radius`, even though `SystemInput.star` is required, and
+`distanceBetween` gives a lane a length of `0` when an endpoint does not exist,
+or sits nowhere:
 
 ```ts
 // create.ts
-const a = byId.get(input.from)
-const b = byId.get(input.to)
-// Unknown endpoint: validation reports it, so don't fail here.
-length = a && b ? round(Math.hypot(b.x - a.x, b.y - a.y)) : 0
+if (!a || !b) return 0
+const distance = Math.hypot(numberOf(b.x) - numberOf(a.x), numberOf(b.y) - numberOf(a.y))
+return Number.isFinite(distance) ? roundLength(distance) : 0
 ```
 
 If normalization threw on the first missing field, you would get one error at a
 time. Instead it builds a galaxy that may be wrong, and validation reports
 **every** problem at once.
+
+What it derives from a broken value must not become a second problem, though.
+`numberOf()` keeps a malformed field out of every computation, and `isId()` keeps
+a missing id out of the ids built on it: the contents of a system with no id are
+named after its place, `systems[1]-p0`, where `undefined-p0` twice would read as
+a duplicate.
 
 The same goes for shapes. `normalizeList()` maps an optional collection entry by
 entry, but a collection that is not an array, or an entry that is not an object,
@@ -146,6 +152,11 @@ optional in `Planet` only when the library genuinely cannot know it (`type`,
 `moons`, `habitable`). Nothing is optional in the output just because it was
 optional in the input.
 
+An optional field is written `type?: PlanetType | undefined`, in both files.
+Under `exactOptionalPropertyTypes` — on in every `tsconfig.json` that `tsc --init`
+writes — `type?: PlanetType` alone refuses an explicit `undefined`, and with it
+the usual `habitable: isTerran ? true : undefined`.
+
 Keep the two files in sync by hand. There is no generated mapping, on purpose —
 the differences between the layers are the whole point, and a mapped type would
 hide them.
@@ -166,7 +177,7 @@ The listed values show up in autocomplete, any other string is still accepted.
 `string`. The library imposes no vocabulary; it only suggests one.
 
 **`Rock` is a tuple.** `[x, y, radius]`, not `{ x, y, r }`. A field can hold
-hundreds of rocks, and the object form is four times the size in JSON.
+hundreds of rocks, and the object form is nearly three times the size in JSON.
 
 **No rendering fields.** No `color`, no display label, no drawable shape. The
 model holds facts about the world: geometry, topology, identity, and gameplay
@@ -196,10 +207,16 @@ shape — take the input, take the parent id and the array index, return the
 finished object:
 
 ```ts
-function normalizePlanet(input: PlanetInput, systemId: string, index: number): Planet
-function normalizeStation(input: StationInput, planetId: string, index: number): Station
-function normalizeGate(input: GateInput, systemId: string, index: number): Gate
+function normalizeSystem(input: SystemInput, index: number): StarSystem
+function normalizePlanet(input: PlanetInput, systemBase: string, index: number): Planet
+function normalizeGate(input: GateInput, systemBase: string, index: number): Gate
 ```
+
+`systemBase` is what the ids of the contents start with: the system's id, or its
+place when it has none.
+
+Every optional field goes through a `??`, `?? undefined` included: that is where
+a `null` from JSON becomes an absence like any other.
 
 ### Derived ids
 
@@ -234,9 +251,11 @@ kept as is.
 
 ### Rounding
 
-Every computed length goes through `round()` from `geometry.ts`. Without it the
-serialized galaxy is full of `0.30000000000000004` and twice the size, for no
-useful precision.
+Every computed length goes through `roundLength()` from `geometry.ts`. Without it
+the serialized galaxy is full of `0.30000000000000004` and twice the size, for no
+useful precision. It keeps two decimals, and four significant digits under 10
+units: with two decimals only, a galaxy that fits in `[0, 1]` would have lanes of
+length `0`.
 
 ## `validate.ts` — checking
 
@@ -252,8 +271,8 @@ systems[3].planets[0].orbit: must be strictly positive
 ```
 
 The paths are built by string concatenation as the walk descends. There is no
-schema library and no reflection: the checks are hand-written, which is why the
-messages read the way they do.
+schema library and no reflection: the checks are hand-written, one `checkX`
+function per object kind, which is why the messages read the way they do.
 
 ### The passes
 
@@ -264,25 +283,28 @@ messages read the way they do.
    built over systems, stars, planets, stations, gates and fields. A second
    claim on the same id is a duplicate. This map is what later passes use to
    resolve references.
-2. **Check each system's contents.** Types, ranges, `planet.index` against the
-   real array position, and the local routes — their ids, their two ends, and
-   that the two ends differ.
+2. **Check each system's contents.** The type of every field the contract
+   promises, ranges, `planet.index` against the real array position, and the
+   local routes — their ids, their two ends, and that the two ends differ.
 3. **Check the network.** Lane ids, endpoints, self-links, duplicate pairs,
-   lengths. A `lanes` that is not an array is reported, and the systems are still
+   lengths. Self-links and duplicates compare two ids, so they wait until there
+   are two. A `lanes` that is not an array is reported, and the systems are still
    checked.
 4. **Check `meta`.** Every counter is recomputed from the contents and compared.
 
 Pass 1 has to finish before pass 2 starts, because a gate in the first system
 may link to the last one.
 
-### Link ids are not in `owners`
+### What the checks share
+
+`createCheck()` makes the `Check` they all receive: `add()` to report, `owners`
+to resolve a reference, `claim()` and `claimLink()` to take an id.
 
 Local route and hyperlane ids count towards global uniqueness but live in their
-own `Set`, through `claimLink()`:
+own `Set`, which only `claimLink()` writes to:
 
 ```ts
-if (owners.has(id) || links.has(id)) add(`${path}.id`, `duplicate id: "${id}"`)
-else links.add(id)
+else if (owners.has(id) || links.has(id)) add(`${path}.id`, `duplicate id: ${show(id)}`)
 ```
 
 If they were in `owners`, a gate could "link" to a hyperlane and pass the check.
@@ -294,11 +316,21 @@ never be mistaken for one another.
 
 ### The small helpers
 
-`number()`, `optionalNumber()`, `text()`, `isId()`, `isObject()` and `each()`
-are the whole vocabulary. `each()` returns `[]` for anything that is not an
-array, and `isObject()` refuses `null` and arrays, so the walk never crashes on
-malformed input — the bad value is reported by its own check.
-`tests/robustness.test.ts` holds that promise with a deterministic fuzzer.
+`number()`, `optionalNumber()`, `text()`, `label()`, `optionalLabel()`,
+`isId()`, `isObject()` and `each()` are the whole vocabulary. `text()` wants a
+non-empty string, `label()` any string. `each()` returns `[]` for anything that is
+not an array, and `isObject()` refuses `null` and arrays, so the walk never
+crashes on malformed input — the bad value is reported by its own check.
+
+`checkList()` and `checkEach()` walk a collection: they report the entries that
+are not objects and hand the others over. They go through `entries()`, which
+stops at the holes of a sparse array; `forEach()` would step over them, and a
+galaxy with a hole would pass.
+
+`show()` quotes a value in a message. `String()` would do, but for an object read
+from JSON whose own `toString` is not a function: it throws on that.
+`tests/robustness.test.ts` holds the promise never to throw, with a deterministic
+fuzzer.
 
 `checkRef()` is the one with a rule you might not expect: a local route may only
 point at objects **in its own system**. A route from a gate in `sol` to a
@@ -309,13 +341,15 @@ What is rejected and what is accepted is a design decision, written down in
 
 ## `geometry.ts` — positions
 
-Four functions, 75 lines, no state.
+Six functions, no state.
 
 ```ts
 orbitPos(orbit, angleDeg, period, t) // one position on one orbit
 systemPositions(system, t) // every position in a system, keyed by id
 fieldCenter(field) // middle of a belt's arc, or a cluster's center
-;(toRad(deg), round(n, d)) // helpers
+toRad(deg) // helper
+round(n, d) // helper
+roundLength(n) // internal: what create.ts rounds its lengths with
 ```
 
 `orbitPos` is the only formula in the package:
@@ -374,31 +408,44 @@ one. The library never calls this itself: a split network is a design choice,
 and the check is yours to run.
 
 `findRoute` is Dijkstra with a binary heap of `[distance, rank, id]` entries:
-`O((V + E) log V)`. A system is queued once per improvement and only its first,
+`O((V + E) log V)`. `explore()` does the search and `findRoute` walks back from
+the destination. A system is queued once per improvement and only its first,
 shortest entry counts. `rank` is the system's position in the galaxy, so among
 equally short routes the one returned never depends on the heap's internals —
 it is the one a linear scan in galaxy order would have found.
 
 ## `rng.ts` — deterministic randomness
 
-`hashSeed()` is FNV-1a: any string becomes an unsigned 32-bit integer.
+`hashSeed()` is FNV-1a: any string becomes an unsigned 32-bit integer. Anything
+but a string throws a `TypeError`: a number has no characters to hash, so all of
+them would give one and the same generator.
 `mulberry32()` turns that integer into a generator. `createRng()` puts the two
 together and adds `rand`, `randInt`, `pick`, `chance`, `weighted` and `fork`.
-`pick` and `weighted` throw a `RangeError` before drawing when nothing can be
-picked, so a failed call leaves the sequence untouched. `fork(label)` is
+`pick`, `weighted` and `randInt` throw a `RangeError` before drawing when nothing
+can be picked, so a failed call leaves the sequence untouched. `fork(label)` is
 ``createRng(`${seed}:${label}`)``: it depends on the seed alone, never on how
 many draws were made.
 
 It is not cryptographic, and it is not meant to be. It is 32 bits of state, very
 fast, and good enough for content generation.
 
-`weighted()` ends with a deliberate safety net:
+`weighted()` takes the weights off one by one until nothing is left of the draw,
+and has two details that look arbitrary and are not:
 
 ```ts
-for (const e of table) if ((r -= e.w) <= 0) return e
-// Safety net: floating-point drift can leave `r > 0` past the last entry.
-return table[table.length - 1]
+for (const entry of table) {
+  // Skipped, not weighed: a draw of exactly 0 would land on it.
+  if (entry.w === 0) continue
+  picked = entry
+  left -= entry.w
+  if (left <= 0) break
+}
 ```
+
+A weight of `0` is skipped, or a draw of exactly `0` — one in 2³² — would pick a
+first entry that can never come out. And `picked` is set before the comparison:
+floating-point drift can leave something past the last entry, and the last one
+weighed is then the answer.
 
 This module is the one piece of a procedural generator the library keeps. The
 generator itself belongs in your app — see
@@ -454,13 +501,15 @@ files next to the sources.
 
 ## The tests
 
-| file                 | covers                                                    |
-| -------------------- | --------------------------------------------------------- |
-| `fixture.ts`         | one universe, written the way a user would write one      |
-| `creation.test.ts`   | what normalization fills in, and what it leaves alone     |
-| `validation.test.ts` | each rejected case, and the accepted-but-implausible ones |
-| `queries.test.ts`    | indexes, neighbours, components, routes, positions        |
-| `purity.test.ts`     | the house rule, file by file                              |
+| file                 | covers                                                     |
+| -------------------- | ---------------------------------------------------------- |
+| `fixture.ts`         | one universe, written the way a user would write one       |
+| `creation.test.ts`   | what normalization fills in, and what it leaves alone      |
+| `validation.test.ts` | each rejected case, and the accepted-but-implausible ones  |
+| `robustness.test.ts` | malformed input, and a deterministic fuzzer                |
+| `queries.test.ts`    | indexes, neighbours, components, routes, positions         |
+| `rng.test.ts`        | determinism, ranges, misuse, and the values the docs print |
+| `purity.test.ts`     | the house rule, file by file                               |
 
 The fixture is deliberately uneven: some ids given, some derived, some optional
 fields present and others left out. Those omissions are what exercise

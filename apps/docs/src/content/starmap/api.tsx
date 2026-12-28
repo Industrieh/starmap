@@ -500,7 +500,8 @@ const round: (n: number, d?: number) => number   // d defaults to 2`}
         summary={
           <>
             Two helpers the library uses internally and exports for the same boundary work.{' '}
-            <C>round()</C> is what keeps <C>0.30000000000000004</C> out of your save files.
+            <C>round()</C> is what keeps <C>0.30000000000000004</C> out of your save files. It never
+            gives <C>-0</C>, which a test runner tells apart from <C>0</C>.
           </>
         }
         example={`toRad(180)                   // 3.141592653589793
@@ -524,7 +525,7 @@ round(1.23456, 3)            // 1.235`}
 interface Rng {
   next(): number
   rand(min: number, max: number): number
-  randInt(min: number, max: number): number
+  randInt(min: number, max: number): number                    // RangeError on (5, 1)
   pick<T>(arr: readonly T[]): T                                // RangeError on []
   chance(p: number): boolean
   weighted<T extends { w: number }>(table: readonly T[]): T  // RangeError, see below
@@ -534,6 +535,12 @@ interface Rng {
           <>
             A deterministic source of randomness from any string. Two instances made from the same
             seed produce the same sequence. The library never calls <C>Math.random()</C>.
+          </>
+        }
+        throws={
+          <>
+            <C>TypeError</C> when the seed is not a string. A number has no characters to hash:
+            every one of them would give the same universe. Write <C>createRng(String(n))</C>.
           </>
         }
         example={`const rng = createRng('my-game-001')
@@ -549,9 +556,10 @@ loot.chance(0.1)                // draws from its own sequence — rng does not 
       >
         <Callout tone="note" title="Misuse throws instead of returning nonsense">
           <C>pick([])</C> throws a <C>RangeError</C> — there is nothing to pick. So does{' '}
-          <C>weighted()</C> on an empty table, on a negative or non-finite weight, and when no
-          weight is positive: nothing could ever be picked, and returning the first entry would hide
-          the bug.
+          <C>randInt()</C> when no integer lies between its bounds, and <C>weighted()</C> on an
+          empty table, on a negative or non-finite weight, and when no weight is positive: nothing
+          could ever be picked, and returning the first entry would hide the bug. A call that throws
+          draws nothing.
         </Callout>
         <Callout tone="tip" title="One fork per mechanic">
           <C>fork(label)</C> derives a generator from the seed and the label — never from the
@@ -574,7 +582,8 @@ function mulberry32(a: number): () => number   // the raw generator`}
         summary={
           <>
             The two primitives underneath. <C>createRng(seed)</C> is exactly{' '}
-            <C>mulberry32(hashSeed(seed))</C> wrapped in the conveniences above.
+            <C>mulberry32(hashSeed(seed))</C> wrapped in the conveniences above. The hash reads
+            UTF-16 code units, not bytes: beyond ASCII, it is not the one of a byte-wise FNV-1a.
           </>
         }
         example={`hashSeed('sol')       // 3795205537

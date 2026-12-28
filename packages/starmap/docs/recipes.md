@@ -137,7 +137,8 @@ single issue on `meta.formatVersion`: migrate it before anything else.
 once it returns, TypeScript knows `data` is a `Galaxy`, no cast needed.
 
 If you start from a serialized `GalaxyInput` rather than a `Galaxy`, just call
-`createGalaxy()` again: it normalizes **and** validates.
+`createGalaxy()` again: it normalizes **and** validates. A `null` on an optional
+field counts as left out, since JSON has no `undefined`.
 
 ## Check what the library does not
 
@@ -156,6 +157,10 @@ if (parts.length > 1) {
 Other checks worth writing, depending on your game:
 
 ```ts
+import { indexNetwork, neighboursOf } from '@industrieh/starmap'
+
+const network = indexNetwork(galaxy) // once: neighboursOf() would rebuild it for each system
+
 for (const s of galaxy.systems) {
   // Orbits strictly increasing, discs not overlapping.
   for (let i = 1; i < s.planets.length; i++) {
@@ -167,13 +172,10 @@ for (const s of galaxy.systems) {
   }
 
   // Every neighbour on the network is served by a gate.
-  const neighbours = new Set(
-    galaxy.lanes
-      .filter((l) => l.from === s.id || l.to === s.id)
-      .map((l) => (l.from === s.id ? l.to : l.from)),
-  )
   const served = new Set(s.gates.flatMap((g) => g.links))
-  if (neighbours.size !== served.size) throw new Error(`${s.id}: gates do not match its lanes`)
+  for (const neighbour of neighboursOf(network, s.id)) {
+    if (!served.has(neighbour.id)) throw new Error(`${s.id}: no gate leads to ${neighbour.id}`)
+  }
 }
 ```
 
@@ -273,12 +275,14 @@ own sequence, so adding a mechanic does not shift the others.
 **Never reuse your universe generator's `rng` for this** — you would shift the
 whole terrain.
 
-`hashSeed()` is there if you want an integer rather than a generator.
+`hashSeed()` is there if you want an integer rather than a generator. Both take a
+string and throw a `TypeError` on anything else: write `createRng(String(n))` for
+a numeric seed.
 
 ## Scale up
 
-`createGalaxy()` is linear in the number of objects: normalization and validation
-each make one pass. At scale, what costs is your generator, not the library.
+`createGalaxy()` is linear in the number of objects: normalization makes one pass,
+validation two. At scale, what costs is your generator, not the library.
 
 Two things to watch:
 

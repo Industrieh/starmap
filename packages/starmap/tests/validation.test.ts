@@ -14,6 +14,7 @@ import {
   validateGalaxy,
   type Galaxy,
   type GalaxyInput,
+  type GalaxyIssue,
 } from '../src/index'
 import { universe } from './fixture'
 
@@ -22,6 +23,12 @@ const raw = (input: GalaxyInput): Galaxy => createGalaxy(input, { validate: fals
 
 /** Just the paths of the reported problems, for readable assertions. */
 const paths = (galaxy: Galaxy): string[] => validateGalaxy(galaxy).map((i) => i.path)
+
+/** What `createGalaxy()` lists, as `path: message`. */
+const issuesOf = (input: unknown): string[] => {
+  const galaxy = createGalaxy(input as GalaxyInput, { validate: false })
+  return validateGalaxy(galaxy).map((i) => `${i.path}: ${i.message}`)
+}
 
 const system = (id: string, x = 0, y = 0) => ({ id, name: id, x, y, star: { radius: 10 } })
 
@@ -223,6 +230,123 @@ describe('reported problems', () => {
       { path: 'systems', message: 'expected an array' },
     ])
     expect(validateGalaxy(null as unknown as Galaxy)).toHaveLength(1)
+  })
+})
+
+describe('every field the types promise is checked', () => {
+  /** A saved galaxy with one of everything, on which one value is then replaced. */
+  const saved = JSON.stringify(createGalaxy(universe))
+
+  /** The issues left by one wrong value, put at a path such as `systems.0.star.class`. */
+  const withValue = (path: string, value: unknown): GalaxyIssue[] => {
+    const galaxy = JSON.parse(saved)
+    const keys = path.split('.')
+    const last = keys.pop() as string
+    let node = galaxy
+    for (const key of keys) node = node[key]
+    node[last] = value
+    return validateGalaxy(galaxy)
+  }
+
+  test.each([
+    ['meta.seed', 'meta.seed', 42],
+    ['meta.generatedAt', 'meta.generatedAt', { year: 2026 }],
+    ['systems.0.star.class', 'systems[0].star.class', 5],
+    ['systems.0.planets.1.type', 'systems[0].planets[1].type', {}],
+    ['systems.0.planets.1.resources', 'systems[0].planets[1].resources', ['water']],
+    ['systems.0.planets.1.stations.0.type', 'systems[0].planets[1].stations[0].type', false],
+    ['systems.0.gates.0.status', 'systems[0].gates[0].status', undefined],
+    ['systems.0.asteroidFields.0.richness', 'systems[0].asteroidFields[0].richness', 1],
+    ['systems.0.localRoutes.2.type', 'systems[0].localRoutes[2].type', null],
+  ])('%s has to be text', (key, path, value) => {
+    expect(withValue(key, value)).toEqual([{ path, message: 'expected a string' }])
+    expect(withValue(key, 'anything goes')).toEqual([])
+    expect(withValue(key, '')).toEqual([])
+  })
+
+  test('habitable has to be true or false: "no" would read as true', () => {
+    const path = 'systems[0].planets[1].habitable'
+    expect(withValue('systems.0.planets.1.habitable', 'no')).toEqual([
+      { path, message: 'expected true or false' },
+    ])
+    expect(withValue('systems.0.planets.1.habitable', false)).toEqual([])
+  })
+
+  test('a rock has a radius like everything else: strictly positive', () => {
+    const rocks = 'systems.0.asteroidFields.0.rocks'
+    const path = 'systems[0].asteroidFields[0].rocks[1][2]'
+    for (const radius of [-5, 0]) {
+      expect(withValue(`${rocks}.1`, [1, 2, radius])).toEqual([
+        { path, message: 'must be strictly positive' },
+      ])
+    }
+    expect(withValue(`${rocks}.1`, [1, 2])).toEqual([
+      {
+        path: 'systems[0].asteroidFields[0].rocks[1]',
+        message: 'expected a [x, y, radius] tuple of finite numbers',
+      },
+    ])
+  })
+
+  test('an optional field may be missing, and only then', () => {
+    expect(withValue('systems.0.security', undefined)).toEqual([])
+    expect(withValue('systems.0.security', null)).toEqual([
+      { path: 'systems[0].security', message: 'expected a finite number' },
+    ])
+  })
+})
+
+describe('one mistake, one issue', () => {
+  test('a position that is not a number does not break the lanes too', () => {
+    expect(
+      issuesOf({
+        systems: [{ ...system('a'), x: 'far' }, system('b', 5)],
+        lanes: [{ from: 'a', to: 'b' }],
+      }),
+    ).toEqual(['systems[0].x: expected a finite number'])
+  })
+
+  test('systems without an id are reported for that, not for contents named after nothing', () => {
+    const { id: _, ...nameless } = {
+      ...system('a'),
+      planets: [{ name: 'P', orbit: 5, radius: 1, stations: [{ name: 'S', orbit: 1 }] }],
+      gates: [{ name: 'G', orbit: 9 }],
+    }
+    expect(issuesOf({ systems: [nameless, nameless] })).toEqual([
+      'systems[0].id: missing or empty id',
+      'systems[1].id: missing or empty id',
+    ])
+  })
+
+  test('lanes and local routes without ends are not loops, nor duplicates of each other', () => {
+    expect(issuesOf({ systems: [system('a')], lanes: [{}, {}] })).toEqual([
+      'lanes[0].from: unknown system: undefined',
+      'lanes[0].to: unknown system: undefined',
+      'lanes[1].from: unknown system: undefined',
+      'lanes[1].to: unknown system: undefined',
+    ])
+    expect(issuesOf({ systems: [{ ...system('a'), localRoutes: [{}, {}] }] })).toEqual([
+      'systems[0].localRoutes[0].from: expected a { kind, id } reference',
+      'systems[0].localRoutes[0].to: expected a { kind, id } reference',
+      'systems[0].localRoutes[1].from: expected a { kind, id } reference',
+      'systems[0].localRoutes[1].to: expected a { kind, id } reference',
+    ])
+  })
+
+  test('a missing planet rank is one problem', () => {
+    const galaxy = JSON.parse(JSON.stringify(createGalaxy(universe)))
+    delete galaxy.systems[0].planets[1].index
+    expect(validateGalaxy(galaxy)).toEqual([
+      { path: 'systems[0].planets[1].index', message: 'must be 1, its rank in the array' },
+    ])
+  })
+
+  test('a number where an id was expected is quoted as a number', () => {
+    // `"12"` in the message would send the reader looking for a system that is there.
+    expect(issuesOf({ systems: [system('12')], lanes: [{ from: 12, to: '13' }] })).toEqual([
+      'lanes[0].from: unknown system: 12',
+      'lanes[0].to: unknown system: "13"',
+    ])
   })
 })
 

@@ -80,7 +80,7 @@ const systems = indexSystems(galaxy)  // just systems — smaller, when that is 
         ]}
       />
 
-      <H2 id="narrowing">Narrowing an entry</H2>
+      <H3 id="narrowing">Narrowing an entry</H3>
       <P>
         <C>IndexEntry</C> is a discriminated union, so checking <C>kind</C> tells TypeScript what{' '}
         <C>obj</C> is. No cast, no assertion.
@@ -95,7 +95,7 @@ if (entry?.kind === 'station') {
   entry.obj.planetId    // ✅ and its parent planet
 }
 
-// A switch is exhaustive, and TypeScript checks it for you.
+// A switch narrows the same way, one kind per case.
 switch (entry?.kind) {
   case 'planet':  return drawPlanet(entry.obj)   // obj is Planet
   case 'station': return drawStation(entry.obj)  // obj is Station
@@ -202,7 +202,7 @@ findRoute(galaxy, 'a', 'ghost')    // null — no such system`}
         index first, then route.
       </Callout>
 
-      <H2 id="cost">Length is a cost</H2>
+      <H3 id="cost">Length is a cost</H3>
       <P>
         Pathfinding reads <C>lane.length</C> and nothing else. It never looks at the positions again
         — which means the shortest route is not necessarily the one that looks shortest on screen.

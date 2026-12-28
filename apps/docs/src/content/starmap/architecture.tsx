@@ -26,7 +26,7 @@ export default function Content(): JSX.Element {
 
       <H2 id="map">The map</H2>
       <P>
-        Seven files, about 1,700 lines including the comments. Small enough to read in an afternoon,
+        Nine files, about 2,100 lines including the comments. Small enough to read in an afternoon,
         which is deliberate.
       </P>
 
@@ -120,18 +120,21 @@ export default function Content(): JSX.Element {
 
       <CodeBlock
         lang="ts"
-        code={`function normalizePlanet(input: PlanetInput, systemId: string, index: number): Planet {
-  const id = input.id ?? \`\${systemId}-p\${index}\`
+        code={`function normalizePlanet(input: PlanetInput, systemBase: string, index: number): Planet {
+  const derived = \`\${systemBase}-p\${index}\`
+  const id = input.id ?? derived
+  const base = isId(id) ? id : derived   // what the ids of its stations start with
   return {
     id,
     name: input.name,
-    index,                          // derived: its rank in the array
-    type: input.type,               // yours: passed through untouched
+    index,                               // derived: its rank in the array
+    type: input.type ?? undefined,       // yours: passed through, null meaning "left out"
     radius: input.radius,
     orbit: input.orbit,
-    angle: input.angle ?? 0,        // a default that means "does not move"
+    angle: input.angle ?? 0,             // a default that means "does not move"
     period: input.period ?? 0,
-    stations: normalizeList(input.stations, (s, i) => normalizeStation(s, id, i)),
+    // …
+    stations: normalizeList(input.stations, (s, i) => normalizeStation(s, id, base, i)),
   }
 }`}
       />
@@ -153,9 +156,16 @@ export default function Content(): JSX.Element {
           your objects would be worse.
         </LI>
         <LI>
+          <strong>A broken value derives nothing broken.</strong> A lane to a system whose position
+          is not a number gets a length of <C>0</C>, and the contents of a system with no id are
+          named after its place. The position and the id are reported; what would have followed from
+          them is not a second problem.
+        </LI>
+        <LI>
           <strong>Rounding happens at three places only</strong> — lane lengths, <C>outerLimit</C>{' '}
-          and <C>meta.galaxyRadius</C> — because all three end up in JSON. Nothing is rounded
-          mid-computation.
+          and <C>meta.galaxyRadius</C> — because all three end up in JSON. Two decimals, or four
+          significant digits under 10 units: a galaxy that fits in <C>[0, 1]</C> has distances too.
+          Nothing is rounded mid-computation.
         </LI>
       </UL>
 
@@ -183,7 +193,7 @@ export default function Content(): JSX.Element {
             name: '2. Systems',
             type: 'per-system checks',
             description:
-              'Shapes, types, ranges, and the references inside each system — local routes (unique ids, no self-links), gate links.',
+              'Shapes, the type of every field, ranges, and the references inside each system — local routes (unique ids, no self-links), gate links.',
           },
           {
             name: '3. Lanes',
@@ -249,9 +259,10 @@ export default function Content(): JSX.Element {
         lang="text"
         noCopy
         code={`1. input.ts     add it to the …Input interface, optional
+                as \`name?: Type | undefined\`
 2. types.ts     add it to the output interface
 3. create.ts    pass it through in the matching normalize…()
-4. validate.ts  check its type and range, if it has one`}
+4. validate.ts  check its type, and its range if it has one`}
       />
 
       <P>A whole new object kind additionally needs:</P>

@@ -15,8 +15,9 @@
  *
  * - the format: a galaxy built for another `FORMAT_VERSION` is reported as such,
  *   and nothing else is checked — migrate it first;
- * - runtime types (`x` really is a finite number, `name` a non-empty string, a
- *   planet an object, a collection an array);
+ * - runtime types, for **every** field the types promise (`x` really is a finite
+ *   number, `name` a non-empty string, `status` a string, a planet an object, a
+ *   collection an array). An optional field is checked when it is there;
  * - ids are unique across the whole galaxy — local routes and hyperlanes
  *   included;
  * - documented ranges: `security` and `density` in `[0, 1]`, `arcSweep` in
@@ -36,10 +37,27 @@
  * The one you most likely care about is connectivity: use
  * {@link connectedComponents} and decide for yourself whether an unreachable
  * system is an error.
+ *
+ * ## One mistake, one issue
+ *
+ * A check that builds on another stays quiet once that one has spoken. Two lanes
+ * with no ends are four unknown systems, not two loops and a duplicate on top:
+ * what goes away by itself, once the real mistake is fixed, only buries it.
  */
 
 import { FORMAT_VERSION } from './format'
-import type { AsteroidField, Galaxy, Hyperlane, ObjectKind, ObjectRef, StarSystem } from './types'
+import type {
+  AsteroidField,
+  Galaxy,
+  Gate,
+  Hyperlane,
+  LocalRoute,
+  ObjectKind,
+  ObjectRef,
+  Planet,
+  StarSystem,
+  Station,
+} from './types'
 
 /** One problem, located by its path in the structure. */
 export interface GalaxyIssue {
@@ -102,82 +120,25 @@ export function validateGalaxy(galaxy: unknown): GalaxyIssue[] {
     return issues
   }
   const systems: readonly StarSystem[] = g.systems
-  let lanes: readonly Hyperlane[] = []
-  if (Array.isArray(g.lanes)) lanes = g.lanes
-  else add('lanes', 'expected an array')
+  if (!Array.isArray(g.lanes)) add('lanes', 'expected an array')
+  const lanes: readonly Hyperlane[] = each(g.lanes)
 
   // --- 1. Index every object, reporting duplicate ids along the way. The index
   //        is what later steps use to resolve references by id.
-  const owners = new Map<string, { kind: ObjectKind; systemId: string }>()
-  const claim = (path: string, id: unknown, kind: ObjectKind, systemId: string): void => {
-    if (!isId(id)) return add(`${path}.id`, 'missing or empty id')
-    if (owners.has(id)) add(`${path}.id`, `duplicate id: "${id}"`)
-    else owners.set(id, { kind, systemId })
-  }
-
-  systems.forEach((s, i) => {
-    const p = `systems[${i}]`
-    if (!isObject(s)) return add(p, 'expected an object')
-    claim(p, s.id, 'system', s.id)
-    if (isObject(s.star)) claim(`${p}.star`, s.star.id, 'star', s.id)
-    each(s.planets).forEach((pl, j) => {
-      if (!isObject(pl)) return
-      claim(`${p}.planets[${j}]`, pl.id, 'planet', s.id)
-      each(pl.stations).forEach((st, k) => {
-        if (isObject(st)) claim(`${p}.planets[${j}].stations[${k}]`, st.id, 'station', s.id)
-      })
-    })
-    each(s.gates).forEach((gate, j) => {
-      if (isObject(gate)) claim(`${p}.gates[${j}]`, gate.id, 'gate', s.id)
-    })
-    each(s.asteroidFields).forEach((f, j) => {
-      if (isObject(f)) claim(`${p}.asteroidFields[${j}]`, f.id, 'field', s.id)
-    })
-  })
-
-  // Local routes and hyperlanes carry ids that count towards global
-  // uniqueness but are not referenceable objects, so they stay out of
-  // `owners` — otherwise a gate could "reach" a hyperlane.
-  const links = new Set<string>()
-  const claimLink: ClaimLink = (path, id) => {
-    if (!isId(id)) return add(`${path}.id`, 'missing or empty id')
-    if (owners.has(id) || links.has(id)) add(`${path}.id`, `duplicate id: "${id}"`)
-    else links.add(id)
+  const check = createCheck(add)
+  for (const [i, s] of systems.entries()) {
+    if (isObject(s)) claimContents(s, `systems[${i}]`, check)
   }
 
   // --- 2. Contents of each system.
-  systems.forEach((s, i) => {
-    if (isObject(s)) checkSystem(s, `systems[${i}]`, owners, add, claimLink)
-  })
+  checkEach(systems, 'systems', check, checkSystem)
 
   // --- 3. The inter-system network.
-  const seenPairs = new Set<string>()
-  lanes.forEach((l, i) => {
-    const p = `lanes[${i}]`
-    if (!isObject(l)) return add(p, 'expected an object')
-    claimLink(p, l.id)
-
-    for (const end of ['from', 'to'] as const) {
-      const ref = l[end]
-      if (owners.get(ref)?.kind !== 'system') {
-        add(`${p}.${end}`, `unknown system: "${String(ref)}"`)
-      }
-    }
-    if (l.from === l.to) add(p, 'a hyperlane cannot link a system to itself')
-
-    // Undirected: the pair is the same whichever end comes first. JSON keeps the
-    // key unambiguous whatever characters the ids contain.
-    const [from, to] = [String(l.from), String(l.to)]
-    const [a, b] = from < to ? [from, to] : [to, from]
-    const pair = JSON.stringify([a, b])
-    if (seenPairs.has(pair)) add(p, `these two systems are already linked: "${a}" and "${b}"`)
-    else seenPairs.add(pair)
-
-    number(`${p}.length`, l.length, add, { min: 0 })
-  })
+  const linked = new Set<string>()
+  checkEach(lanes, 'lanes', check, (lane, path) => checkLane(lane, path, check, linked))
 
   // --- 4. Metadata.
-  checkMeta(g, systems, lanes, add)
+  checkMeta(g.meta, countContents(systems, lanes), add)
 
   return issues
 }
@@ -230,21 +191,109 @@ export function countContents(
   }
 }
 
+/** A usable id: a non-empty string. @internal Not part of the public API. */
+export const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+
+/**
+ * A plain object: not `null`, and not an array where an object was expected.
+ *
+ * @internal Not part of the public API.
+ */
+export const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
 // ---------------------------------------------------------------- internals
 
 type Add = (path: string, message: string) => void
-type ClaimLink = (path: string, id: unknown) => void
-type Owners = ReadonlyMap<string, { kind: ObjectKind; systemId: string }>
 
-const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+/** What an id stands for. `system` is the object it belongs to, or is. */
+interface Owner {
+  kind: ObjectKind
+  system: StarSystem
+}
 
-/** A plain object: not `null`, and not an array where an object was expected. */
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
+/** What the checks share: where problems go, and which ids exist. */
+interface Check {
+  add: Add
+  owners: ReadonlyMap<string, Owner>
+  /** Record the id of a referenceable object, or report it. */
+  claim: (path: string, id: unknown, owner: Owner) => void
+  /**
+   * The same for a local route or a hyperlane. Their ids count towards global
+   * uniqueness but they are not referenceable objects, so they stay out of
+   * `owners` — otherwise a gate could "reach" a hyperlane.
+   */
+  claimLink: (path: string, id: unknown) => void
+}
+
+function createCheck(add: Add): Check {
+  const owners = new Map<string, Owner>()
+  const links = new Set<string>()
+
+  /** Reports an id that is missing or taken, and hands back one that is free. */
+  const free = (path: string, id: unknown): string | undefined => {
+    if (!isId(id)) add(`${path}.id`, 'missing or empty id')
+    else if (owners.has(id) || links.has(id)) add(`${path}.id`, `duplicate id: ${show(id)}`)
+    else return id
+    return undefined
+  }
+
+  return {
+    add,
+    owners,
+    claim: (path, id, owner) => {
+      const own = free(path, id)
+      if (own !== undefined) owners.set(own, owner)
+    },
+    claimLink: (path, id) => {
+      const own = free(path, id)
+      if (own !== undefined) links.add(own)
+    },
+  }
+}
 
 /** Tolerates `undefined`, `null` and non-arrays: the mistake is reported elsewhere. */
 function each<T>(v: readonly T[] | null | undefined): readonly T[] {
   return Array.isArray(v) ? v : []
+}
+
+/**
+ * Hand every entry of a collection to `run`, and report the ones that are not
+ * objects. `entries()` also stops at the holes of a sparse array, which
+ * `forEach` steps over in silence.
+ */
+function checkEach<T>(
+  list: readonly T[],
+  path: string,
+  check: Check,
+  run: (entry: T, path: string, check: Check, index: number) => void,
+): void {
+  for (const [i, entry] of list.entries()) {
+    if (isObject(entry)) run(entry, `${path}[${i}]`, check, i)
+    else check.add(`${path}[${i}]`, 'expected an object')
+  }
+}
+
+/** {@link checkEach} on a field that has to be there: anything but an array is reported. */
+function checkList<T>(
+  list: readonly T[],
+  path: string,
+  check: Check,
+  run: (entry: T, path: string, check: Check, index: number) => void,
+): void {
+  if (Array.isArray(list)) checkEach(list, path, check, run)
+  else check.add(path, 'expected an array')
+}
+
+/**
+ * A value as a message quotes it: a string between quotes, so that `"12"` and
+ * `12` read differently, and an object by what it is. `String()` would throw on an
+ * object whose own `toString` is not a function, which JSON can hold.
+ */
+function show(value: unknown): string {
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (Array.isArray(value)) return 'an array'
+  return typeof value === 'object' && value !== null ? 'an object' : String(value)
 }
 
 interface NumberRule {
@@ -266,100 +315,111 @@ function optionalNumber(path: string, v: unknown, add: Add, rule: NumberRule = {
 }
 
 function text(path: string, v: unknown, add: Add): void {
-  if (typeof v !== 'string' || v.length === 0) add(path, 'expected a non-empty string')
+  if (!isId(v)) add(path, 'expected a non-empty string')
 }
 
-function checkSystem(
-  s: StarSystem,
-  p: string,
-  owners: Owners,
-  add: Add,
-  claimLink: ClaimLink,
-): void {
+/** Free-form text: any string will do, an empty one included. */
+function label(path: string, v: unknown, add: Add): void {
+  if (typeof v !== 'string') add(path, 'expected a string')
+}
+
+function optionalLabel(path: string, v: unknown, add: Add): void {
+  if (v !== undefined) label(path, v, add)
+}
+
+/** Claims the id of a system, and of every object in it. */
+function claimContents(system: StarSystem, p: string, { claim }: Check): void {
+  claim(p, system.id, { kind: 'system', system })
+  if (isObject(system.star)) claim(`${p}.star`, system.star.id, { kind: 'star', system })
+
+  for (const [j, planet] of each(system.planets).entries()) {
+    if (!isObject(planet)) continue
+    claim(`${p}.planets[${j}]`, planet.id, { kind: 'planet', system })
+    for (const [k, station] of each(planet.stations).entries()) {
+      if (!isObject(station)) continue
+      claim(`${p}.planets[${j}].stations[${k}]`, station.id, { kind: 'station', system })
+    }
+  }
+  for (const [j, gate] of each(system.gates).entries()) {
+    if (isObject(gate)) claim(`${p}.gates[${j}]`, gate.id, { kind: 'gate', system })
+  }
+  for (const [j, field] of each(system.asteroidFields).entries()) {
+    if (isObject(field)) claim(`${p}.asteroidFields[${j}]`, field.id, { kind: 'field', system })
+  }
+}
+
+function checkSystem(s: StarSystem, p: string, check: Check): void {
+  const { add } = check
   text(`${p}.name`, s.name, add)
   number(`${p}.x`, s.x, add)
   number(`${p}.y`, s.y, add)
   number(`${p}.outerLimit`, s.outerLimit, add, { min: 0 })
   optionalNumber(`${p}.security`, s.security, add, { min: 0, max: 1 })
-  if (s.faction !== undefined) {
-    if (!isObject(s.faction)) add(`${p}.faction`, 'expected an object')
-    else {
-      text(`${p}.faction.id`, s.faction.id, add)
-      text(`${p}.faction.name`, s.faction.name, add)
-    }
-  }
+  if (isObject(s.faction)) {
+    text(`${p}.faction.id`, s.faction.id, add)
+    text(`${p}.faction.name`, s.faction.name, add)
+  } else if (s.faction !== undefined) add(`${p}.faction`, 'expected an object')
 
-  if (!isObject(s.star)) add(`${p}.star`, 'missing star')
-  else {
+  if (isObject(s.star)) {
     text(`${p}.star.name`, s.star.name, add)
+    optionalLabel(`${p}.star.class`, s.star.class, add)
     number(`${p}.star.radius`, s.star.radius, add, { positive: true })
-  }
+  } else add(`${p}.star`, 'missing star')
 
-  for (const key of ['planets', 'gates', 'asteroidFields', 'localRoutes'] as const) {
-    if (!Array.isArray(s[key])) add(`${p}.${key}`, 'expected an array')
-  }
-
-  each(s.planets).forEach((pl, j) => {
-    const pp = `${p}.planets[${j}]`
-    if (!isObject(pl)) return add(pp, 'expected an object')
-    text(`${pp}.name`, pl.name, add)
-    number(`${pp}.index`, pl.index, add, { min: 0 })
-    if (pl.index !== j) add(`${pp}.index`, `must be ${j}, its rank in the array`)
-    number(`${pp}.radius`, pl.radius, add, { positive: true })
-    number(`${pp}.orbit`, pl.orbit, add, { positive: true })
-    number(`${pp}.angle`, pl.angle, add)
-    number(`${pp}.period`, pl.period, add, { min: 0 })
-    optionalNumber(`${pp}.moons`, pl.moons, add, { min: 0 })
-
-    if (!Array.isArray(pl.stations)) return add(`${pp}.stations`, 'expected an array')
-    pl.stations.forEach((st, k) => {
-      const sp = `${pp}.stations[${k}]`
-      if (!isObject(st)) return add(sp, 'expected an object')
-      text(`${sp}.name`, st.name, add)
-      number(`${sp}.orbit`, st.orbit, add, { positive: true })
-      number(`${sp}.angle`, st.angle, add)
-      number(`${sp}.period`, st.period, add, { min: 0 })
-      optionalNumber(`${sp}.docks`, st.docks, add, { min: 0 })
-      if (st.planetId !== pl.id) {
-        add(`${sp}.planetId`, `must point at its parent planet ("${String(pl.id)}")`)
-      }
-    })
-  })
-
-  each(s.gates).forEach((g, j) => {
-    const gp = `${p}.gates[${j}]`
-    if (!isObject(g)) return add(gp, 'expected an object')
-    text(`${gp}.name`, g.name, add)
-    number(`${gp}.orbit`, g.orbit, add, { positive: true })
-    number(`${gp}.angle`, g.angle, add)
-    if (!Array.isArray(g.links)) return add(`${gp}.links`, 'expected an array')
-    g.links.forEach((link, k) => {
-      if (owners.get(link)?.kind !== 'system') {
-        add(`${gp}.links[${k}]`, `unknown system: "${String(link)}"`)
-      } else if (link === s.id) {
-        add(`${gp}.links[${k}]`, 'a gate cannot reach its own system')
-      }
-    })
-  })
-
-  each(s.asteroidFields).forEach((f, j) => checkField(f, `${p}.asteroidFields[${j}]`, add))
-
-  each(s.localRoutes).forEach((r, j) => {
-    const rp = `${p}.localRoutes[${j}]`
-    if (!isObject(r)) return add(rp, 'expected an object')
-    claimLink(rp, r.id)
-    for (const end of ['from', 'to'] as const) checkRef(r[end], `${rp}.${end}`, s.id, owners, add)
-    // Ids are unique across the galaxy, so one id on both ends is one object.
-    if (isObject(r.from) && isObject(r.to) && isId(r.from.id) && r.from.id === r.to.id) {
-      add(rp, 'a local route cannot link an object to itself')
-    }
-  })
+  checkList(s.planets, `${p}.planets`, check, checkPlanet)
+  checkList(s.gates, `${p}.gates`, check, (gate, gp) => checkGate(gate, gp, s, check))
+  checkList(s.asteroidFields, `${p}.asteroidFields`, check, checkField)
+  checkList(s.localRoutes, `${p}.localRoutes`, check, (r, rp) => checkLocalRoute(r, rp, s, check))
 }
 
-function checkField(f: AsteroidField, p: string, add: Add): void {
-  if (!isObject(f)) return add(p, 'expected an object')
+function checkPlanet(planet: Planet, p: string, check: Check, rank: number): void {
+  const { add } = check
+  text(`${p}.name`, planet.name, add)
+  if (planet.index !== rank) add(`${p}.index`, `must be ${rank}, its rank in the array`)
+  optionalLabel(`${p}.type`, planet.type, add)
+  number(`${p}.radius`, planet.radius, add, { positive: true })
+  number(`${p}.orbit`, planet.orbit, add, { positive: true })
+  number(`${p}.angle`, planet.angle, add)
+  number(`${p}.period`, planet.period, add, { min: 0 })
+  optionalNumber(`${p}.moons`, planet.moons, add, { min: 0 })
+  if (planet.habitable !== undefined && typeof planet.habitable !== 'boolean') {
+    add(`${p}.habitable`, 'expected true or false')
+  }
+  optionalLabel(`${p}.resources`, planet.resources, add)
+  checkList(planet.stations, `${p}.stations`, check, (st, sp) => checkStation(st, sp, planet, add))
+}
+
+function checkStation(station: Station, p: string, planet: Planet, add: Add): void {
+  text(`${p}.name`, station.name, add)
+  optionalLabel(`${p}.type`, station.type, add)
+  number(`${p}.orbit`, station.orbit, add, { positive: true })
+  number(`${p}.angle`, station.angle, add)
+  number(`${p}.period`, station.period, add, { min: 0 })
+  optionalNumber(`${p}.docks`, station.docks, add, { min: 0 })
+  if (station.planetId !== planet.id) {
+    add(`${p}.planetId`, `must point at its parent planet (${show(planet.id)})`)
+  }
+}
+
+function checkGate(gate: Gate, p: string, system: StarSystem, { add, owners }: Check): void {
+  text(`${p}.name`, gate.name, add)
+  number(`${p}.orbit`, gate.orbit, add, { positive: true })
+  number(`${p}.angle`, gate.angle, add)
+  label(`${p}.status`, gate.status, add)
+  if (!Array.isArray(gate.links)) return add(`${p}.links`, 'expected an array')
+  for (const [k, link] of gate.links.entries()) {
+    if (owners.get(link)?.kind !== 'system') {
+      add(`${p}.links[${k}]`, `unknown system: ${show(link)}`)
+    } else if (link === system.id) {
+      add(`${p}.links[${k}]`, 'a gate cannot reach its own system')
+    }
+  }
+}
+
+function checkField(f: AsteroidField, p: string, { add }: Check): void {
   text(`${p}.name`, f.name, add)
   optionalNumber(`${p}.density`, f.density, add, { min: 0, max: 1 })
+  optionalLabel(`${p}.richness`, f.richness, add)
 
   if (f.kind === 'belt') {
     number(`${p}.orbit`, f.orbit, add, { positive: true })
@@ -375,42 +435,72 @@ function checkField(f: AsteroidField, p: string, add: Add): void {
   }
 
   if (!Array.isArray(f.rocks)) return add(`${p}.rocks`, 'expected an array')
-  f.rocks.forEach((rock, k) => {
-    if (!Array.isArray(rock) || rock.length !== 3 || rock.some((n) => !Number.isFinite(n))) {
-      add(`${p}.rocks[${k}]`, 'expected a [x, y, radius] tuple of finite numbers')
-    }
-  })
+  for (const [k, rock] of f.rocks.entries()) checkRock(rock, `${p}.rocks[${k}]`, add)
 }
 
-function checkRef(ref: ObjectRef, p: string, systemId: string, owners: Owners, add: Add): void {
+function checkRock(rock: unknown, p: string, add: Add): void {
+  const [x, y, radius] = Array.isArray(rock) && rock.length === 3 ? rock : []
+  if ([x, y, radius].every((n) => Number.isFinite(n))) {
+    number(`${p}[2]`, radius, add, { positive: true })
+  } else add(p, 'expected a [x, y, radius] tuple of finite numbers')
+}
+
+function checkLocalRoute(route: LocalRoute, p: string, system: StarSystem, check: Check): void {
+  check.claimLink(p, route.id)
+  optionalLabel(`${p}.type`, route.type, check.add)
+  checkRef(route.from, `${p}.from`, system, check)
+  checkRef(route.to, `${p}.to`, system, check)
+  // Ids are unique across the galaxy, so one id on both ends is one object.
+  if (isObject(route.from) && isId(route.from.id) && route.from.id === route.to?.id) {
+    check.add(p, 'a local route cannot link an object to itself')
+  }
+}
+
+function checkRef(ref: ObjectRef, p: string, system: StarSystem, { add, owners }: Check): void {
   if (!isObject(ref)) return add(p, 'expected a { kind, id } reference')
-  if (!OBJECT_KINDS.has(ref.kind)) {
-    return add(`${p}.kind`, `unknown kind: "${String(ref.kind)}"`)
-  }
+  if (!OBJECT_KINDS.has(ref.kind)) return add(`${p}.kind`, `unknown kind: ${show(ref.kind)}`)
   const owner = owners.get(ref.id)
-  if (!owner) return add(`${p}.id`, `unknown object: "${String(ref.id)}"`)
+  if (!owner) return add(`${p}.id`, `unknown object: ${show(ref.id)}`)
   if (owner.kind !== ref.kind) {
-    add(`${p}.kind`, `"${ref.id}" is a ${owner.kind}, not a ${ref.kind}`)
+    add(`${p}.kind`, `${show(ref.id)} is a ${owner.kind}, not a ${ref.kind}`)
   }
-  if (owner.systemId !== systemId) {
-    add(`${p}.id`, `"${ref.id}" belongs to ${owner.systemId}, not to ${systemId}`)
+  if (owner.system !== system) {
+    const there = isId(owner.system.id) ? owner.system.id : 'another system'
+    const here = isId(system.id) ? system.id : 'this one'
+    add(`${p}.id`, `${show(ref.id)} belongs to ${there}, not to ${here}`)
   }
 }
 
-function checkMeta(
-  galaxy: Partial<Galaxy>,
-  systems: readonly StarSystem[],
-  lanes: readonly Hyperlane[],
-  add: Add,
-): void {
-  const { meta } = galaxy
+function checkLane(lane: Hyperlane, p: string, check: Check, linked: Set<string>): void {
+  const { add, owners, claimLink } = check
+  claimLink(p, lane.id)
+  for (const end of ['from', 'to'] as const) {
+    if (owners.get(lane[end])?.kind !== 'system') {
+      add(`${p}.${end}`, `unknown system: ${show(lane[end])}`)
+    }
+  }
+  number(`${p}.length`, lane.length, add, { min: 0 })
+
+  // What follows compares the two ends, so it takes two of them.
+  const { from, to } = lane
+  if (!isId(from) || !isId(to)) return
+  if (from === to) return add(p, 'a hyperlane cannot link a system to itself')
+
+  // Undirected: the pair is the same whichever end comes first. JSON keeps the
+  // key unambiguous whatever characters the ids contain.
+  const [a, b] = from < to ? [from, to] : [to, from]
+  const pair = JSON.stringify([a, b])
+  if (linked.has(pair)) add(p, `these two systems are already linked: ${show(a)} and ${show(b)}`)
+  linked.add(pair)
+}
+
+function checkMeta(meta: unknown, expected: ContentCounts, add: Add): void {
   if (!isObject(meta)) return add('meta', 'missing metadata')
 
-  const expected = countContents(systems, lanes)
+  optionalLabel('meta.seed', meta.seed, add)
+  optionalLabel('meta.generatedAt', meta.generatedAt, add)
   for (const [key, value] of Object.entries(expected)) {
-    if (meta[key as keyof ContentCounts] !== value) {
-      add(`meta.${key}`, `does not match the contents: expected ${value}`)
-    }
+    if (meta[key] !== value) add(`meta.${key}`, `does not match the contents: expected ${value}`)
   }
   number('meta.formatVersion', meta.formatVersion, add, { min: 0 })
   number('meta.galaxyRadius', meta.galaxyRadius, add, { min: 0 })

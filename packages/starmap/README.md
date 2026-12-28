@@ -130,7 +130,8 @@ const galaxy = createGalaxy(input)
 | cluster   | `name`, `x`, `y`, `radius`                       |
 | hyperlane | `from`, `to`                                     |
 
-Everything else is optional.
+Everything else is optional: leave the key out. An `undefined` says the same, and
+so does the `null` of a JSON file.
 
 ### What gets filled in
 
@@ -181,9 +182,12 @@ try {
 
 It rejects anything that makes the universe **unusable**: a duplicate id, a lane
 pointing nowhere, a value out of range, a local route crossing into another
-system, an entry of the wrong shape. A description read from a JSON file gets
-the same treatment: every malformed entry is listed with its path, rather than
-the first `TypeError` the code would have tripped on.
+system, a field or an entry of the wrong type. A description read from a JSON
+file gets the same treatment: every malformed entry is listed with its path,
+rather than the first `TypeError` the code would have tripped on.
+
+One mistake gives one line. A system with no id is reported for that, and not
+also for every object inside it.
 
 It accepts anything merely **implausible**: orbits that shrink outward,
 overlapping planets, a gate inside its star, a network split in two. Those are
@@ -383,7 +387,8 @@ per frame. `systemOf()` likewise takes the galaxy or an `indexGalaxy()` index.
 `weighted` and `fork`. Use it for your own generator, or for reproducible game
 content — loot, encounters, events. `rng.fork('loot')` gives a mechanic its own
 sequence, so adding a draw to one never shifts the others. Misuse is loud:
-`pick([])` and a weighted table with nothing to pick throw a `RangeError`.
+`pick([])`, `randInt(5, 1)` and a weighted table with nothing to pick throw a
+`RangeError`, a seed that is not a string a `TypeError`.
 
 ### Units and conventions
 

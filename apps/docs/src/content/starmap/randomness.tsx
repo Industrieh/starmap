@@ -81,7 +81,8 @@ rng.weighted([{ w: 9, id: 'common' }, { w: 1, id: 'rare' }])
             description: (
               <>
                 Integer in [min, max] — <strong>both bounds included</strong>, unlike <C>rand</C>. A
-                dice roll is <C>randInt(1, 6)</C>.
+                dice roll is <C>randInt(1, 6)</C>. Throws a <C>RangeError</C> when no integer lies
+                between the two, as in <C>randInt(5, 1)</C>.
               </>
             ),
           },
@@ -109,9 +110,10 @@ rng.weighted([{ w: 9, id: 'common' }, { w: 1, id: 'rare' }])
             type: '<T extends { w: number }>(readonly T[]) => T',
             description: (
               <>
-                An element chosen in proportion to its <C>w</C>. Weights are relative, not
-                probabilities — they need not sum to anything. Throws a <C>RangeError</C> on an
-                empty table, a negative or non-finite weight, or when no weight is positive.
+                An element chosen in proportion to its <C>w</C>; a weight of <C>0</C> never comes
+                out. Weights are relative, not probabilities — they need not sum to anything. Throws
+                a <C>RangeError</C> on an empty table, a negative or non-finite weight, or when no
+                weight is positive.
               </>
             ),
           },
@@ -131,8 +133,8 @@ rng.weighted([{ w: 9, id: 'common' }, { w: 1, id: 'rare' }])
 
       <Callout tone="note" title="Weights are relative">
         <C>{`[{ w: 9 }, { w: 1 }]`}</C> and <C>{`[{ w: 90 }, { w: 10 }]`}</C> behave identically.
-        Over ten thousand draws, the first table returned the rare entry 943 times — about the 10%
-        you would expect.
+        Over the first ten thousand draws of <C>createRng(&apos;my-game-001&apos;)</C>, the lighter
+        entry comes out 987 times — about the 10% you would expect.
       </Callout>
 
       <H2 id="streams">Keep your sequences separate</H2>
@@ -307,7 +309,8 @@ next()   // 0.448291…`}
       <P>
         <C>createRng(seed)</C> is exactly <C>mulberry32(hashSeed(seed))</C> wrapped in the
         conveniences. Reach for the primitives if you need a numeric seed, or a bare function to
-        hand to something else.
+        hand to something else. A number given to <C>createRng()</C> or <C>hashSeed()</C> throws a{' '}
+        <C>TypeError</C>: it has no characters to hash, so all of them would give the same sequence.
       </P>
 
       <Callout tone="danger" title="Not for anything that must be unguessable">
