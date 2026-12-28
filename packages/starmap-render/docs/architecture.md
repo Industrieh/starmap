@@ -42,6 +42,7 @@ packages/starmap-render/
     system.test.ts    the system drawing
     galaxy.test.ts    the galaxy drawing
     snapshots.test.ts golden drawings, kept in __snapshots__/ as .svg files
+    types.test.ts     how an option is written
     purity.test.ts    the house rule, file by file
   docs/               theming, drawing, recipes, this file
 ```
@@ -259,6 +260,7 @@ The first two are enforced by `tests/purity.test.ts`, and by
 | `system.test.ts`    | layers, ids, positions at `t`, options, labels          |
 | `galaxy.test.ts`    | lanes, highlighting, escaping, backdrop, an empty map   |
 | `snapshots.test.ts` | three golden drawings, kept as real `.svg` files        |
+| `types.test.ts`     | that an option takes an `undefined` written out         |
 | `purity.test.ts`    | the house rule, file by file                            |
 
 The assertions are on what ends up in the string — an object's group, an id, a

@@ -55,6 +55,13 @@ export default function Content(): JSX.Element {
         </LI>
       </UL>
 
+      <Callout tone="note" title="“Object is possibly undefined”, on an example?">
+        A project made by <C>tsc --init</C> has <C>noUncheckedIndexedAccess</C> on, and{' '}
+        <C>galaxy.systems[0]</C> may then be <C>undefined</C>. The examples of this site leave that
+        check out. Write <C>galaxy.systems[0]!</C> where you know better, or look the system up by
+        its id with <A href={routes.page('starmap', 'api', 'indexSystems')}>indexSystems()</A>.
+      </Callout>
+
       <Callout tone="note" title="No build step of your own">
         The package ships pre-built. You do not need a compiler, a plugin, or a loader to consume
         it: your bundler treats it like any other ESM dependency.

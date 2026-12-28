@@ -23,7 +23,7 @@ README](../../README.md).
 ## Get set up
 
 ```bash
-git clone git@github.com:industrieh/starmap.git
+git clone https://github.com/Industrieh/starmap.git
 cd starmap
 bun install
 bun run check
@@ -57,7 +57,7 @@ From `packages/starmap/`:
 | `bun run typecheck`  | `tsc --noEmit`                            |
 | `bun run build`      | typecheck, then build `dist/` with tsdown |
 
-Run `bun run check` from the root before you push. It is what CI runs, and
+Run `bun run check` from the root before you push: CI runs it too, and
 `fmt:check` fails on formatting you could have fixed with `bun run fmt`.
 
 ## The house rule
@@ -122,7 +122,8 @@ are part of the documentation, not decoration.
 ### Add a field to an object
 
 1. `src/core/input.ts` — add it, optional if the library can derive it. An
-   optional field is written `name?: Type | undefined`.
+   optional field is written `name?: Type | undefined`: `bun run typecheck` names
+   the one that is not.
 2. `src/core/types.ts` — add it. Optional **only** if the library genuinely
    cannot know it. Never optional just because the input was.
 3. `src/core/create.ts` — copy it through in the matching `normalizeX`, with
@@ -266,8 +267,12 @@ Pick the bump by what the change does to the public API:
 | **minor** | a new export, a new optional field, a new accepted input               |
 | **major** | a removed or renamed export, a field made required, a stricter check   |
 
-A `major` is also a `FORMAT_VERSION` bump — see
-[Breaking changes](#breaking-changes). The two go together.
+**Until `1.0.0`, a break is a `minor` too.** That is what the READMEs tell users,
+and a `major` would release `1.0.0-beta.N`. Open the summary with what breaks.
+
+A break in the shape of the data also bumps `FORMAT_VERSION` — see
+[Breaking changes](#breaking-changes). A renamed export does not: a saved galaxy
+knows nothing of it.
 
 The summary lands in the CHANGELOG, where it is read by someone upgrading. Say
 what changed **for them**, not what you did to the code:
@@ -277,8 +282,8 @@ what changed **for them**, not what you did to the code:
 '@industrieh/starmap': minor
 ---
 
-`findRoute()` now takes a `maxJumps` option. Routes longer than it return
-`undefined` instead of the full path.
+`findRoute()` now takes a `maxJumps` option. A route longer than it comes back as
+`null` instead of the full path.
 ```
 
 Some pull requests need no changeset: docs, tests, CI, tooling, and anything

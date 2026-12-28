@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 
 import { Callout } from '../../site/callout'
 import { CodeBlock } from '../../site/code'
+import { source } from '../../site/links'
 import { PropsTable } from '../../site/props'
 import { A, C, H2, H3, LI, Lead, P, Quote, UL } from '../../site/prose'
 import { routes } from '../../site/route'
@@ -33,14 +34,14 @@ export default function Content(): JSX.Element {
     <>
       <Lead>
         Thanks for taking the time. Everything below is specific to the renderer — the core has{' '}
-        <A href={routes.library('starmap')}>its own guide</A>, and most of what makes a change good
-        here comes down to one thing: a visual change needs eyes on it.
+        <A href={source('packages/starmap/CONTRIBUTING.md')}>its own guide</A>, and most of what
+        makes a change good here comes down to one thing: a visual change needs eyes on it.
       </Lead>
 
       <H2 id="setup">Get set up</H2>
       <CodeBlock
         lang="bash"
-        code={`git clone git@github.com:Industrieh/starmap.git
+        code={`git clone https://github.com/Industrieh/starmap.git
 cd starmap
 bun install
 bun run check`}
@@ -210,7 +211,8 @@ bun run check`}
         <LI>
           The options interface in <C>system.ts</C> or <C>galaxy.ts</C>, with a <C>@default</C> tag,
           written <C>{'name?: Type | undefined'}</C>: under <C>exactOptionalPropertyTypes</C>,{' '}
-          <C>?</C> alone refuses <C>{'highlight: route?.systemIds'}</C>.
+          <C>?</C> alone refuses <C>{'highlight: route?.systemIds'}</C>. <C>bun run typecheck</C>{' '}
+          names the one that is not.
         </LI>
         <LI>
           The destructuring at the top of <C>renderXContent()</C>, with the default value.
@@ -408,6 +410,14 @@ el('circle', { r: star.radius * 6, fill: \`url(#\${prefix}-glow)\` })`}
           contract.
         </LI>
       </UL>
+
+      <P>
+        <strong>
+          Until <C>1.0.0</C>, a break is a <C>minor</C> too.
+        </strong>{' '}
+        That is what the READMEs tell users, and a <C>major</C> would release <C>1.0.0-beta.N</C>.
+        Open the summary with what breaks.
+      </P>
 
       <P>
         A visual change is a real change. Someone snapshot-testing their drawings will see it, so it

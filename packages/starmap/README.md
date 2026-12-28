@@ -55,6 +55,11 @@ The package is in beta, so keep the `@beta`: without it, you get the very first
 one. Until `1.0.0`, a minor version may change the API. Pin the exact version if
 that matters to you.
 
+The types need TypeScript 5 or later. In a project made by `tsc --init`,
+`noUncheckedIndexedAccess` is on and `galaxy.systems[0]` may be `undefined`: the
+examples leave that check out. Write `galaxy.systems[0]!` where you know better, or
+look the system up by its id with `indexSystems()`.
+
 ## What it does
 
 | It does                                        | It does not                           |
@@ -422,7 +427,7 @@ Two files exist to prevent that:
 | file                                                                   | what it is                                                                       |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [`/llms.txt`](https://industrieh.github.io/starmap/llms.txt)           | the map — every guide, as Markdown, with a one-line description, a few kilobytes |
-| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both packages' READMEs and guides in one file, ~135 KB              |
+| [`/llms-full.txt`](https://industrieh.github.io/starmap/llms-full.txt) | everything — both packages' READMEs and guides in one file, ~145 KB              |
 
 In an agent that reads project instructions — Claude Code, Cursor, Copilot — one
 line does it:
@@ -462,7 +467,7 @@ packages/starmap/
       geometry.ts       orbital geometry
       query.ts          indexes, neighbours, connectivity, routes
       rng.ts            deterministic randomness
-  tests/                creation, validation, robustness, queries, rng, purity
+  tests/                creation, validation, robustness, queries, rng, types, purity
   docs/                 data model, recipes, design, architecture
 ```
 

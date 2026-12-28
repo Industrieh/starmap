@@ -4,6 +4,11 @@
 
 Fixes from a second full review: what the library promises about any input now holds.
 
+Before you upgrade: a galaxy saved without a field that the types promise, such as
+a gate with no `status`, is now reported; a seed that is not a string and a
+`randInt()` with no integer between its bounds now throw; and lengths under 10
+units are written with more digits, so they differ from the ones in an old save.
+
 - `validateGalaxy()` **never throws**, for real. JSON can hold an object that
   `String()` refuses to print, and a message quoting one crashed; so did the
   arithmetic of `createGalaxy()`. A list with holes no longer passes as valid
