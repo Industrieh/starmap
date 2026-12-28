@@ -5,7 +5,7 @@ import { highlight, type Language } from './highlight'
 
 export interface CodeBlockProps {
   code: string
-  lang?: Language
+  lang?: Language | undefined
   /** Above the code, on the left: a file name, or a choice. */
   filename?: ReactNode
   /** What the code is, for screen readers. By default, the file name. */
@@ -14,7 +14,7 @@ export interface CodeBlockProps {
   noCopy?: boolean
   /** No outline of its own: it is a part of something that has one. */
   bare?: boolean
-  className?: string
+  className?: string | undefined
 }
 
 /** A block of code to read and copy. */

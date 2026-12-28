@@ -8,11 +8,17 @@
 
 import { describe, expect, test } from 'vitest'
 
-import { createGalaxy, FORMAT_VERSION, stationsOf, type GalaxyInput } from '../src/index'
+import {
+  createGalaxy,
+  FORMAT_VERSION,
+  stationsOf,
+  type GalaxyInput,
+  type StarSystem,
+} from '../src/index'
 import { universe } from './fixture'
 
 const galaxy = createGalaxy(universe)
-const [sol, vega, kepler] = galaxy.systems
+const [sol, vega, kepler] = galaxy.systems as [StarSystem, StarSystem, StarSystem]
 
 describe('derived ids', () => {
   test('the star takes its id and name from the system', () => {
@@ -26,34 +32,32 @@ describe('derived ids', () => {
   })
 
   test('stations derive from their planet and point back at it', () => {
-    const [anchorage, shipyard] = sol.planets[1].stations
-    expect(anchorage.id).toBe('earth-st0')
-    expect(shipyard.id).toBe('shipyard')
+    expect(sol.planets[1]!.stations.map((s) => s.id)).toEqual(['earth-st0', 'shipyard'])
     expect(stationsOf(sol).map((s) => s.planetId)).toEqual(['earth', 'earth'])
   })
 
   test('gates, fields and hyperlanes get a readable id', () => {
-    expect(sol.gates[0].id).toBe('sol-gate0')
-    expect(sol.asteroidFields[0].id).toBe('sol-ast0')
-    expect(galaxy.lanes[0].id).toBe('lane-sol-vega')
+    expect(sol.gates[0]!.id).toBe('sol-gate0')
+    expect(sol.asteroidFields[0]!.id).toBe('sol-ast0')
+    expect(galaxy.lanes[0]!.id).toBe('lane-sol-vega')
   })
 
   test('a local route with no id is named after its endpoints', () => {
-    expect(sol.localRoutes[0].id).toBe('sol-star>sol-p0')
+    expect(sol.localRoutes[0]!.id).toBe('sol-star>sol-p0')
   })
 
   test('an id you provide is always kept', () => {
-    expect(sol.planets[1].id).toBe('earth')
+    expect(sol.planets[1]!.id).toBe('earth')
   })
 })
 
 describe('derived values', () => {
   test('a hyperlane length is the distance between the two systems', () => {
-    expect(galaxy.lanes[0].length).toBe(500) // hypot(400, 300)
+    expect(galaxy.lanes[0]!.length).toBe(500) // hypot(400, 300)
   })
 
   test('a length you provide is kept as is', () => {
-    expect(galaxy.lanes[1].length).toBe(1000)
+    expect(galaxy.lanes[1]!.length).toBe(1000)
   })
 
   test('outerLimit reaches the furthest object in the system', () => {
@@ -79,7 +83,7 @@ describe('derived values', () => {
       ],
     })
     // The planet alone reaches 105; its station swings out to 100 + 40.
-    expect(g.systems[0].outerLimit).toBe(140)
+    expect(g.systems[0]!.outerLimit).toBe(140)
   })
 
   test('outerLimit reaches a rock placed outside its field', () => {
@@ -98,14 +102,14 @@ describe('derived values', () => {
       ],
     })
     // The cluster reaches 60; the rock at distance 90, radius 2, reaches 92.
-    expect(g.systems[0].outerLimit).toBe(92)
+    expect(g.systems[0]!.outerLimit).toBe(92)
   })
 
   test('a system with nothing but a star gets that star radius', () => {
     const solo = createGalaxy({
       systems: [{ id: 'a', name: 'A', x: 0, y: 0, star: { radius: 9 } }],
     })
-    expect(solo.systems[0].outerLimit).toBe(9)
+    expect(solo.systems[0]!.outerLimit).toBe(9)
   })
 
   test('meta counters and radius match the real contents', () => {
@@ -157,7 +161,7 @@ describe('a universe in small units keeps its shape', () => {
         },
       ],
     })
-    expect(systems[0].outerLimit).toBe(0.06192)
+    expect(systems[0]!.outerLimit).toBe(0.06192)
   })
 
   test('from 10 units up, two decimals as ever', () => {
@@ -168,7 +172,7 @@ describe('a universe in small units keeps its shape', () => {
       ],
       lanes: [{ from: 'a', to: 'b' }],
     })
-    expect(lanes[0].length).toBe(310.48)
+    expect(lanes[0]!.length).toBe(310.48)
   })
 })
 
@@ -177,26 +181,26 @@ describe('defaults', () => {
     expect(kepler.planets).toEqual([])
     expect(kepler.asteroidFields).toEqual([])
     expect(kepler.localRoutes).toEqual([])
-    expect(sol.gates[0].links).toEqual(['vega'])
+    expect(sol.gates[0]!.links).toEqual(['vega'])
   })
 
   test('angle and period default to zero: the object never moves', () => {
     expect(sol.planets[0]).toMatchObject({ angle: 0, period: 0 })
-    expect(vega.gates[0].angle).toBe(0)
+    expect(vega.gates[0]!.angle).toBe(0)
   })
 
   test("a gate is 'nominal' unless told otherwise", () => {
-    expect(sol.gates[0].status).toBe('nominal')
+    expect(sol.gates[0]!.status).toBe('nominal')
   })
 
   test('rocks default to an empty array, never generated', () => {
-    expect(vega.asteroidFields[0].rocks).toEqual([])
+    expect(vega.asteroidFields[0]!.rocks).toEqual([])
   })
 
   test('null means left out on every optional field, as JSON has no undefined', () => {
     const fromFile = createGalaxy(everyFieldLeftOut(null))
     expect(fromFile).toEqual(createGalaxy(everyFieldLeftOut(undefined)))
-    expect(fromFile.lanes[0].length).toBe(50)
+    expect(fromFile.lanes[0]!.length).toBe(50)
     expect(JSON.stringify(fromFile)).not.toContain('null')
   })
 })
@@ -207,12 +211,12 @@ describe('nothing is invented', () => {
     expect(kepler.security).toBeUndefined()
     expect(kepler.star.class).toBeUndefined()
 
-    const giant = vega.planets[0]
+    const giant = vega.planets[0]!
     expect(giant.moons).toBeUndefined()
     expect(giant.habitable).toBeUndefined()
     expect(giant.resources).toBeUndefined()
-    expect(vega.asteroidFields[0].richness).toBeUndefined()
-    expect(sol.planets[1].stations[1].docks).toBeUndefined()
+    expect(vega.asteroidFields[0]!.richness).toBeUndefined()
+    expect(sol.planets[1]!.stations[1]!.docks).toBeUndefined()
   })
 
   test('no color and no display label anywhere in the output', () => {
@@ -225,19 +229,19 @@ describe('nothing is invented', () => {
   test('the galaxy shares no object or array with its description', () => {
     const input: GalaxyInput = JSON.parse(JSON.stringify(universe))
     const built = createGalaxy(input)
-    const rocks = input.systems[0].asteroidFields?.[0].rocks
-    const links = input.systems[0].gates?.[0].links
+    const rocks = input.systems[0]!.asteroidFields?.[0]!.rocks
+    const links = input.systems[0]!.gates?.[0]!.links
     if (!rocks || !links) throw new Error('fixture changed: Sol needs rocks and a linked gate')
 
-    rocks[0][0] = 999
+    rocks[0]![0] = 999
     rocks.push([1, 1, 1])
     links.push('kepler')
 
-    expect(built.systems[0].asteroidFields[0].rocks).toEqual([
+    expect(built.systems[0]!.asteroidFields[0]!.rocks).toEqual([
       [200, 10, 2],
       [-190, 40, 3],
     ])
-    expect(built.systems[0].gates[0].links).toEqual(['vega'])
+    expect(built.systems[0]!.gates[0]!.links).toEqual(['vega'])
   })
 
   test('the input is never mutated', () => {

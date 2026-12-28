@@ -70,8 +70,8 @@ function absoluteLinks(markdown: string, file: string): string {
       const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]
       if (marker !== undefined) {
         // A fence closes on the same character it opened with.
-        if (fence === null) fence = marker[0]
-        else if (marker[0] === fence) fence = null
+        if (fence === null) fence = marker.charAt(0)
+        else if (marker.startsWith(fence)) fence = null
         return line
       }
       if (fence !== null) return line

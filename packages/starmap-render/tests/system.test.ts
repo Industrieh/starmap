@@ -82,7 +82,7 @@ describe('what gets drawn', () => {
   })
 
   test('a planet with no type falls back rather than going missing', () => {
-    const plain = renderSystem(galaxy.systems[1])
+    const plain = renderSystem(galaxy.systems[1]!)
     expect(plain).toContain(DEFAULT_THEME.planets.default)
     expect(plain).toContain('data-kind="planet"')
   })
@@ -156,7 +156,7 @@ describe('options', () => {
 
   test('the id prefix keeps two drawings on one page apart', () => {
     const first = renderSystem(sol, { idPrefix: 'a' })
-    const second = renderSystem(galaxy.systems[1], { idPrefix: 'b' })
+    const second = renderSystem(galaxy.systems[1]!, { idPrefix: 'b' })
     expect(first).toContain('id="a-shade"')
     expect(first).toContain('url(#a-core)')
     expect(second).not.toContain('"a-')
@@ -202,14 +202,14 @@ const innerPlanets = (unit: number) =>
         ],
       },
     ],
-  }).systems[0]
+  }).systems[0]!
 
 describe('degenerate input', () => {
   test('a system whose contents reach nowhere still renders', () => {
     const empty = createGalaxy({
       systems: [{ id: 'a', name: 'A', x: 0, y: 0, star: { radius: 4 }, outerLimit: 0 }],
     })
-    const out = renderSystem(empty.systems[0])
+    const out = renderSystem(empty.systems[0]!)
     expect(xmlProblems(out)).toEqual([])
     expect(out).toContain('data-kind="star"')
   })
@@ -227,13 +227,13 @@ const idsIn = (out: string) => [...out.matchAll(/ id="([^"]+)"/g)].map((match) =
 describe('ids of the gradients', () => {
   test('by default they are built from the system id, so two systems never share them', () => {
     expect(renderSystem(sol)).toContain('url(#starmap-sol-glow)')
-    expect(renderSystem(galaxy.systems[1])).toContain('url(#starmap-vega-glow)')
+    expect(renderSystem(galaxy.systems[1]!)).toContain('url(#starmap-vega-glow)')
   })
 
   test('a prefix an XML id cannot hold is made safe, definition and reference alike', () => {
     const odd = createGalaxy({
       systems: [{ id: 'alpha centauri', name: 'Alpha Centauri', x: 0, y: 0, star: { radius: 9 } }],
-    }).systems[0]
+    }).systems[0]!
     for (const out of [
       renderSystem(odd),
       renderSystem(odd, { idPrefix: 'alpha centauri' }),
@@ -286,7 +286,7 @@ describe('route dash patterns', () => {
 
   test('a route says what it is', () => {
     // The derived id is `earth>sol-gate0`, escaped like any attribute.
-    expect(svg).toContain(`data-kind="route" data-id="${escapeXml(sol.localRoutes[0].id)}"`)
+    expect(svg).toContain(`data-kind="route" data-id="${escapeXml(sol.localRoutes[0]!.id)}"`)
   })
 })
 
@@ -333,7 +333,7 @@ describe('theme hooks', () => {
           planets: [{ name: 'P', type: 'gas-giant', orbit: 80, radius: 9, moons: 4 }],
         },
       ],
-    }).systems[0]
+    }).systems[0]!
     expect(ringOf(renderSystem(custom))).toBe(false)
     expect(ringOf(renderSystem(custom, { theme: { ringed: ['gas-giant'] } }))).toBe(true)
   })
@@ -364,7 +364,7 @@ describe('theme hooks', () => {
           planets: [{ name: 'P', type: 'constructor', orbit: 80, radius: 9 }],
         },
       ],
-    }).systems[0]
+    }).systems[0]!
     const out = renderSystem(odd)
     expect(out).not.toContain('function')
     expect(out).toContain(`fill="${DEFAULT_THEME.planets.default}"`)

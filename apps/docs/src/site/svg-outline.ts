@@ -29,7 +29,8 @@ function parse(svg: string): SvgNode {
   const stack: SvgNode[] = [root]
 
   for (const [token] of svg.matchAll(/<[^>]+>|[^<]+/g)) {
-    const parent = stack[stack.length - 1]
+    const parent = stack.at(-1)
+    if (!parent) throw new Error('svg-outline: a tag closes that nothing opened')
     if (token.startsWith('</')) {
       stack.pop()
     } else if (token.startsWith('<')) {
