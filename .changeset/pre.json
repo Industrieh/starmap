@@ -9,5 +9,12 @@
     "@industrieh/starmap": "0.0.0",
     "@industrieh/starmap-render": "0.0.0"
   },
-  "changesets": ["docs-address", "first-public-beta", "review-fixes"]
+  "changesets": [
+    "core-any-input",
+    "docs-address",
+    "first-public-beta",
+    "install-beta",
+    "render-any-units",
+    "review-fixes"
+  ]
 }
