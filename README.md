@@ -474,13 +474,13 @@ merge is a squash or a rebase. No approval is needed.
 1. Changesets land on `main`.
 2. A bot opens a `chore: version packages` pull request that applies them: it
    bumps the versions, writes the `CHANGELOG.md` files and deletes the
-   changesets. Its checks wait for a click, because a bot opened it: **Approve
-   workflows to run**, on the pull request, again each time `main` moves and the
-   bot updates it. **Merging it is what decides a release exists.** The bot
-   needs "Allow GitHub Actions to create and approve pull requests" ticked once,
-   in the organization's and then the repository's Actions settings — see the
-   top of
-   [`version.yml`](.github/workflows/version.yml).
+   changesets — in pre-release mode, it lists them in `pre.json` and leaves them
+   there until `changeset pre exit`. Its checks wait for a click, because a bot
+   opened it: **Approve workflows to run**, on the pull request, again each time
+   `main` moves and the bot updates it. **Merging it is what decides a release
+   exists.** The bot needs "Allow GitHub Actions to create and approve pull
+   requests" ticked once, in the organization's and then the repository's Actions
+   settings — see the top of [`version.yml`](.github/workflows/version.yml).
 3. Publishing a GitHub release from the resulting commit, with a tag that starts
    with `v` (`v0.1.0-beta.2`), runs the full check suite and, if green,
    publishes to npm — each package once the ones it depends on can be installed,

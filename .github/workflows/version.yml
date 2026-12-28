@@ -2,9 +2,10 @@
 #
 # Every push to `main` carrying changeset files makes this workflow open — or
 # update — a single pull request that consumes them: it bumps the versions,
-# writes the CHANGELOG entries, and deletes the changeset files. Merging that
-# pull request is what decides a release exists. Creating the GitHub release is
-# what ships it.
+# writes the CHANGELOG entries, and deletes the changeset files (in pre-release
+# mode, it lists them in `pre.json` and leaves them until `changeset pre exit`).
+# Merging that pull request is what decides a release exists. Creating the GitHub
+# release is what ships it.
 #
 # This workflow **never publishes**. That is `release.yml`, and only from the
 # GitHub release UI.
